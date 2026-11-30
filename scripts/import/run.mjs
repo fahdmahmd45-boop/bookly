@@ -1,0 +1,195 @@
+#!/usr/bin/env node
+// Bookly importer.  Usage:
+//   node scripts/import/run.mjs crawl   --source raff|dbj [--limit 200]
+//   node scripts/import/run.mjs enrich  [--limit 200]      (ISBN match + cover upload)
+//   node scripts/import/run.mjs promote [--limit 200]      (Claude classification → works/editions)
+//   node scripts/import/run.mjs all     --source raff [--limit 200]
+import { db, get, uploadCover, log, sleep, norm, isbn13, slug, hash, need } from './lib.mjs';
+import { sallaProducts } from './adapters/salla.mjs';
+
+const SOURCES = {
+  raff: { kind: 'salla', base: 'https://raffbook.com', name: 'متجر رف' },
+  dbj: { kind: 'salla', base: 'https://dbjstore.com', name: 'دبج' }
+};
+const args = Object.fromEntries(process.argv.slice(3).map((a, i, all) => a.startsWith('--') ? [a.slice(2), all[i + 1] && !all[i + 1].startsWith('--') ? all[i + 1] : true] : null).filter(Boolean));
+const LIMIT = Number(args.limit || 200);
+
+// ---------------- crawl ----------------
+async function crawl(key) {
+  const src = SOURCES[key];
+  if (!src) throw new Error(`unknown source ${key}`);
+  const have = await db(`import_items?select=url&source=eq.${key}&limit=100000`);
+  const known = new Set(have.map((r) => r.url));
+  let n = 0;
+  for await (const p of sallaProducts(src.base, { known, limit: LIMIT })) {
+    await db('import_items?on_conflict=source,source_id', {
+      method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+      body: [{ source: key, ...p, status: 'new', updated_at: new Date().toISOString() }]
+    });
+    n++;
+    if (n % 20 === 0) log(`crawled ${n}`);
+  }
+  log(`crawl ${key}: ${n} new products`);
+}
+
+// ---------------- enrich: ISBN + cover ----------------
+async function findIsbn(title, author) {
+  const want = norm(title);
+  const ok = (t) => { const n = norm(t); return n && (n === want || n.startsWith(want + ' ') || want.startsWith(n + ' ')); };
+  const authOk = (a) => !author || !a || norm(a).split(' ').some((w) => w.length > 2 && norm(author).includes(w));
+  if (process.env.ISBNDB_API_KEY) {
+    try {
+      const j = await get(`https://api2.isbndb.com/books/${encodeURIComponent(title + (author ? ' ' + author : ''))}?page=1&pageSize=10`, { type: 'json', delay: 1100, headers: { Authorization: process.env.ISBNDB_API_KEY } });
+      for (const b of j?.books || []) if (ok(b.title) && authOk((b.authors || []).join(' '))) { const is = isbn13(b.isbn13 || b.isbn); if (is) return { isbn: is, via: 'isbndb', publisher: b.publisher, pages: b.pages }; }
+    } catch (e) { log('isbndb', e.message); }
+  }
+  try {
+    const q = `intitle:${title}` + (author ? `+inauthor:${author}` : '');
+    const key = process.env.GOOGLE_BOOKS_API_KEY ? `&key=${process.env.GOOGLE_BOOKS_API_KEY}` : '';
+    const j = await get(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=10${key}`, { type: 'json', delay: 1100 });
+    for (const it of j?.items || []) {
+      const v = it.volumeInfo || {};
+      if (!ok(v.title) || !authOk((v.authors || []).join(' '))) continue;
+      const id = (v.industryIdentifiers || []).find((x) => x.type === 'ISBN_13') || (v.industryIdentifiers || []).find((x) => x.type === 'ISBN_10');
+      const is = id && isbn13(id.identifier);
+      if (is) return { isbn: is, via: 'google', publisher: v.publisher, pages: v.pageCount };
+    }
+  } catch (e) { log('google', e.message); }
+  return null;
+}
+
+async function enrich() {
+  const items = await db(`import_items?select=*&status=eq.new&order=id&limit=${LIMIT}`);
+  log(`enrich: ${items.length} items`);
+  for (const it of items) {
+    const patch = { status: 'enriched', updated_at: new Date().toISOString() };
+    try {
+      if (!it.isbn13 && it.title) {
+        const f = await findIsbn(it.title, it.author);
+        if (f) { patch.isbn13 = f.isbn; patch.raw = { ...it.raw, isbn_via: f.via, ext_publisher: f.publisher, ext_pages: f.pages }; }
+      }
+      if (it.cover_src && !it.cover_url) {
+        const img = await get(it.cover_src, { type: 'bytes', delay: 400 });
+        if (img && img.bytes.length > 2000) {
+          const ext = /png/.test(img.type) ? 'png' : /webp/.test(img.type) ? 'webp' : 'jpg';
+          patch.cover_url = await uploadCover(`${it.source}/${it.source_id}.${ext}`, img.bytes, img.type.split(';')[0]);
+        }
+      }
+    } catch (e) { patch.status = 'error'; patch.note = String(e.message).slice(0, 300); }
+    await db(`import_items?id=eq.${it.id}`, { method: 'PATCH', body: patch, prefer: 'return=minimal' });
+  }
+}
+
+// ---------------- promote: Claude classification → catalogue ----------------
+async function claude(prompt) {
+  const key = need('ANTHROPIC_API_KEY', process.env.ANTHROPIC_API_KEY);
+  for (let i = 0; i < 3; i++) {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5', max_tokens: 6000, messages: [{ role: 'user', content: prompt }] })
+    });
+    if (r.status === 429 || r.status >= 500) { await sleep(8000 * (i + 1)); continue; }
+    if (!r.ok) throw new Error(`anthropic ${r.status}: ${(await r.text()).slice(0, 300)}`);
+    const j = await r.json();
+    const t = j.content.map((c) => c.text || '').join('');
+    const a = t.indexOf('['), b = t.lastIndexOf(']');
+    return JSON.parse(t.slice(a, b + 1));
+  }
+  throw new Error('anthropic: retries exhausted');
+}
+
+const MOODS = ['حزين', 'غامض', 'ملهم', 'عميق', 'خفيف', 'فلسفي'];
+
+async function promote() {
+  const items = await db(`import_items?select=*&status=eq.enriched&order=id&limit=${LIMIT}`);
+  log(`promote: ${items.length} items`);
+  if (!items.length) return;
+  const cats = await db('categories?select=key,name_ar,subs&order=sort');
+  const validCat = new Set(cats.flatMap((c) => c.subs.map((s) => `${c.key}:${s}`)));
+  const authors = await db('authors?select=key,name_ar,name_en&limit=100000');
+  const works = await db('works?select=id,author_key&limit=100000');
+  const eds = await db('editions?select=work_id,lang,title,isbn13&limit=200000');
+  const byIsbn = new Map(eds.filter((e) => e.isbn13).map((e) => [e.isbn13, e.work_id]));
+  const authorOf = new Map(works.map((w) => [w.id, w.author_key]));
+  const byTitleAuthor = new Map(eds.map((e) => [`${norm(e.title)}|${authorOf.get(e.work_id)}`, e.work_id]));
+  const authorByName = new Map(authors.flatMap((a) => [[norm(a.name_ar), a.key], [norm(a.name_en), a.key]]));
+  const workIds = new Set(works.map((w) => w.id));
+  const authorKeys = new Set(authors.map((a) => a.key));
+  const catList = cats.map((c) => `${c.key} (${c.name_ar}): ${c.subs.join('، ')}`).join('\n');
+
+  for (let i = 0; i < items.length; i += 12) {
+    const batch = items.slice(i, i + 12);
+    const lines = batch.map((it, k) => `${k}. العنوان: ${it.title} | الكاتب: ${it.author || 'غير مذكور'} | تصنيفات المتجر: ${it.store_cats.join('، ')}${it.isbn13 ? ' | ISBN ' + it.isbn13 : ''}`).join('\n');
+    const prompt = `أنت مفهرس كتب لمنصة Bookly. هذي منتجات من متجر كتب. لكل منتج أرجع كائن JSON. لا تخترع معلومات: إذا ما تعرف الكتاب فعلًا، اترك الوصف فارغًا وخلّ known=false.
+
+التصنيفات المسموحة (key: subs):
+${catList}
+
+لكل منتج:
+{"i":رقمه,"is_book":true/false (دفاتر وقرطاسية وهدايا وفواصل وأكياس = false),"lang":"ar" أو "en" (لغة هذه النسخة),"title":"العنوان نظيفًا بدون كلمة رواية/كتاب وبدون اسم الكاتب","title_en":"العنوان الإنجليزي المعروف للكتاب إن وُجد وإلا \\"\\"","author_ar":"اسم الكاتب بالعربي","author_en":"اسم الكاتب بالإنجليزي","author_country":"بلد الكاتب بالعربي أو \\"\\"","orig_lang":"رمز لغة الأصل مثل ar, en, fr, ru","year":"سنة النشر الأصلية أو \\"\\"","cats":["key:sub" واحد أو اثنين من القائمة حرفيًا],"moods":[من ${MOODS.join('، ')}],"topics":["موضوعين أو ثلاثة بالعربي"],"dif":"سهل|متوسط|صعب","len":"قصير|متوسط|طويل","d":"وصف عربي جملة أو جملتين بلا حرق للأحداث، فقط إذا تعرف الكتاب","known":true/false}
+
+المنتجات:
+${lines}
+
+أرجع مصفوفة JSON فقط.`;
+    let out;
+    try { out = await claude(prompt); } catch (e) { log('claude batch failed', e.message); continue; }
+    for (const r of out) {
+      const it = batch[r.i];
+      if (!it) continue;
+      const done = async (status, note, work_id) => db(`import_items?id=eq.${it.id}`, { method: 'PATCH', prefer: 'return=minimal', body: { status, note, work_id: work_id || null, lang: r.lang || null, updated_at: new Date().toISOString() } });
+      try {
+        if (!r.is_book) { await done('skipped', 'not a book'); continue; }
+        const lang = r.lang === 'en' ? 'en' : 'ar';
+        const title = String(r.title || it.title).trim();
+        // author
+        let ak = authorByName.get(norm(r.author_ar)) || authorByName.get(norm(r.author_en)) || authorByName.get(norm(it.author));
+        if (!ak) {
+          if (!r.author_ar && !r.author_en && !it.author) { await done('review', 'no author'); continue; }
+          ak = slug(r.author_en, 24) || 'a' + hash(r.author_ar || it.author);
+          while (authorKeys.has(ak)) ak = ak + '-' + hash(ak + Math.random()).slice(0, 3);
+          await db('authors', { method: 'POST', prefer: 'return=minimal', body: { key: ak, name_ar: r.author_ar || it.author || r.author_en, name_en: r.author_en || null, country: r.author_country || null } });
+          authorKeys.add(ak); authorByName.set(norm(r.author_ar), ak); if (r.author_en) authorByName.set(norm(r.author_en), ak);
+        }
+        // existing work?
+        let wid = (it.isbn13 && byIsbn.get(it.isbn13)) || byTitleAuthor.get(`${norm(title)}|${ak}`) || (r.title_en && byTitleAuthor.get(`${norm(r.title_en)}|${ak}`));
+        const cats = (r.cats || []).filter((c) => validCat.has(c)).slice(0, 2);
+        if (!wid) {
+          if (!cats.length) { await done('review', 'no valid category'); continue; }
+          wid = slug(r.title_en || '', 32) || 'w' + hash(title + ak);
+          while (workIds.has(wid)) wid = wid + '-' + hash(wid + Math.random()).slice(0, 3);
+          await db('works', { method: 'POST', prefer: 'return=minimal', body: {
+            id: wid, author_key: ak, cats, moods: (r.moods || []).filter((m) => MOODS.includes(m)).slice(0, 3), topics: (r.topics || []).slice(0, 3).map(String),
+            year: r.year ? String(r.year) : null, orig_lang: r.orig_lang || null, difficulty: r.dif || null, length: r.len || null,
+            description: r.known && r.d ? String(r.d).slice(0, 400) : null, desc_source: r.known && r.d ? 'ai' : null, source: it.source
+          } });
+          workIds.add(wid);
+        }
+        const hasLang = eds.some((e) => e.work_id === wid && e.lang === lang);
+        if (!hasLang) {
+          await db('editions', { method: 'POST', prefer: 'return=minimal', body: {
+            work_id: wid, lang, title, publisher: it.raw?.ext_publisher || null, pages: it.raw?.ext_pages || null,
+            isbn13: it.isbn13 || null, isbn: it.isbn13 || null, cover_url: it.cover_url || null, source: it.source,
+            source_url: it.raw?.canonical || it.url, needs_review: !it.isbn13
+          } });
+          eds.push({ work_id: wid, lang, title, isbn13: it.isbn13 });
+          if (it.isbn13) byIsbn.set(it.isbn13, wid);
+          byTitleAuthor.set(`${norm(title)}|${ak}`, wid);
+        }
+        await done('imported', hasLang ? 'edition already existed' : null, wid);
+      } catch (e) { await done('error', String(e.message).slice(0, 300)); }
+    }
+    log(`promoted ${Math.min(i + 12, items.length)}/${items.length}`);
+  }
+}
+
+const cmd = process.argv[2];
+const sources = String(args.source || 'raff').split(',');
+try {
+  if (cmd === 'crawl') for (const s of sources) await crawl(s);
+  else if (cmd === 'enrich') await enrich();
+  else if (cmd === 'promote') await promote();
+  else if (cmd === 'all') { for (const s of sources) await crawl(s); await enrich(); if (process.env.ANTHROPIC_API_KEY) await promote(); else log('ANTHROPIC_API_KEY missing: skipped promote'); }
+  else { console.log('commands: crawl | enrich | promote | all'); process.exit(1); }
+} catch (e) { console.error(e); process.exit(1); }

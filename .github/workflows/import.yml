@@ -1,0 +1,36 @@
+name: Import books
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'Sources (comma separated): raff,dbj'
+        default: 'raff,dbj'
+      limit:
+        description: 'Max new products per source per run'
+        default: '150'
+  schedule:
+    - cron: '23 */6 * * *'   # every 6 hours, gently
+
+concurrency:
+  group: import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      SUPABASE_URL: https://zreeujxmqdlelgqjgzhu.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      ANTHROPIC_MODEL: claude-haiku-5-5
+      ISBNDB_API_KEY: ${{ secrets.ISBNDB_API_KEY }}
+      GOOGLE_BOOKS_API_KEY: ${{ secrets.GOOGLE_BOOKS_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Import
+        run: node scripts/import/run.mjs all --source "${{ github.event.inputs.source || 'raff,dbj' }}" --limit "${{ github.event.inputs.limit || '150' }}"

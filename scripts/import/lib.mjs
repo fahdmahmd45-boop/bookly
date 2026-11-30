@@ -1,0 +1,101 @@
+// Shared helpers for the Bookly importer. Runs in Node 22 (GitHub Actions). No dependencies.
+export const SB_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+export const UA = 'BooklyBot/1.0 (+https://bookly-jet-theta.vercel.app; book discovery, not a store)';
+
+export function need(name, v) { if (!v) { console.error(`Missing ${name}`); process.exit(1); } return v; }
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+
+// ---------- Supabase (service role, server-side only) ----------
+function headers(extra = {}) {
+  need('SUPABASE_SERVICE_ROLE_KEY', SB_KEY);
+  const h = { apikey: SB_KEY, 'content-type': 'application/json', ...extra };
+  if (!SB_KEY.startsWith('sb_')) h.Authorization = `Bearer ${SB_KEY}`;
+  return h;
+}
+export async function db(path, { method = 'GET', body, prefer } = {}) {
+  need('SUPABASE_URL', SB_URL);
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, { method, headers: headers(prefer ? { Prefer: prefer } : {}), body: body ? JSON.stringify(body) : undefined });
+  const t = await r.text();
+  if (!r.ok) throw new Error(`db ${method} ${path.split('?')[0]} ${r.status}: ${t.slice(0, 300)}`);
+  return t ? JSON.parse(t) : null;
+}
+export async function uploadCover(path, bytes, type) {
+  const r = await fetch(`${SB_URL}/storage/v1/object/covers/${path}`, {
+    method: 'POST', headers: { ...headers({ 'content-type': type, 'x-upsert': 'true', 'cache-control': 'max-age=31536000' }) }, body: bytes
+  });
+  if (!r.ok) throw new Error(`upload ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  return `${SB_URL}/storage/v1/object/public/covers/${path}`;
+}
+
+// ---------- polite HTTP ----------
+const lastHit = new Map();
+export async function get(url, { delay = 1500, type = 'text', tries = 3, headers: h = {} } = {}) {
+  const host = new URL(url).host;
+  const wait = (lastHit.get(host) || 0) + delay - Date.now();
+  if (wait > 0) await sleep(wait);
+  for (let i = 0; i < tries; i++) {
+    lastHit.set(host, Date.now());
+    try {
+      const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'ar,en;q=0.8', ...h }, redirect: 'follow', signal: AbortSignal.timeout(20000) });
+      if (r.status === 404) return null;
+      if (r.status === 429 || r.status >= 500) { await sleep(5000 * (i + 1)); continue; }
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      if (type === 'bytes') return { bytes: Buffer.from(await r.arrayBuffer()), type: r.headers.get('content-type') || 'image/jpeg' };
+      if (type === 'json') return await r.json();
+      return await r.text();
+    } catch (e) {
+      if (i === tries - 1) throw e;
+      await sleep(3000 * (i + 1));
+    }
+  }
+  return null;
+}
+
+// ---------- parsing ----------
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'", nbsp: ' ' };
+export const decode = (s) => String(s ?? '').replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e) => {
+  if (e[0] === '#') return String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
+  return ENT[e] ?? m;
+});
+export function metas(html) {
+  const out = {};
+  for (const m of html.matchAll(/<meta\s+[^>]*>/gi)) {
+    const tag = m[0];
+    const k = (tag.match(/(?:property|name|itemprop)\s*=\s*["']([^"']+)["']/i) || [])[1];
+    const v = (tag.match(/content\s*=\s*"([^"]*)"/i) || tag.match(/content\s*=\s*'([^']*)'/i) || [])[1];
+    if (k && v != null && !(k in out)) out[k] = decode(v).trim();
+  }
+  const canon = html.match(/<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']+)["']/i);
+  if (canon) out.canonical = decode(canon[1]);
+  return out;
+}
+export function sitemapUrls(xml) {
+  const out = [];
+  for (const m of xml.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
+    const loc = (m[1].match(/<loc>\s*([^<]+?)\s*<\/loc>/) || [])[1];
+    const img = (m[1].match(/<image:loc>\s*([^<]+?)\s*<\/image:loc>/) || [])[1];
+    if (loc) out.push({ loc: decode(loc), img: img ? decode(img) : null });
+  }
+  return out;
+}
+export const childSitemaps = (xml) => [...xml.matchAll(/<sitemap>[\s\S]*?<loc>\s*([^<]+?)\s*<\/loc>/g)].map((m) => decode(m[1]));
+
+// ---------- text helpers ----------
+export const norm = (s) => String(s || '').toLowerCase()
+  .replace(/[ً-ٰٟـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+  .replace(/^(روايه|كتاب|ديوان|سلسله)\s+/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+export function isbn13(s) {
+  s = String(s || '').replace(/[^0-9Xx]/g, '');
+  if (s.length === 13) return /^97[89]/.test(s) ? s : null;
+  if (s.length !== 10) return null;
+  const b = '978' + s.slice(0, 9); let t = 0;
+  for (let i = 0; i < 12; i++) t += +b[i] * (i % 2 ? 3 : 1);
+  return b + ((10 - (t % 10)) % 10);
+}
+export function slug(s, max = 40) {
+  const t = String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return t.slice(0, max).replace(/-$/, '');
+}
+export function hash(s) { let h = 2166136261; for (const c of String(s)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); }
