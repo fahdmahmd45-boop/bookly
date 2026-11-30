@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCatalog, catalogLines } from '@/lib/catalog';
+import { SB_URL, SB_KEY } from '@/lib/supabase';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -38,11 +39,33 @@ export async function GET() {
   return NextResponse.json({ ok: !!process.env.ANTHROPIC_API_KEY });
 }
 
+const DAILY_CAP = Number(process.env.ADVISOR_DAILY_CAP || 60);
+
+// Signed-in users only: verifies the Supabase session and counts one message against the user's daily cap.
+async function takeQuota(token: string): Promise<'ok' | 'auth' | 'cap'> {
+  if (!SB_URL || !SB_KEY || !token) return 'auth';
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/advisor_take`, {
+    method: 'POST',
+    headers: { apikey: SB_KEY, Authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ max_per_day: DAILY_CAP }),
+    cache: 'no-store'
+  });
+  if (r.status === 401 || r.status === 403) return 'auth';
+  if (!r.ok) return 'auth';
+  return (await r.json()) === true ? 'ok' : 'cap';
+}
+
 export async function POST(req: Request) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return NextResponse.json({ error: 'not_configured' }, { status: 503 });
+  const origin = req.headers.get('origin');
+  if (origin && new URL(origin).host !== req.headers.get('host')) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'anon';
   if (limited(ip)) return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
+  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  const q = await takeQuota(token);
+  if (q === 'auth') return NextResponse.json({ error: 'login_required' }, { status: 401 });
+  if (q === 'cap') return NextResponse.json({ error: 'daily_cap' }, { status: 429 });
 
   let b: any;
   try { b = await req.json(); } catch { return NextResponse.json({ error: 'bad_json' }, { status: 400 }); }

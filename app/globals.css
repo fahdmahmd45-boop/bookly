@@ -275,3 +275,4 @@ body.immersive .app{padding:0;background:#100d0b}
 .savebar{display:block;width:100%;text-align:start;border:1px dashed var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent);color:inherit;border-radius:16px;padding:12px 14px;margin:0 0 14px;font:inherit;cursor:pointer}
 .savebar b{display:block;margin-bottom:2px}
 .savebar span{font-size:14px;opacity:.8}
+.linkb{background:none;border:0;padding:0;color:var(--acc);font:inherit;text-decoration:underline;cursor:pointer}

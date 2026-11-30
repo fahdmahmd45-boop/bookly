@@ -14,6 +14,9 @@ export default function AuthBridge() {
     const current = async () => (await sb.auth.getSession()).data.session?.user ?? null;
     const api = {
       user: current,
+      async token() {
+        return (await sb.auth.getSession()).data.session?.access_token ?? null;
+      },
       async sendCode(email: string) {
         const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + '/#library', shouldCreateUser: true } });
         if (error) throw error;

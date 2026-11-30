@@ -38,7 +38,7 @@ function mergeState(d){const c=clean(d);c.lib={...S.lib,...c.lib};c.custom={...S
 async function setAccount(u){const id=u&&u.id;if((ACC&&ACC.id)===id)return;
   if(!u){const was=!!ACC;ACC=null;if(was){S={v:2,lang:'both',likes:[],lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}};try{localStorage.removeItem(LS)}catch(e){}build();render(true)}return}
   try{const d=await window.BooklyAuth.load();if(d&&d.v===2){S=mergeState(d);build()}}catch(e){toast('ما قدرنا نجيب مكتبتك من حسابك');return}
-  ACC={id,email:u.email||''};save();render(true)}
+  ACC={id,email:u.email||''};save();render(true);note()}
 function authBoot(){const A=window.BooklyAuth;if(!A)return;A.user().then(setAccount).catch(()=>{})}
 addEventListener('bookly-auth-ready',authBoot);addEventListener('bookly-auth',e=>setAccount(e.detail&&e.detail.user));
 const L=w=>S.lib[w]||{};
@@ -428,7 +428,9 @@ function advisor(){const v=$('view');if(!chat.length)chat=[{...START}];
   $('cmp').onsubmit=e=>{e.preventDefault();const t=$('cin').value.trim();if(t){$('cin').value='';send(t)}};
   $('newChat').onclick=()=>{chat=[{...START}];LS_={};drawChat()};drawChat();getSample()}
 async function getSample(){if(sampleFn!==undefined){note();return}sampleFn=null;try{const r=await fetch('/api/advisor');const j=await r.json();sampleFn=j.ok?true:null}catch(e){sampleFn=null}note()}
-function note(){const n=$('aiNote');if(n)n.textContent=sampleFn?'يرشّح فقط من كتب موجودة في فهرس Bookly، وما يخترع عناوين.':'المستشار الذكي غير متاح هنا، فنستخدم مستشار Bookly المبسّط.'}
+function note(){const n=$('aiNote');if(!n)return;if(sampleFn&&ACC){n.textContent='يرشّح فقط من كتب موجودة في فهرس Bookly، وما يخترع عناوين.';return}
+  if(sampleFn&&!ACC){n.innerHTML='تستخدم الحين النسخة المبسّطة. <button class="linkb" id="aiLogin">سجّل دخول</button> عشان يشتغل لك شريك القراءة الذكي.';$('aiLogin').onclick=()=>accountSheet();return}
+  n.textContent='المستشار الذكي غير متاح الحين، فنستخدم مستشار Bookly المبسّط.'}
 function drawChat(){const c=$('chat');if(!c)return;c.innerHTML='';
   chat.forEach((m,i)=>{const d=document.createElement('div');d.className='msg '+(m.role==='me'?'me':'ai')+(m.typing?' typing':'');d.textContent=m.text;c.appendChild(d);
     if(m.recs&&m.recs.length){const r=document.createElement('div');r.className='ready';const ch=m.chosen&&W[m.chosen];
@@ -440,14 +442,15 @@ function drawChat(){const c=$('chat');if(!c)return;c.innerHTML='';
 async function send(text){if(busyAI)return;if(route.cur!=='advisor'){location.hash='#advisor';await new Promise(r=>setTimeout(r,30))}if(!chat.length)chat=[{...START}];
   chat.push({role:'me',text});busyAI=true;chat.push({role:'ai',text:'يفكّر…',typing:true});drawChat();
   let reply=null;if(sampleFn===undefined)await getSample();
-  if(sampleFn){try{reply=await askAI()}catch(e){if(e&&e.code==='not_granted')sampleFn=null;reply=null}}
+  if(sampleFn&&ACC){try{reply=await askAI()}catch(e){reply=null}}
   if(!reply)reply=localAI(text);
   chat.pop();busyAI=false;chat.push(reply);drawChat()}
 async function askAI(){const read=Object.entries(S.lib).filter(([w,l])=>l.st==='read'&&W[w]).map(([w,l])=>w+(l.r?'('+l.r+'★)':''));
   const want=Object.entries(S.lib).filter(([,l])=>l.st==='want'||l.st==='reading').map(([w])=>w);const shown=chat.flatMap(m=>m.recs||[]).map(r=>r.id);
   const transcript=chat.filter(m=>!m.typing).map(m=>(m.role==='me'?'القارئ: ':'المستشار: ')+m.text+(m.recs?' [رشّحت: '+m.recs.map(r=>r.id).join(', ')+']':'')).join('\n');
-  const r=await fetch('/api/advisor',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({transcript,read,want,nope:S.nope,likes:S.likes,shown,lang:S.lang})});
-  if(r.status===503){sampleFn=null;return null}if(!r.ok)return null;const res=await r.json();const txt=(res&&res.text)||'';const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a)return null;
+  const tk=window.BooklyAuth&&await window.BooklyAuth.token();if(!tk)return null;
+  const r=await fetch('/api/advisor',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({transcript,read,want,nope:S.nope,likes:S.likes,shown,lang:S.lang})});
+  if(r.status===503){sampleFn=null;return null}if(r.status===429){const j=await r.json().catch(()=>({}));if(j.error==='daily_cap')toast('وصلت حدك اليومي من شريك القراءة الذكي، نكمل بالنسخة المبسّطة');return null}if(!r.ok)return null;const res=await r.json();const txt=(res&&res.text)||'';const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a)return null;
   let j;try{j=JSON.parse(txt.slice(a,b+1))}catch(e){return null}
   const bad=new Set([...read.map(x=>x.replace(/\(.*$/,'')),...S.nope,...shown]);
   const recs=(Array.isArray(j.recs)?j.recs:[]).filter(r=>r&&W[r.id]&&!W[r.id].custom&&!bad.has(r.id)).slice(0,3).map(r=>({id:r.id,why:String(r.why||'').slice(0,240)}));
