@@ -265,3 +265,13 @@ body.immersive .app{padding:0;background:#100d0b}
 @keyframes scanline{from{transform:translateY(-14%)}to{transform:translateY(14%)}}
 .live-torch{position:absolute;top:10px;inset-inline-start:10px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:18px}
 .live-torch.on{background:#fff;color:#000}
+
+/* account */
+.av{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;font-size:13px}
+.av.lg{width:48px;height:48px;font-size:20px;flex:none}
+.acc-card{display:flex;gap:14px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:16px}
+.acc-card b{display:block;margin-bottom:4px}
+.acc-card small{color:var(--mut, #777);line-height:1.6}
+.savebar{display:block;width:100%;text-align:start;border:1px dashed var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent);color:inherit;border-radius:16px;padding:12px 14px;margin:0 0 14px;font:inherit;cursor:pointer}
+.savebar b{display:block;margin-bottom:2px}
+.savebar span{font-size:14px;opacity:.8}

@@ -30,9 +30,17 @@ const clean=d=>{const o={v:2,lang:['ar','en','both'].includes(d.lang)?d.lang:'bo
   return o};
 try{const r=localStorage.getItem(LS);if(r)S=clean(JSON.parse(r));else{const old=JSON.parse(localStorage.getItem('bookly-v1')||'null');
   if(old){S.lang=old.lang||'both';S.likes=old.likes||[];(old.read||[]).forEach(w=>S.lib[w]={st:'read'});(old.want||[]).forEach(id=>{const w=id.replace(/-en$/,'');S.lib[w]=S.lib[w]||{st:'want',ed:id.endsWith('-en')?'en':'ar'}});S.nope=old.nope||[]}}}catch(e){}
-let ref=null,busy=false,again=false,tm=null;
-function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}if(ref){clearTimeout(tm);tm=setTimeout(push,600)}}
-async function push(){if(busy){again=true;return}busy=true;try{await ref.set(JSON.parse(JSON.stringify(S)))}catch(e){}busy=false;if(again){again=false;push()}}
+let ACC=null,busy=false,again=false,tm=null;
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}if(ACC){clearTimeout(tm);tm=setTimeout(push,700)}}
+async function push(){if(!ACC||!window.BooklyAuth)return;if(busy){again=true;return}busy=true;try{await window.BooklyAuth.save(JSON.parse(JSON.stringify(S)))}catch(e){toast('ما قدرنا نحفظ في حسابك، نحاول مرة ثانية')}busy=false;if(again){again=false;push()}}
+function mergeState(d){const c=clean(d);c.lib={...S.lib,...c.lib};c.custom={...S.custom,...c.custom};c.nope=[...new Set([...c.nope,...S.nope])];c.seen=[...new Set([...c.seen,...S.seen])].slice(-400);
+  c.lists=[...c.lists,...S.lists.filter(l=>!c.lists.some(x=>x.id===l.id))];c.goals={...S.goals,...c.goals};c.likes=[...new Set([...c.likes,...S.likes])];return c}
+async function setAccount(u){const id=u&&u.id;if((ACC&&ACC.id)===id)return;
+  if(!u){const was=!!ACC;ACC=null;if(was){S={v:2,lang:'both',likes:[],lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}};try{localStorage.removeItem(LS)}catch(e){}build();render(true)}return}
+  try{const d=await window.BooklyAuth.load();if(d&&d.v===2){S=mergeState(d);build()}}catch(e){toast('ما قدرنا نجيب مكتبتك من حسابك');return}
+  ACC={id,email:u.email||''};save();render(true)}
+function authBoot(){const A=window.BooklyAuth;if(!A)return;A.user().then(setAccount).catch(()=>{})}
+addEventListener('bookly-auth-ready',authBoot);addEventListener('bookly-auth',e=>setAccount(e.detail&&e.detail.user));
 const L=w=>S.lib[w]||{};
 const setL=(w,patch)=>{const e={...L(w),...patch};Object.keys(e).forEach(k=>{if(e[k]===null||e[k]===undefined||e[k]===''||e[k]===0)delete e[k]});if(Object.keys(e).length)S.lib[w]=e;else delete S.lib[w];save()};
 
@@ -212,11 +220,12 @@ let ltab='shelf',lfilter='read',statYear=new Date().getFullYear();
 function library(tab){if(tab)ltab=tab;const v=$('view');const ent=Object.entries(S.lib).filter(([w])=>W[w]);
   const cnt=k=>ent.filter(([,l])=>k==='fav'?l.fav:k==='own'?l.own:l.st===k).length;
   const readN=cnt('read'),thisY=ent.filter(([,l])=>l.st==='read'&&l.fin&&l.fin.startsWith(String(new Date().getFullYear()))).length;
-  v.innerHTML=`<section class="scr"><div class="hd"><h1 class="title">مكتبتي</h1><span style="display:flex;gap:8px"><button class="ib" id="setB" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button><button class="ib" data-scan>${IC.scan}امسح</button></span></div>
+  v.innerHTML=`<section class="scr"><div class="hd"><h1 class="title">مكتبتي</h1><span style="display:flex;gap:8px"><button class="ib" id="accB" aria-label="حسابي">${ACC?`<span class="av">${esc((ACC.email[0]||'?').toUpperCase())}</span>`:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>دخول'}</button><button class="ib" id="setB" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button><button class="ib" data-scan>${IC.scan}امسح</button></span></div>
+  ${!ACC&&window.BooklyAuth&&ent.length?`<button class="savebar" id="saveB"><b>مكتبتك محفوظة في هذا الجهاز بس</b><span>سجّل بإيميلك عشان ما تضيع، وتلقاها في أي جهاز ←</span></button>`:''}
   <div class="stats"><div><b>${num(readN)}</b><span>قرأتها</span></div><div><b>${num(thisY)}</b><span>هذي السنة</span></div><div><b>${num(cnt('own'))}</b><span>نسخ ورقية</span></div></div>
   <div class="seg" style="margin:16px 0" role="group">${[['shelf','الرف'],['lists','القوائم والأهداف'],['stats','الإحصائيات']].map(([k,t])=>`<button data-lt="${k}" aria-pressed="${ltab===k}">${t}</button>`).join('')}</div><div id="lb"></div></section>`;
   v.querySelector('.seg').onclick=e=>{const b=e.target.closest('[data-lt]');if(b){ltab=b.dataset.lt;history.replaceState(null,'','#library'+(ltab==='shelf'?'':'-'+ltab));library()}};
-  $('setB').onclick=settings;
+  $('setB').onclick=settings;$('accB').onclick=()=>accountSheet();const sb=$('saveB');if(sb)sb.onclick=()=>accountSheet();
   const lb=$('lb');
   if(ltab==='shelf'){const F=[['read','قرأتها'],['reading','أقرأها الحين'],['want','أبي أقرأها'],['fav','المفضّلة'],['own','مكتبتي الورقية']];
     const items=ent.filter(([,l])=>lfilter==='fav'?l.fav:lfilter==='own'?l.own:l.st===lfilter).map(([w])=>W[w]);
@@ -250,6 +259,23 @@ function library(tab){if(tab)ltab=tab;const v=$('view');const ent=Object.entries
 const histRow=x=>{const ed=edOf(x.w);return `<a class="hrowi" href="#book-${x.w.id}">${face(x.w,ed)}<span><b>${esc(ed.t)}</b><small>${esc(aName(x.w,'ar'))}${x.l.fin?' · '+num(+x.l.fin.slice(8))+' '+MONTHS[+x.l.fin.slice(5,7)-1]:''}</small></span><span class="st">${stars(x.l.r)}</span></a>`};
 function histHTML(d){const g={};d.sort((a,b)=>b.l.fin.localeCompare(a.l.fin)).forEach(x=>{const k=x.l.fin.slice(0,7);(g[k]=g[k]||[]).push(x)});
   return Object.entries(g).map(([k,xs])=>`<h3>${MONTHS[+k.slice(5)-1]} ${num(+k.slice(0,4))} · ${num(xs.length)}</h3>${xs.map(histRow).join('')}`).join('')}
+/* ================= ACCOUNT (email code) ================= */
+function accountSheet(step,email,msg){const A=window.BooklyAuth;if(!A){toast('تسجيل الدخول غير متاح الحين');return}
+  if(ACC){openSheet(shHead('حسابي')+`<div class="acc-card"><span class="av lg">${esc((ACC.email[0]||'?').toUpperCase())}</span><div><b dir="ltr">${esc(ACC.email)}</b><small>مكتبتك وقوائمك وتقييماتك محفوظة في حسابك، وتلقاها في أي جهاز تدخل منه.</small></div></div>
+     <button class="btn" id="outB" style="width:100%;margin-top:16px">تسجيل خروج</button>`);
+    $('outB').onclick=async()=>{await push();await A.signOut();closeSheet();toast('سجّلت خروج')};return}
+  if(step!=='code'){openSheet(shHead('سجّل بإيميلك')+`<p class="sub" style="margin-top:0">نرسل لك رمز من ٦ أرقام. ما تحتاج كلمة مرور، ومكتبتك تنحفظ في حسابك.</p>
+     <form id="ef"><label class="field"><span>الإيميل</span><input id="em" type="email" dir="ltr" autocomplete="email" inputmode="email" required value="${esc(email||'')}"></label>
+     ${msg?`<p class="sub" style="color:var(--acc)">${esc(msg)}</p>`:''}<button class="btn acc" id="eb" style="width:100%;margin-top:14px">أرسل الرمز</button></form>`);
+    $('ef').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return;$('eb').disabled=true;$('eb').textContent='نرسل…';
+      try{await A.sendCode(em);accountSheet('code',em)}catch(x){accountSheet('email',em,/rate|seconds/i.test(String(x&&x.message))?'طلبت رموز كثير، انتظر شوي وجرّب.':'ما قدرنا نرسل الرمز. تأكد من الإيميل وجرّب مرة ثانية.')}};return}
+  openSheet(shHead('اكتب الرمز')+`<p class="sub" style="margin-top:0">أرسلنا رمز إلى <b dir="ltr">${esc(email)}</b>. إذا ما وصلك، شيّك على البريد المزعج. وتقدر بدال الرمز تضغط الرابط اللي في الإيميل.</p>
+   <form id="cf2"><label class="field"><span>الرمز</span><input id="otp" inputmode="numeric" autocomplete="one-time-code" dir="ltr" maxlength="10" required style="letter-spacing:.4em;text-align:center;font-size:22px"></label>
+   ${msg?`<p class="sub" style="color:var(--acc)">${esc(msg)}</p>`:''}<button class="btn acc" id="vb" style="width:100%;margin-top:14px">ادخل</button></form>
+   <button class="btn" id="bk" style="width:100%;margin-top:10px">غيّر الإيميل</button>`);
+  $('bk').onclick=()=>accountSheet('email',email);
+  $('cf2').onsubmit=async e=>{e.preventDefault();const t=$('otp').value.replace(/\D/g,'');if(t.length<6)return;$('vb').disabled=true;$('vb').textContent='نتأكد…';
+    try{const u=await A.verify(email,t);await setAccount(u);closeSheet();toast('هلا! مكتبتك صارت محفوظة في حسابك')}catch(x){accountSheet('code',email,'الرمز غلط أو انتهى. جرّب مرة ثانية أو اطلب رمز جديد.')}}}
 function settings(){openSheet(shHead('الإعدادات')+`<div class="sub" style="margin-bottom:8px">لغة القراءة</div><div class="seg" role="group">${[['ar','عربي'],['en','English'],['both','الاثنين']].map(([k,t])=>`<button data-lang="${k}" aria-pressed="${S.lang===k}">${t}</button>`).join('')}</div>
   <p class="sub">نختار لك نسخة الكتاب باللغة اللي تفضّلها، وشريك القراءة يرشّح على أساسها.</p>
   <div class="sub" style="margin:18px 0 8px">وش يعجبك (يحسّن الترشيحات)</div><div class="chips">${[...MOODS,...CATS.map(c=>c[0])].map(t=>`<button class="chip" data-like="${t}" aria-pressed="${S.likes.includes(t)}">${CATBY[t]?CATBY[t][1]:t}</button>`).join('')}</div>
@@ -485,6 +511,7 @@ function route(keep){parts=[];const h=location.hash.slice(1)||'home';if(!keep)cl
 function render(keep){const y=scrollY;route(!!keep);if(keep)scrollTo(0,y)}
 addEventListener('hashchange',()=>route());
 route();
+authBoot();
 
 
 }
