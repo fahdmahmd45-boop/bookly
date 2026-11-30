@@ -6,9 +6,10 @@ import { sbHeaders } from '@/lib/supabase';
 export const runtime = 'nodejs';
 
 // One-time import of the starter catalogue into Supabase. Guarded by SEED_SECRET.
-export async function POST(req: Request) {
+export async function GET(req: Request) {
   const secret = process.env.SEED_SECRET;
-  if (!secret || req.headers.get('x-seed-secret') !== secret) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
+  const given = req.headers.get('x-seed-secret') || new URL(req.url).searchParams.get('secret');
+  if (!secret || given !== secret) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return NextResponse.json({ error: 'no_supabase' }, { status: 500 });
   const s = seed as any;
