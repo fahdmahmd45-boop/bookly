@@ -33,6 +33,7 @@ async function crawl(key) {
 }
 
 // ---------------- enrich: ISBN + cover ----------------
+let googleFails = 0;
 async function findIsbn(title, author) {
   const want = norm(title);
   const ok = (t) => { const n = norm(t); return n && (n === want || n.startsWith(want + ' ') || want.startsWith(n + ' ')); };
@@ -43,10 +44,11 @@ async function findIsbn(title, author) {
       for (const b of j?.books || []) if (ok(b.title) && authOk((b.authors || []).join(' '))) { const is = isbn13(b.isbn13 || b.isbn); if (is) return { isbn: is, via: 'isbndb', publisher: b.publisher, pages: b.pages }; }
     } catch (e) { log('isbndb', e.message); }
   }
+  if (googleFails >= 5) return null; // Google is throttling this runner: skip, retry next run
   try {
     const q = `intitle:${title}` + (author ? `+inauthor:${author}` : '');
     const key = process.env.GOOGLE_BOOKS_API_KEY ? `&key=${process.env.GOOGLE_BOOKS_API_KEY}` : '';
-    const j = await get(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=10${key}`, { type: 'json', delay: 1100 });
+    const j = await get(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=10${key}`, { type: 'json', delay: 1100, tries: 1, timeout: 8000 });
     for (const it of j?.items || []) {
       const v = it.volumeInfo || {};
       if (!ok(v.title) || !authOk((v.authors || []).join(' '))) continue;
@@ -54,7 +56,7 @@ async function findIsbn(title, author) {
       const is = id && isbn13(id.identifier);
       if (is) return { isbn: is, via: 'google', publisher: v.publisher, pages: v.pageCount };
     }
-  } catch (e) { log('google', e.message); }
+  } catch (e) { googleFails++; log('google', e.message); }
   return null;
 }
 
@@ -127,7 +129,7 @@ async function promote() {
 ${catList}
 
 لكل منتج:
-{"i":رقمه,"is_book":true/false (دفاتر وقرطاسية وهدايا وفواصل وأكياس = false),"lang":"ar" أو "en" (لغة هذه النسخة),"title":"العنوان نظيفًا بدون كلمة رواية/كتاب وبدون اسم الكاتب","title_en":"العنوان الإنجليزي المعروف للكتاب إن وُجد وإلا \\"\\"","author_ar":"اسم الكاتب بالعربي","author_en":"اسم الكاتب بالإنجليزي","author_country":"بلد الكاتب بالعربي أو \\"\\"","orig_lang":"رمز لغة الأصل مثل ar, en, fr, ru","year":"سنة النشر الأصلية أو \\"\\"","cats":["key:sub" واحد أو اثنين من القائمة حرفيًا],"moods":[من ${MOODS.join('، ')}],"topics":["موضوعين أو ثلاثة بالعربي"],"dif":"سهل|متوسط|صعب","len":"قصير|متوسط|طويل","d":"وصف عربي جملة أو جملتين بلا حرق للأحداث، فقط إذا تعرف الكتاب","known":true/false}
+{"i":رقمه,"is_book":true/false (دفاتر وقرطاسية وهدايا وفواصل وأكياس = false),"lang":"ar" أو "en" (لغة هذه النسخة),"title":"العنوان نظيفًا بدون كلمة رواية/كتاب وبدون اسم الكاتب","publisher":"اسم دار النشر إذا كان واحد من تصنيفات المتجر اسم دار نشر، وإلا \\"\\"","title_en":"العنوان الإنجليزي المعروف للكتاب إن وُجد وإلا \\"\\"","author_ar":"اسم الكاتب بالعربي","author_en":"اسم الكاتب بالإنجليزي","author_country":"بلد الكاتب بالعربي أو \\"\\"","orig_lang":"رمز لغة الأصل مثل ar, en, fr, ru","year":"سنة النشر الأصلية أو \\"\\"","cats":["key:sub" واحد أو اثنين من القائمة حرفيًا],"moods":[من ${MOODS.join('، ')}],"topics":["موضوعين أو ثلاثة بالعربي"],"dif":"سهل|متوسط|صعب","len":"قصير|متوسط|طويل","d":"وصف عربي جملة أو جملتين بلا حرق للأحداث، فقط إذا تعرف الكتاب","known":true/false}
 
 المنتجات:
 ${lines}
@@ -169,7 +171,7 @@ ${lines}
         const hasLang = eds.some((e) => e.work_id === wid && e.lang === lang);
         if (!hasLang) {
           await db('editions', { method: 'POST', prefer: 'return=minimal', body: {
-            work_id: wid, lang, title, publisher: it.raw?.ext_publisher || null, pages: it.raw?.ext_pages || null,
+            work_id: wid, lang, title, publisher: it.raw?.ext_publisher || r.publisher || null, pages: it.raw?.ext_pages || null,
             isbn13: it.isbn13 || null, isbn: it.isbn13 || null, cover_url: it.cover_url || null, source: it.source,
             source_url: it.raw?.canonical || it.url, needs_review: !it.isbn13
           } });

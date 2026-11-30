@@ -31,16 +31,16 @@ export async function uploadCover(path, bytes, type) {
 
 // ---------- polite HTTP ----------
 const lastHit = new Map();
-export async function get(url, { delay = 1500, type = 'text', tries = 3, headers: h = {} } = {}) {
+export async function get(url, { delay = 1500, type = 'text', tries = 3, timeout = 20000, headers: h = {} } = {}) {
   const host = new URL(url).host;
   const wait = (lastHit.get(host) || 0) + delay - Date.now();
   if (wait > 0) await sleep(wait);
   for (let i = 0; i < tries; i++) {
     lastHit.set(host, Date.now());
     try {
-      const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'ar,en;q=0.8', ...h }, redirect: 'follow', signal: AbortSignal.timeout(20000) });
+      const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'ar,en;q=0.8', ...h }, redirect: 'follow', signal: AbortSignal.timeout(timeout) });
       if (r.status === 404) return null;
-      if (r.status === 429 || r.status >= 500) { await sleep(5000 * (i + 1)); continue; }
+      if (r.status === 429 || r.status >= 500) { if (i === tries - 1) throw new Error(`HTTP ${r.status}`); await sleep(5000 * (i + 1)); continue; }
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       if (type === 'bytes') return { bytes: Buffer.from(await r.arrayBuffer()), type: r.headers.get('content-type') || 'image/jpeg' };
       if (type === 'json') return await r.json();
