@@ -264,12 +264,12 @@ function accountSheet(step,email,msg){const A=window.BooklyAuth;if(!A){toast('ت
   if(ACC){openSheet(shHead('حسابي')+`<div class="acc-card"><span class="av lg">${esc((ACC.email[0]||'?').toUpperCase())}</span><div><b dir="ltr">${esc(ACC.email)}</b><small>مكتبتك وقوائمك وتقييماتك محفوظة في حسابك، وتلقاها في أي جهاز تدخل منه.</small></div></div>
      <button class="btn" id="outB" style="width:100%;margin-top:16px">تسجيل خروج</button>`);
     $('outB').onclick=async()=>{await push();await A.signOut();closeSheet();toast('سجّلت خروج')};return}
-  if(step!=='code'){openSheet(shHead('سجّل بإيميلك')+`<p class="sub" style="margin-top:0">نرسل لك رمز من ٦ أرقام. ما تحتاج كلمة مرور، ومكتبتك تنحفظ في حسابك.</p>
+  if(step!=='code'){openSheet(shHead('سجّل بإيميلك')+`<p class="sub" style="margin-top:0">نرسل لك رمز على إيميلك. ما تحتاج كلمة مرور، ومكتبتك تنحفظ في حسابك.</p>
      <form id="ef"><label class="field"><span>الإيميل</span><input id="em" type="email" dir="ltr" autocomplete="email" inputmode="email" required value="${esc(email||'')}"></label>
      ${msg?`<p class="sub" style="color:var(--acc)">${esc(msg)}</p>`:''}<button class="btn acc" id="eb" style="width:100%;margin-top:14px">أرسل الرمز</button></form>`);
     $('ef').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return;$('eb').disabled=true;$('eb').textContent='نرسل…';
       try{await A.sendCode(em);accountSheet('code',em)}catch(x){accountSheet('email',em,/rate|seconds/i.test(String(x&&x.message))?'طلبت رموز كثير، انتظر شوي وجرّب.':'ما قدرنا نرسل الرمز. تأكد من الإيميل وجرّب مرة ثانية.')}};return}
-  openSheet(shHead('اكتب الرمز')+`<p class="sub" style="margin-top:0">أرسلنا رمز إلى <b dir="ltr">${esc(email)}</b>. إذا ما وصلك، شيّك على البريد المزعج. وتقدر بدال الرمز تضغط الرابط اللي في الإيميل.</p>
+  openSheet(shHead('اكتب الرمز')+`<p class="sub" style="margin-top:0">أرسلنا رمز إلى <b dir="ltr">${esc(email)}</b>. إذا ما وصلك خلال دقيقة، شيّك على البريد المزعج.</p>
    <form id="cf2"><label class="field"><span>الرمز</span><input id="otp" inputmode="numeric" autocomplete="one-time-code" dir="ltr" maxlength="10" required style="letter-spacing:.4em;text-align:center;font-size:22px"></label>
    ${msg?`<p class="sub" style="color:var(--acc)">${esc(msg)}</p>`:''}<button class="btn acc" id="vb" style="width:100%;margin-top:14px">ادخل</button></form>
    <button class="btn" id="bk" style="width:100%;margin-top:10px">غيّر الإيميل</button>`);
