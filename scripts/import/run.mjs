@@ -206,6 +206,6 @@ try {
   if (cmd === 'crawl') for (const s of sources) await crawl(s);
   else if (cmd === 'enrich') await enrich();
   else if (cmd === 'promote') await promote();
-  else if (cmd === 'all') { for (const s of sources) await crawl(s); await enrich(); if (process.env.ANTHROPIC_API_KEY) await promote(); else log('ANTHROPIC_API_KEY missing: skipped promote'); }
+  else if (cmd === 'all') { for (const s of sources) { try { await crawl(s); } catch (e) { log(`crawl ${s} failed: ${e.message}`); } } await enrich(); if (process.env.ANTHROPIC_API_KEY) await promote(); else log('ANTHROPIC_API_KEY missing: skipped promote'); }
   else { console.log('commands: crawl | enrich | promote | all'); process.exit(1); }
 } catch (e) { console.error(e); process.exit(1); }

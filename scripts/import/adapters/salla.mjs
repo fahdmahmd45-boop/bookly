@@ -1,7 +1,7 @@
 // Salla storefronts (raffbook.com, dbjstore.com, …): sitemap → product pages → OpenGraph/product meta.
 import { get, metas, sitemapUrls, childSitemaps, log } from '../lib.mjs';
 
-export async function* sallaProducts(base, { known = new Set(), limit = Infinity, delay = 1500 } = {}) {
+export async function* sallaProducts(base, { known = new Set(), limit = Infinity, delay = 3000 } = {}) {
   const index = await get(`${base}/sitemap.xml`, { delay });
   const maps = index ? childSitemaps(index) : [];
   const entries = [];
@@ -14,7 +14,9 @@ export async function* sallaProducts(base, { known = new Set(), limit = Infinity
   for (const e of entries) {
     if (n >= limit) break;
     if (known.has(e.loc)) continue;
-    const html = await get(e.loc, { delay });
+    let html;
+    try { html = await get(e.loc, { delay }); }
+    catch (err) { log(`${base}: stopped crawling (${err.message}); will continue next run`); return; }
     if (!html) continue;
     const m = metas(html);
     if (m['og:type'] && m['og:type'] !== 'product') continue;
