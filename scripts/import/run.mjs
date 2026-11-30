@@ -186,6 +186,7 @@ ${lines}
   }
 }
 
+{ const a = (process.env.ANTHROPIC_API_KEY || '').match(/sk-ant-[A-Za-z0-9_-]+/); if (a) process.env.ANTHROPIC_API_KEY = a[0]; }
 // Accept the secret key even if pasted with whitespace or next to another key.
 {
   const k = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -198,7 +199,9 @@ ${lines}
   let kind = !k ? 'MISSING' : k.startsWith('sb_secret_') ? 'secret key (ok)' : k.startsWith('sb_publishable_') ? 'PUBLISHABLE key (wrong: need the secret key)' : 'unknown';
   if (k.startsWith('eyJ')) { try { kind = 'legacy JWT role=' + JSON.parse(Buffer.from(k.split('.')[1], 'base64url').toString()).role + (k.includes('service_role') ? '' : ''); } catch { kind = 'malformed JWT'; } }
   kind += ` (len ${k.length}, has sb_secret_: ${k.includes('sb_secret_')}, spaces: ${/\s/.test(k)})`;
-  log(`supabase key: ${kind} | anthropic: ${process.env.ANTHROPIC_API_KEY ? 'set' : 'MISSING'} | isbndb: ${process.env.ISBNDB_API_KEY ? 'set' : 'no'}`);
+  const ak = process.env.ANTHROPIC_API_KEY || '';
+  const akInfo = !ak ? 'MISSING' : `${ak.startsWith('sk-ant-api') ? 'sk-ant-api…' : ak.startsWith('sk-ant-') ? 'sk-ant-(not api)…' : 'WRONG PREFIX ' + JSON.stringify(ak.slice(0, 3))} len ${ak.length}${/\s/.test(ak) ? ' HAS SPACES' : ''}`;
+  log(`supabase key: ${kind} | anthropic: ${akInfo} | isbndb: ${process.env.ISBNDB_API_KEY ? 'set' : 'no'}`);
 }
 const cmd = process.argv[2];
 const sources = String(args.source || 'raff').split(',');
