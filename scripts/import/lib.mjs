@@ -39,7 +39,7 @@ export async function get(url, { delay = 1500, type = 'text', tries = 3, timeout
     lastHit.set(host, Date.now());
     try {
       const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'ar,en;q=0.8', ...h }, redirect: 'follow', signal: AbortSignal.timeout(timeout) });
-      if (r.status === 404) return null;
+      if (r.status === 404 || r.status === 410) return null;
       if (r.status === 429 || r.status >= 500) { if (i === tries - 1) throw new Error(`HTTP ${r.status}`); await sleep(5000 * (i + 1)); continue; }
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       if (type === 'bytes') return { bytes: Buffer.from(await r.arrayBuffer()), type: r.headers.get('content-type') || 'image/jpeg' };
