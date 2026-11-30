@@ -184,11 +184,18 @@ ${lines}
   }
 }
 
+// Accept the secret key even if pasted with whitespace or next to another key.
+{
+  const k = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  const m = k.match(/sb_secret_[A-Za-z0-9_-]+/) || k.match(/eyJ[\w-]+\.[\w-]+\.[\w-]+/);
+  if (m && m[0] !== k) process.env.SUPABASE_SERVICE_ROLE_KEY = m[0];
+}
 // Diagnostics (never prints secret values): which kind of Supabase key and which optional keys are present.
 {
   const k = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
   let kind = !k ? 'MISSING' : k.startsWith('sb_secret_') ? 'secret key (ok)' : k.startsWith('sb_publishable_') ? 'PUBLISHABLE key (wrong: need the secret key)' : 'unknown';
   if (k.startsWith('eyJ')) { try { kind = 'legacy JWT role=' + JSON.parse(Buffer.from(k.split('.')[1], 'base64url').toString()).role + (k.includes('service_role') ? '' : ''); } catch { kind = 'malformed JWT'; } }
+  kind += ` (len ${k.length}, has sb_secret_: ${k.includes('sb_secret_')}, spaces: ${/\s/.test(k)})`;
   log(`supabase key: ${kind} | anthropic: ${process.env.ANTHROPIC_API_KEY ? 'set' : 'MISSING'} | isbndb: ${process.env.ISBNDB_API_KEY ? 'set' : 'no'}`);
 }
 const cmd = process.argv[2];
