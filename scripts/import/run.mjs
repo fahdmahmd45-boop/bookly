@@ -184,6 +184,13 @@ ${lines}
   }
 }
 
+// Diagnostics (never prints secret values): which kind of Supabase key and which optional keys are present.
+{
+  const k = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  let kind = !k ? 'MISSING' : k.startsWith('sb_secret_') ? 'secret key (ok)' : k.startsWith('sb_publishable_') ? 'PUBLISHABLE key (wrong: need the secret key)' : 'unknown';
+  if (k.startsWith('eyJ')) { try { kind = 'legacy JWT role=' + JSON.parse(Buffer.from(k.split('.')[1], 'base64url').toString()).role + (k.includes('service_role') ? '' : ''); } catch { kind = 'malformed JWT'; } }
+  log(`supabase key: ${kind} | anthropic: ${process.env.ANTHROPIC_API_KEY ? 'set' : 'MISSING'} | isbndb: ${process.env.ISBNDB_API_KEY ? 'set' : 'no'}`);
+}
 const cmd = process.argv[2];
 const sources = String(args.source || 'raff').split(',');
 try {
