@@ -1,0 +1,44 @@
+import { NextResponse } from 'next/server';
+import { isbn13 } from '@/lib/catalog';
+
+export const runtime = 'nodejs';
+
+import { SB_URL, SB_KEY, sbHeaders } from '@/lib/supabase';
+
+async function fromDb(is: string) {
+  if (!SB_URL || !SB_KEY) return null;
+  const r = await fetch(`${SB_URL}/rest/v1/editions?select=work_id,lang&isbn13=eq.${is}&limit=1`, {
+    headers: sbHeaders(),
+    cache: 'no-store'
+  });
+  if (!r.ok) return null;
+  const rows = await r.json();
+  return rows[0] || null;
+}
+
+async function fromGoogle(is: string) {
+  const k = process.env.GOOGLE_BOOKS_API_KEY;
+  const r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${is}${k ? `&key=${k}` : ''}`, { signal: AbortSignal.timeout(6000) });
+  if (!r.ok) return null;
+  const v = (await r.json()).items?.[0]?.volumeInfo;
+  if (!v) return null;
+  return { title: v.title + (v.subtitle ? ': ' + v.subtitle : ''), author: (v.authors || []).join('، '), lang: v.language === 'ar' ? 'ar' : 'en', publisher: v.publisher, pages: v.pageCount, source: 'google' };
+}
+
+async function fromOpenLibrary(is: string) {
+  const r = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${is}&format=json&jscmd=data`, { signal: AbortSignal.timeout(6000), headers: { 'User-Agent': 'Bookly (book discovery)' } });
+  if (!r.ok) return null;
+  const v = (await r.json())[`ISBN:${is}`];
+  if (!v) return null;
+  return { title: v.title + (v.subtitle ? ': ' + v.subtitle : ''), author: (v.authors || []).map((a: any) => a.name).join('، '), lang: /[؀-ۿ]/.test(v.title) ? 'ar' : 'en', publisher: v.publishers?.[0]?.name, pages: v.number_of_pages, source: 'openlibrary' };
+}
+
+export async function GET(_req: Request, ctx: { params: Promise<{ isbn: string }> }) {
+  const { isbn } = await ctx.params;
+  const is = isbn13(isbn);
+  if (!is || !/^97[89]\d{10}$/.test(is)) return NextResponse.json({ error: 'not_isbn' }, { status: 400 });
+  const hit = await fromDb(is).catch(() => null);
+  if (hit) return NextResponse.json({ isbn: is, work: hit.work_id, lang: hit.lang });
+  const ext = (await fromGoogle(is).catch(() => null)) || (await fromOpenLibrary(is).catch(() => null));
+  return NextResponse.json({ isbn: is, work: null, guess: ext }, { headers: { 'Cache-Control': 's-maxage=86400' } });
+}

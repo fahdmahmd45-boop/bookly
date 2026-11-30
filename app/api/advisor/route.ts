@@ -1,0 +1,89 @@
+import { NextResponse } from 'next/server';
+import { getCatalog, catalogLines } from '@/lib/catalog';
+
+export const runtime = 'nodejs';
+export const maxDuration = 30;
+
+const MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
+
+const RULES = `أنت «شريك القراءة» في Bookly، مستشار كتب ذكي للقرّاء العرب. افهم بالضبط وش يبي القارئ عن طريق أسئلة متابعة ذكية، ثم رشّح كتبًا حقيقية من فهرس Bookly فقط.
+القواعد:
+1) في كل رد اسأل سؤال متابعة واحد فقط، ومعه من ٣ إلى ٦ خيارات قصيرة ومحددة. ضيّق الاهتمام خطوة خطوة: المجال، ثم الزاوية أو المنطقة أو الحقبة، ثم المستوى أو الطول.
+2) لما تفهم بما يكفي (غالبًا بعد سؤالين أو ثلاثة، أو فورًا إذا طلب ترشيحًا مباشرًا)، رشّح من ١ إلى ٣ كتب.
+3) رشّح فقط من الفهرس باستخدام المعرّف id حرفيًا. ممنوع تخترع كتابًا أو معلومة غير موجودة.
+4) لا ترشّح كتبًا قرأها القارئ أو رفضها أو رشّحتها له قبل في هذي المحادثة.
+5) لكل ترشيح سبب بجملة واحدة يربطه بإجابات القارئ تحديدًا.
+6) إذا الفهرس ما فيه شي يطابق بدقة، قلها بصراحة في say ورشّح الأقرب مع توضيح الفرق.
+7) اكتب بعربية بسيطة وودودة وجمل قصيرة، وإذا كتب القارئ بالإنجليزي رد بالإنجليزي.
+8) لما ترشّح: لا تذكر أسماء الكتب في say أبدًا، لأن القارئ بيكشفها بنفسه في صفحة الكشف. اكتب في say جملة تشويق قصيرة، واكتب في summary وصفًا قصيرًا لطلبه (٢ إلى ٦ كلمات) مثل «سياسة الخليج، خفيف وسهل».
+9) إذا قال القارئ إن الكتب ما ناسبته، اسأله وش اللي ما ناسبه بالضبط مع خيارات، ولا ترشّح نفس الكتب.
+أجب بـ JSON فقط، بدون أي نص قبله أو بعده:
+{"say":"ردك","options":["..."],"recs":[{"id":"...","why":"..."}],"summary":"..."}`;
+
+// Best-effort per-instance rate limit (30 requests / 10 min / IP).
+const hits = new Map<string, number[]>();
+function limited(ip: string) {
+  const now = Date.now();
+  const arr = (hits.get(ip) || []).filter((t) => now - t < 600_000);
+  arr.push(now);
+  hits.set(ip, arr);
+  if (hits.size > 5000) hits.clear();
+  return arr.length > 30;
+}
+
+const strs = (a: unknown, max = 200, len = 80) =>
+  Array.isArray(a) ? a.filter((x) => typeof x === 'string').slice(0, max).map((x: string) => x.slice(0, len)) : [];
+
+export async function GET() {
+  return NextResponse.json({ ok: !!process.env.ANTHROPIC_API_KEY });
+}
+
+export async function POST(req: Request) {
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) return NextResponse.json({ error: 'not_configured' }, { status: 503 });
+  const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'anon';
+  if (limited(ip)) return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
+
+  let b: any;
+  try { b = await req.json(); } catch { return NextResponse.json({ error: 'bad_json' }, { status: 400 }); }
+  const transcript = typeof b.transcript === 'string' ? b.transcript.slice(-6000) : '';
+  if (!transcript) return NextResponse.json({ error: 'empty' }, { status: 400 });
+  const read = strs(b.read), want = strs(b.want), nope = strs(b.nope), likes = strs(b.likes, 40), shown = strs(b.shown, 60);
+  const lang = b.lang === 'ar' ? 'العربية فقط' : b.lang === 'en' ? 'الإنجليزية فقط' : 'العربية والإنجليزية';
+
+  const cat = await getCatalog();
+  const system = [
+    { type: 'text', text: RULES },
+    {
+      type: 'text',
+      text: `الفهرس (id | العنوان | الكاتب | التصنيفات | المواضيع | السنة | الصعوبة | الطول | اللغات):\n${catalogLines(cat)}`,
+      cache_control: { type: 'ephemeral' }
+    }
+  ];
+  const user = `لغة القراءة المفضلة: ${lang} (آخر عمود في الفهرس يوضح اللغات المتاحة).
+ملف القارئ: قرأ: ${read.join(', ') || 'لا شيء'} | يبي يقرأ أو يقرأ الحين: ${want.join(', ') || 'لا شيء'} | رفض: ${nope.join(', ') || 'لا شيء'} | اهتمامات: ${likes.join(', ') || 'غير محددة'} | رُشّح له في هذه المحادثة: ${shown.join(', ') || 'لا شيء'}
+
+المحادثة:
+${transcript}
+
+رد المستشار (JSON):`;
+
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: MODEL, max_tokens: 800, system, messages: [{ role: 'user', content: user }] }),
+      signal: AbortSignal.timeout(25_000)
+    });
+    if (!r.ok) {
+      console.error('anthropic error', r.status, (await r.text()).slice(0, 500));
+      return NextResponse.json({ error: 'upstream' }, { status: 502 });
+    }
+    const j = await r.json();
+    const text = (j.content || []).filter((c: any) => c.type === 'text').map((c: any) => c.text).join('');
+    return NextResponse.json({ text });
+  } catch (e) {
+    console.error('advisor failed', e);
+    return NextResponse.json({ error: 'failed' }, { status: 502 });
+  }
+}

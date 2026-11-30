@@ -1,0 +1,19 @@
+import Script from 'next/script';
+import { getCatalog } from '@/lib/catalog';
+import { shell } from '@/lib/shell';
+
+export const revalidate = 300;
+
+// Escape characters that would break out of an inline <script>.
+const safe = (s: string) => s.replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16));
+
+export default async function Home() {
+  const { source, ...data } = await getCatalog();
+  return (
+    <>
+      <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: shell }} />
+      <script dangerouslySetInnerHTML={{ __html: `window.BOOKLY_DATA=${safe(JSON.stringify(data))};window.BOOKLY_SOURCE=${JSON.stringify(source)};` }} />
+      <Script src="/app.js?v=5" strategy="afterInteractive" />
+    </>
+  );
+}

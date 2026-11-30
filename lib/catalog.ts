@@ -1,0 +1,100 @@
+import seed from './seed-data.json';
+
+export type Edition = { t: string; tr?: string; pub?: string; pages?: number; bind?: string; ed?: string; isbn?: string; isbnNote?: string; v?: number; img?: string | null };
+export type Work = { id: string; ak: string; co?: string; s: string[]; m: string[]; th: string[]; y?: number | string; yNote?: string; ol?: string; dif?: string; len?: string; d?: string; ar?: Edition; en?: Edition };
+export type Catalog = { AU: Record<string, string[]>; CATS: [string, string, string[]][]; W: Work[]; FEATURED: string[]; source: string };
+
+import { SB_URL, SB_KEY, sbHeaders } from './supabase';
+
+function fromSeed(): Catalog {
+  const s = seed as any;
+  const W = s.W.map((w: any) => {
+    const o = { ...w };
+    for (const l of ['ar', 'en']) if (o[l]) o[l] = { ...o[l], img: o[l].img ? `/covers/${w.id}.jpg` : null };
+    return o;
+  });
+  return { AU: s.AU, CATS: s.CATS, W, FEATURED: s.FEATURED, source: 'seed' };
+}
+
+async function restAll(table: string, query: string): Promise<any[]> {
+  const out: any[] = [];
+  const page = 1000;
+  for (let from = 0; ; from += page) {
+    const r = await fetch(`${SB_URL}/rest/v1/${table}?${query}`, {
+      headers: { ...sbHeaders(), Range: `${from}-${from + page - 1}`, 'Range-Unit': 'items' },
+      next: { revalidate: 300, tags: ['catalog'] }
+    });
+    if (!r.ok) throw new Error(`${table}: ${r.status}`);
+    const rows = await r.json();
+    out.push(...rows);
+    if (rows.length < page) break;
+  }
+  return out;
+}
+
+const clean = (o: Record<string, any>) => {
+  for (const k of Object.keys(o)) if (o[k] === null || o[k] === undefined || o[k] === '') delete o[k];
+  return o;
+};
+
+export async function getCatalog(): Promise<Catalog> {
+  if (!SB_URL || !SB_KEY) return fromSeed();
+  try {
+    const [au, cats, works, eds] = await Promise.all([
+      restAll('authors', 'select=key,name_ar,name_en,country,bio'),
+      restAll('categories', 'select=key,name_ar,subs&order=sort'),
+      restAll('works', 'select=*&order=created_at,id'),
+      restAll('editions', 'select=*&order=id')
+    ]);
+    if (!works.length) return fromSeed();
+    const AU: Record<string, string[]> = {};
+    for (const a of au) AU[a.key] = [a.name_ar, a.name_en || a.name_ar, a.country || '', a.bio || ''];
+    const byWork: Record<string, any> = {};
+    for (const e of eds) {
+      (byWork[e.work_id] ||= {})[e.lang] = clean({
+        t: e.title, tr: e.translator, pub: e.publisher, pages: e.pages, bind: e.binding, ed: e.edition,
+        isbn: e.isbn13 || e.isbn, isbnNote: e.isbn_note, v: e.verified ? 1 : undefined, img: e.cover_url
+      });
+    }
+    const W: Work[] = works
+      .filter((w) => byWork[w.id] && AU[w.author_key])
+      .map((w) => {
+        const y = w.year && /^-?\d+$/.test(w.year) ? Number(w.year) : w.year;
+        return clean({
+          id: w.id, ak: w.author_key, co: w.co_authors, s: w.cats || [], m: w.moods || [], th: w.topics || [],
+          y, yNote: w.year_note, ol: w.orig_lang, dif: w.difficulty, len: w.length, d: w.description,
+          ar: byWork[w.id].ar, en: byWork[w.id].en
+        }) as Work;
+      });
+    const FEATURED = works.filter((w) => w.featured_rank != null).sort((a, b) => a.featured_rank - b.featured_rank).map((w) => w.id);
+    return { AU, CATS: cats.map((c) => [c.key, c.name_ar, c.subs || []]), W, FEATURED, source: 'db' };
+  } catch (e) {
+    console.error('catalog fetch failed, using seed', e);
+    return fromSeed();
+  }
+}
+
+export function lenOf(w: Work) {
+  const p = w.ar?.pages || w.en?.pages;
+  return p ? (p < 250 ? 'قصير' : p <= 450 ? 'متوسط' : 'طويل') : w.len || 'متوسط';
+}
+
+export function catalogLines(c: Catalog) {
+  return c.W.map((w) => {
+    const a = c.AU[w.ak];
+    const en = (a ? a[1] : '') + (w.co ? ', ' + w.co : '');
+    const t = (w.ar ? w.ar.t : '') + (w.en ? ' / ' + w.en.t : '');
+    const langs = ['ar', 'en'].filter((l) => (w as any)[l]).join('+');
+    return [w.id, t, en, w.s.join(','), w.th.join(','), w.y ?? '', w.dif || '', lenOf(w), langs].join(' | ');
+  }).join('\n');
+}
+
+export function isbn13(s: string) {
+  s = String(s || '').replace(/[^0-9Xx]/g, '');
+  if (s.length === 13) return s;
+  if (s.length !== 10) return null;
+  const b = '978' + s.slice(0, 9);
+  let t = 0;
+  for (let i = 0; i < 12; i++) t += +b[i] * (i % 2 ? 3 : 1);
+  return b + ((10 - (t % 10)) % 10);
+}
