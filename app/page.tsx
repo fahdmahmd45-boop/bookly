@@ -2,6 +2,7 @@ import Script from 'next/script';
 import { getCatalog } from '@/lib/catalog';
 import { shell } from '@/lib/shell';
 import AuthBridge from '@/components/AuthBridge';
+import assets from '@/lib/assets.json';
 
 export const revalidate = 300;
 
@@ -13,9 +14,9 @@ export default async function Home() {
   return (
     <>
       <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: shell }} />
-      <script dangerouslySetInnerHTML={{ __html: `window.BOOKLY_DATA=${safe(JSON.stringify(data))};window.BOOKLY_SOURCE=${JSON.stringify(source)};` }} />
+      <script dangerouslySetInnerHTML={{ __html: `window.BOOKLY_DATA=${safe(JSON.stringify(data))};window.BOOKLY_SOURCE=${JSON.stringify(source)};window.BOOKLY_V=${JSON.stringify(assets)};` }} />
       <AuthBridge />
-      <Script src="/app.js?v=6" strategy="afterInteractive" />
+      <Script src={`/app.js?v=${assets.app}`} strategy="afterInteractive" />
     </>
   );
 }

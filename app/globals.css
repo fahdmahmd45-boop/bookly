@@ -276,3 +276,71 @@ body.immersive .app{padding:0;background:#100d0b}
 .savebar b{display:block;margin-bottom:2px}
 .savebar span{font-size:14px;opacity:.8}
 .linkb{background:none;border:0;padding:0;color:var(--acc);font:inherit;text-decoration:underline;cursor:pointer}
+
+/* ================= REVEAL v2 ================= */
+.rv2-host{min-height:100svh}
+.rv2-load{height:100svh;display:grid;place-items:center}
+.rv2-load i{width:28px;height:28px;border-radius:50%;border:3px solid #ffffff22;border-top-color:var(--acc);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.rv2{position:relative;height:100svh;display:flex;flex-direction:column;color:#f3ece2;overflow:hidden;
+  background:radial-gradient(120% 75% at 50% 38%,#2c221c 0%,#15100d 58%,#0b0908 100%);
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.rv2-top{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;height:56px;padding:0 12px;font-size:14px;flex:none}
+.rv2-top span{text-align:center;font-weight:600;color:#d8cdbf}
+.rv2-x,.rv2-snd{width:44px;height:44px;border-radius:50%;border:0;background:#ffffff12;color:inherit;font-size:20px;line-height:1;cursor:pointer}
+.rv2-head{text-align:center;padding:0 20px;flex:none;max-height:110px;overflow:hidden;transition:opacity .3s,max-height .45s cubic-bezier(.2,.8,.2,1)}
+.rv2-head h1{font-size:23px;margin:0;letter-spacing:-.2px}
+.rv2-sum{display:inline-block;margin-top:8px;padding:4px 14px;border-radius:999px;background:#ffffff10;border:1px solid #ffffff1f;font-size:13px;color:#e8ddd0}
+.rv2[data-mode=focus] .rv2-head{opacity:0;max-height:0}
+.rv2-stage{position:relative;flex:1;min-height:300px;contain:layout}
+.rv2-glow{position:absolute;left:50%;top:50%;width:80vmin;height:80vmin;margin:-40vmin 0 0 -40vmin;border-radius:50%;pointer-events:none;opacity:.18;
+  background:radial-gradient(closest-side,rgba(255,160,100,.55),rgba(255,90,54,.12) 55%,transparent);transition:opacity .8s}
+.rv2.burst .rv2-glow{animation:rvglow 1.8s cubic-bezier(.2,.8,.2,1)}
+.rv2[data-mode=focus] .rv2-glow{opacity:.5}
+@keyframes rvglow{0%{opacity:0;transform:scale(.2)}22%{opacity:1;transform:scale(1.15)}100%{opacity:.18;transform:scale(1)}}
+.g{position:absolute;left:50%;top:50%;will-change:transform,opacity;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none}
+.g-in{position:absolute;inset:0;border-radius:4px 10px 10px 4px;overflow:hidden;background:#222;
+  box-shadow:0 34px 60px -24px rgba(0,0,0,.85),0 12px 24px -10px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.04)}
+.g-in .bk{position:absolute;inset:0;width:100%;height:100%;border-radius:0}
+.g-in .bk img{width:100%;height:100%;object-fit:cover;display:block}
+.g-paper{position:absolute;inset:0;width:100%;height:100%;touch-action:none;filter:drop-shadow(0 2px 2.5px rgba(0,0,0,.55))}
+.g.is-focus .g-paper{cursor:grab}
+.g.is-focus.open{cursor:grab}
+.g.is-thumb .g-in{box-shadow:0 8px 18px rgba(0,0,0,.6)}
+.g-shine{position:absolute;inset:-20%;pointer-events:none;opacity:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-60%)}
+.g.just .g-shine{animation:shine 1.1s .15s ease-out}
+@keyframes shine{0%{opacity:1;transform:translateX(-60%)}100%{opacity:0;transform:translateX(60%)}}
+.g.chosen .g-in{animation:chosen .9s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes chosen{0%{transform:scale(1)}35%{transform:scale(1.07);box-shadow:0 0 0 4px var(--acc),0 0 60px rgba(255,90,54,.6)}100%{transform:scale(1);box-shadow:0 0 0 3px var(--acc),0 0 40px rgba(255,90,54,.35)}}
+.g-hint{position:absolute;inset:0;pointer-events:none}
+.g-hint i{position:absolute;left:18%;top:28%;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 0 0 10px rgba(255,255,255,.22);animation:rvhint 2.2s ease-in-out infinite}
+@keyframes rvhint{0%{transform:translate(0,0) scale(.9);opacity:0}15%{opacity:1}70%{transform:translate(120%,180%) scale(1);opacity:1}100%{transform:translate(130%,190%);opacity:0}}
+.rv2-panel{flex:none;min-height:156px;padding:8px 20px 14px;text-align:center}
+.rv2-say{color:#cfc3b4;margin:8px 0 14px;font-size:15px}
+.rv2-acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.rv2-btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid #ffffff24;background:#ffffff0f;color:inherit;font:inherit;font-size:15px;cursor:pointer;transition:transform .15s}
+.rv2-btn:active{transform:scale(.96)}
+.rv2-btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;padding:0 26px}
+.rv2-btn:disabled{opacity:.55}
+.rv2-lnk{background:none;border:0;color:#a89c8e;text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:14px;min-height:44px;cursor:pointer}
+.rv2-info{animation:rvup .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes rvup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.rv2-t{display:block;font-size:19px;font-weight:700;color:inherit;text-decoration:none;line-height:1.35}
+.rv2-a{color:#b3a798;font-size:14px}
+.rv2-why{color:#ddd3c6;font-size:14px;line-height:1.65;margin:6px auto 12px;max-width:440px}
+.rv2-swipe{font-size:12px;color:#8a8076;margin:10px 0 0}
+.rv2-fall{position:fixed;inset:0;pointer-events:none;z-index:80;overflow:hidden;perspective:900px}
+.rv2-bit{position:absolute;left:0;top:0;will-change:transform;filter:drop-shadow(0 3px 3px rgba(0,0,0,.2))}
+@media(min-width:900px){.rv2-head h1{font-size:28px}.rv2-panel{min-height:170px}}
+@media(prefers-reduced-motion:reduce){.g-hint i,.rv2.burst .rv2-glow{animation:none}}
+
+/* ================= feel: lighter + smoother ================= */
+a,button{-webkit-tap-highlight-color:transparent}
+.btn,.grid a,.ib,.chip,.opts button,.tabbar a{transition:transform .12s ease-out}
+.btn:active,.grid a:active,.ib:active,.chip:active,.opts button:active{transform:scale(.97)}
+.tabbar{view-transition-name:tabbar}
+::view-transition-old(root){animation:.16s ease-out both vtout}
+::view-transition-new(root){animation:.28s cubic-bezier(.2,.8,.2,1) both vtin}
+@keyframes vtout{to{opacity:0}}
+@keyframes vtin{from{opacity:0;transform:translateY(10px)}}
+@media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
