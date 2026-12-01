@@ -1,0 +1,32 @@
+name: Cover thumbnails
+
+# Small cover thumbnails for lists and grids. Runs after every import or cover change,
+# and on demand (tick "all" to rebuild every thumbnail).
+on:
+  workflow_dispatch:
+    inputs:
+      all:
+        description: 'Rebuild every thumbnail'
+        type: boolean
+        default: false
+  workflow_run:
+    workflows: ['Import books', 'Attach covers']
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ['scripts/import/thumbs.mjs', 'public/covers/**']
+
+jobs:
+  thumbs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_URL: https://zreeujxmqdlelgqjgzhu.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-audit --no-fund sharp@0.34
+      - run: node scripts/import/thumbs.mjs ${{ github.event.inputs.all == 'true' && '--all' || '' }}

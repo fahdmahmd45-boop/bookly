@@ -1,6 +1,6 @@
 import seed from './seed-data.json';
 
-export type Edition = { t: string; tr?: string; pub?: string; pages?: number; bind?: string; ed?: string; isbn?: string; isbnNote?: string; v?: number; img?: string | null; rare?: number; rareNote?: string };
+export type Edition = { t: string; tr?: string; pub?: string; pages?: number; bind?: string; ed?: string; isbn?: string; isbnNote?: string; v?: number; img?: string | null; th?: string; rare?: number; rareNote?: string };
 export type Work = { id: string; ak: string; co?: string; s: string[]; m: string[]; th: string[]; y?: number | string; yNote?: string; ol?: string; dif?: string; len?: string; d?: string; ar?: Edition; en?: Edition };
 export type Catalog = { AU: Record<string, string[]>; CATS: [string, string, string[]][]; W: Work[]; FEATURED: string[]; source: string };
 
@@ -53,7 +53,7 @@ export async function getCatalog(): Promise<Catalog> {
     for (const e of eds) {
       (byWork[e.work_id] ||= {})[e.lang] = clean({
         t: e.title, tr: e.translator, pub: e.publisher, pages: e.pages, bind: e.binding, ed: e.edition,
-        isbn: e.isbn13 || e.isbn, isbnNote: e.isbn_note, v: e.verified ? 1 : undefined, img: e.cover_url,
+        isbn: e.isbn13 || e.isbn, isbnNote: e.isbn_note, v: e.verified ? 1 : undefined, img: e.cover_url, th: e.thumb_url || undefined,
         rare: e.rare ? 1 : undefined, rareNote: e.rare_note
       });
     }

@@ -85,7 +85,9 @@ const lenOf=w=>{const p=w.eds.ar?.pages||w.eds.en?.pages;return p?(p<250?'قصي
 const tags=w=>[...w.s,...w.s.map(x=>x.split(':')[0]),...w.m,...w.th,'@'+w.ak,lenOf(w)];
 const col=w=>PAL[hash(w.id)%PAL.length];
 const stars=r=>r?'★'.repeat(r)+'☆'.repeat(5-r):'';
-function face(w,ed){ed=ed||edOf(w);if(ed.img){const c=col(w),c2=PAL[(hash(w.id)>>>3)%PAL.length];return `<div class="bk" ${ed.lang==='en'?'dir="ltr"':''} style="background:linear-gradient(160deg,${c},${c2})"><div class="r"></div><div class="t">${esc(ed.t)}</div><div class="a">${esc(aName(w,ed.lang))}</div><img src="${esc(ed.img)}" alt="غلاف ${esc(ed.t)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"></div>`}
+/* covers: lists use the small thumbnail; big=1 (book page, shelf pop-up, scan result) uses the full cover. The first few covers of each screen load straight away, the rest when scrolled near. */
+let FACE_N=0;
+function face(w,ed,big){ed=ed||edOf(w);if(ed.img){const src=!big&&ed.th||ed.img,n=FACE_N++,ld=big||n<9?'loading="eager"'+(big||n<4?' fetchpriority="high"':''):'loading="lazy"';const c=col(w),c2=PAL[(hash(w.id)>>>3)%PAL.length];return `<div class="bk" ${ed.lang==='en'?'dir="ltr"':''} style="background:linear-gradient(160deg,${c},${c2})"><div class="r"></div><div class="t">${esc(ed.t)}</div><div class="a">${esc(aName(w,ed.lang))}</div><img src="${esc(src)}" alt="غلاف ${esc(ed.t)}" ${ld} decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"></div>`}
   const c=col(w),c2=PAL[(hash(w.id)>>>3)%PAL.length];
   return `<div class="bk" ${ed.lang==='en'?'dir="ltr"':''} style="background:linear-gradient(160deg,${c},${c2})"><div class="r"></div><div class="t">${esc(ed.t)}</div><div class="a">${esc(aName(w,ed.lang))}</div></div>`}
 const card=w=>{const ed=edOf(w),r=L(w.id).r;return `<a class="bc" href="#book-${w.id}">${face(w,ed)}<b ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</b><span>${esc(aName(w,'ar'))}</span>${r?`<span class="st">${stars(r)}</span>`:`<span>${esc(gLabel(w))}${w.y&&typeof w.y==='number'?' · '+num(w.y):''}</span>`}</a>`};
@@ -192,7 +194,7 @@ function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<secti
     ['المترجم',ed.tr],['الغلاف',ed.bind],['الصعوبة',w.dif],['البلد الأدبي',w.ak?AU[w.ak][2]:null]];
   const lists=S.lists.filter(x=>x.ws.includes(id));
   v.innerHTML=`<section class="scr">${topbar({back:1})}
-  <div class="bp"><div class="cov">${face(w,ed)}</div><div>
+  <div class="bp"><div class="cov">${face(w,ed,1)}</div><div>
    <h1 ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</h1>
    <div class="au">${w.ak?`<a href="#author-${w.ak}">${esc(aName(w,'ar'))}</a>`:esc(aName(w))}${w.co?` <span dir="ltr">(+ ${esc(w.co)})</span>`:''}${yTxt(w)?' · '+esc(yTxt(w)):''}</div>
    <div class="badges">${ed.rare?`<span class="bdg rare">طبعة نادرة</span>`:''}${w.s.map(s=>{const[c,sb]=s.split(':');return `<a class="bdg" href="#cat-${c}-${CATBY[c][2].indexOf(sb)}">${esc(sb)}</a>`}).join('')}${w.m.map(m=>`<span class="bdg">${esc(m)}</span>`).join('')}</div>
@@ -299,7 +301,7 @@ function bookcase(items){const per=10,n=Math.floor(items.length/per)+1;let h='<d
 const ST_L={read:'قرأته',reading:'أقرأه الحين',want:'أبي أقرأه'};
 function pullBook(el){const id=el.dataset.bk,w=W[id];if(!w||document.querySelector('.shf-ov'))return;const ed=edOf(w),l=L(id),r=el.getBoundingClientRect();
   const ov=document.createElement('div');ov.className='shf-ov';
-  ov.innerHTML=`<div class="shf-dim"></div><div class="shf-pop" role="dialog" aria-label="${esc(ed.t)}"><div class="shf-cov">${face(w,ed)}</div>
+  ov.innerHTML=`<div class="shf-dim"></div><div class="shf-pop" role="dialog" aria-label="${esc(ed.t)}"><div class="shf-cov">${face(w,ed,1)}</div>
     <div class="shf-info"><b>${esc(ed.t)}</b><span>${esc(aName(w,ed.lang))}</span>${l.r?starsHTML(l.r):''}<small>${[ST_L[l.st],l.fav?'من المفضّلة':'',l.own?'عندك نسخة ورقية':''].filter(Boolean).join(' · ')}</small>
     <div class="shf-btns"><a class="btn acc" href="#book-${id}">صفحة الكتاب</a><button class="btn" data-bcx>رجّعه للرف</button></div></div></div>`;
   document.body.appendChild(ov);el.classList.add('out');
@@ -530,7 +532,7 @@ function lookup(code){const is=isbn13(code);if(!is||!/^97[89]/.test(is)){scanShe
   openSheet(shHead('نبحث عن '+is)+'<p class="sub">لحظة…</p>');
   fetch('/api/isbn/'+is).then(r=>r.json()).then(j=>{if(j.work&&W[j.work]){found(W[j.work],W[j.work].eds[j.lang],is);return}const g=j.guess;if(g&&g.title){const id='u'+is;if(!S.custom[id])S.custom[id]={t:g.title,a:g.author||'',isbn:is,lang:g.lang==='ar'?'ar':'en',img:/^https:\/\//.test(g.cover||'')?g.cover:'',pub:g.publisher||'',pages:+g.pages||0,pending:1};build();found(W[id],null,is,g);return}customForm(is,'',null)}).catch(()=>customForm(is,''))}
 function found(w,ed,is,g){ed=ed||edOf(w);const bits=[ed.pub,ed.pages?num(ed.pages)+' صفحة':'',w.y?(typeof w.y==='number'?num(w.y):w.y):''].filter(Boolean).join(' · ');
-  openSheet(shHead(is?'لقيناه':'الكتاب')+`<div class="scan-res">${face(w,ed)}<div><b class="sr-t"${ed.lang==='en'?' dir="ltr"':''}>${esc(ed.t)}</b><div class="sub"${ed.lang==='en'&&w.custom?' dir="ltr" style="text-align:right"':''}>${esc(aName(w,ed.lang==='en'&&w.custom?'en':'ar'))}</div>${bits?`<div class="sub sr-meta">${esc(bits)}</div>`:''}
+  openSheet(shHead(is?'لقيناه':'الكتاب')+`<div class="scan-res">${face(w,ed,1)}<div><b class="sr-t"${ed.lang==='en'?' dir="ltr"':''}>${esc(ed.t)}</b><div class="sub"${ed.lang==='en'&&w.custom?' dir="ltr" style="text-align:right"':''}>${esc(aName(w,ed.lang==='en'&&w.custom?'en':'ar'))}</div>${bits?`<div class="sub sr-meta">${esc(bits)}</div>`:''}
    ${is?`<div class="sub sr-meta" dir="ltr" style="text-align:right">ISBN ${is}</div>`:''}${w.custom?'':`<a class="sub" href="#book-${w.id}" data-close>التفاصيل ←</a>`}</div></div>
    ${w.d&&!w.custom?`<p class="sr-d">${esc(w.d)}</p>`:''}<p class="sr-ask">وش تبي تسوي فيه؟</p>${acts5(w.id)}
    ${w.custom?`<div class="sr-more"><button class="linkb" id="srEdit">البيانات غلط؟ عدّلها</button>${is?'<button class="linkb" id="srLink">هو كتاب عندكم باسم ثاني</button>':''}</div>`:''}`);
@@ -659,7 +661,7 @@ function openReveal(){location.hash='#advisor'}
 
 /*@SOCIAL@*/
 /* ================= ROUTER ================= */
-function route(keep){const h=location.hash.slice(1)||'home';if(!keep)closeSheet();let v=h.split('-')[0];if(v==='reveal'){location.replace('#advisor');return}route.cur=v;document.querySelector('.sb-ov')?.remove();document.documentElement.classList.remove('sb-lock');
+function route(keep){const h=location.hash.slice(1)||'home';if(!keep)closeSheet();let v=h.split('-')[0];if(v==='reveal'){location.replace('#advisor');return}route.cur=v;FACE_N=0;document.querySelector('.sb-ov')?.remove();document.documentElement.classList.remove('sb-lock');
   const TAB={home:'home',advisor:'advisor',browse:'browse',cat:'browse',author:'browse',scan:'browse',library:'library',me:'me',settings:'me',edit:'me',inbox:'me',dm:'me',admin:'me',notifs:'me'};
   /* a book or a reader's page belongs to the tab you opened it from (your own page belongs to «حسابي») */
   let tab=TAB[v]||(v==='u'&&PROF&&PROF.username&&h.slice(2).toLowerCase()===PROF.username?'me':route.tab||'home');route.tab=tab;
