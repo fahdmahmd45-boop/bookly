@@ -9,12 +9,13 @@ import { sallaProducts } from './adapters/salla.mjs';
 import { olBooks } from './adapters/openlibrary.mjs';
 import { jarirBooks } from './adapters/jarir.mjs';
 import { gbBooks } from './adapters/gbooks.mjs';
+import { jarirFileBooks } from './adapters/jarirfile.mjs';
 
 const SOURCES = {
   raff: { kind: 'salla', base: 'https://raffbook.com', name: 'متجر رف' },
   dbj: { kind: 'salla', base: 'https://dbjstore.com', name: 'دبج' },
   ol: { kind: 'openlibrary', name: 'Open Library' },
-  jarir: { kind: 'jarir', name: 'جرير' },
+  jarir: { kind: 'jarirfile', name: 'جرير (من ملفات data/jarir)' },
   gb: { kind: 'gbooks', name: 'Google Books' }
 };
 const args = Object.fromEntries(process.argv.slice(3).map((a, i, all) => a.startsWith('--') ? [a.slice(2), all[i + 1] && !all[i + 1].startsWith('--') ? all[i + 1] : true] : null).filter(Boolean));
@@ -27,7 +28,7 @@ async function crawl(key) {
   const have = await db(`import_items?select=url,source_id&source=eq.${key}&limit=100000`);
   const known = new Set(have.map((r) => (src.kind === 'salla' ? r.url : r.source_id)));
   let n = 0;
-  const feed = src.kind === 'salla' ? sallaProducts(src.base, { known, limit: LIMIT }) : src.kind === 'jarir' ? jarirBooks({ known, limit: LIMIT }) : src.kind === 'gbooks' ? gbBooks({ known, limit: LIMIT }) : olBooks({ known, limit: LIMIT });
+  const feed = src.kind === 'salla' ? sallaProducts(src.base, { known, limit: LIMIT }) : src.kind === 'jarirfile' ? jarirFileBooks({ known, limit: LIMIT }) : src.kind === 'jarir' ? jarirBooks({ known, limit: LIMIT }) : src.kind === 'gbooks' ? gbBooks({ known, limit: LIMIT }) : olBooks({ known, limit: LIMIT });
   for await (const p of feed) {
     await db('import_items?on_conflict=source,source_id', {
       method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
@@ -230,6 +231,9 @@ ${lines}
           for (const t of [title, r.title_en].filter(Boolean)) { const hit = (byTitle.get(norm(t)) || []).find((w) => sameAuthorish(w, names)); if (hit) { wid = hit; break; } }
         }
         const cats = (r.cats || []).filter((c) => validCat.has(c)).slice(0, 2);
+        // ask the database before making a new book: same author + same title in any spelling = the same book
+        if (!wid) { try { const d = await db('rpc/find_duplicate_work', { method: 'POST', body: { p_author: ak, p_titles: [title, r.title_en, it.title].filter(Boolean) } }); if (d) wid = d; } catch {} }
+        let created = false;
         if (!wid) {
           if (!cats.length) { await done('review', 'no valid category'); continue; }
           wid = slug(r.title_en || '', 32) || 'w' + hash(title + ak);
@@ -240,16 +244,25 @@ ${lines}
             description: r.known && r.d ? String(r.d).slice(0, 400) : null, desc_source: r.known && r.d ? 'ai' : null, source: it.source,
             alt_titles: [...new Set([title, r.title_en].filter(Boolean).map(String))]
           } });
-          workIds.add(wid); authorOf.set(wid, ak);
+          workIds.add(wid); authorOf.set(wid, ak); created = true;
           for (const t of [title, r.title_en].filter(Boolean)) { byTitleAuthor.set(`${norm(t)}|${ak}`, wid); if (norm(t).length > 3) (byTitle.get(norm(t)) || byTitle.set(norm(t), []).get(norm(t))).push(wid); }
         }
         const hasLang = eds.some((e) => e.work_id === wid && e.lang === lang);
         if (!hasLang) {
-          await db('editions', { method: 'POST', prefer: 'return=minimal', body: {
-            work_id: wid, lang, title, publisher: it.raw?.ext_publisher || r.publisher || null, pages: it.raw?.ext_pages || it.raw?.pages || null,
+          const ed = { work_id: wid, lang, title, publisher: it.raw?.ext_publisher || r.publisher || null, pages: it.raw?.ext_pages || it.raw?.pages || null,
             isbn13: it.isbn13 || null, isbn: it.isbn13 || null, cover_url: it.cover_url || null, source: it.source,
-            source_url: it.raw?.canonical || it.url, needs_review: !it.isbn13
-          } });
+            source_url: it.raw?.canonical || it.url, needs_review: !it.isbn13 };
+          try { await db('editions', { method: 'POST', prefer: 'return=minimal', body: ed }); }
+          catch (e) {
+            const m = String(e.message);
+            const dup = m.match(/duplicate_book:([\w-]+)/);
+            if (dup) {   // the database's duplicate rule caught it: this book already exists, so drop the new empty work and use the old one
+              if (created) await db(`works?id=eq.${wid}`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {});
+              await done('imported', 'duplicate of ' + dup[1], dup[1]); continue;
+            }
+            if (/editions_isbn13_unique/.test(m)) { ed.isbn13 = null; ed.isbn = null; ed.needs_review = true; await db('editions', { method: 'POST', prefer: 'return=minimal', body: ed }); }
+            else throw e;
+          }
           eds.push({ work_id: wid, lang, title, isbn13: it.isbn13 });
           if (it.isbn13) byIsbn.set(it.isbn13, wid);
           byTitleAuthor.set(`${norm(title)}|${ak}`, wid);

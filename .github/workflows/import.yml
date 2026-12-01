@@ -12,6 +12,9 @@ on:
       limit:
         description: 'Max new products per source per run'
         default: '150'
+  push:
+    branches: [main]
+    paths: ['data/jarir/**']
   schedule:
     - cron: '17 */3 * * *'   # every 3 hours (public repo: Actions minutes are free)
 
@@ -38,4 +41,4 @@ jobs:
       - name: Image tools
         run: npm i --no-save --no-audit --no-fund sharp@0.34
       - name: Import
-        run: node scripts/import/run.mjs ${{ github.event.inputs.cmd || 'all' }} --source "${{ github.event.inputs.source || 'raff,dbj,ol,gb' }}" --limit "${{ github.event.inputs.limit || '200' }}"
+        run: node scripts/import/run.mjs ${{ github.event.inputs.cmd || 'all' }} --source "${{ github.event_name == 'push' && 'jarir' || github.event.inputs.source || 'raff,dbj,ol,gb' }}" --limit "${{ github.event_name == 'push' && '2000' || github.event.inputs.limit || '200' }}"
