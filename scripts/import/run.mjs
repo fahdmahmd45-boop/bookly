@@ -10,9 +10,10 @@ import { olBooks } from './adapters/openlibrary.mjs';
 import { jarirBooks } from './adapters/jarir.mjs';
 import { gbBooks } from './adapters/gbooks.mjs';
 import { jarirFileBooks } from './adapters/jarirfile.mjs';
+import { sallaApiProducts } from './adapters/salla-api.mjs';
 
 const SOURCES = {
-  raff: { kind: 'salla', base: 'https://raffbook.com', name: 'متجر رف' },
+  raff: { kind: 'sallaapi', base: 'https://raffbook.com', name: 'متجر رف', first: ['1868869435'] },   // Dar Sader's section first
   dbj: { kind: 'salla', base: 'https://dbjstore.com', name: 'دبج' },
   ol: { kind: 'openlibrary', name: 'Open Library' },
   jarir: { kind: 'jarirfile', name: 'جرير (من ملفات data/jarir)' },
@@ -28,7 +29,7 @@ async function crawl(key) {
   const have = await db(`import_items?select=url,source_id&source=eq.${key}&limit=100000`);
   const known = new Set(have.map((r) => (src.kind === 'salla' ? r.url : r.source_id)));
   let n = 0;
-  const feed = src.kind === 'salla' ? sallaProducts(src.base, { known, limit: LIMIT }) : src.kind === 'jarirfile' ? jarirFileBooks({ known, limit: LIMIT }) : src.kind === 'jarir' ? jarirBooks({ known, limit: LIMIT }) : src.kind === 'gbooks' ? gbBooks({ known, limit: LIMIT }) : olBooks({ known, limit: LIMIT });
+  const feed = src.kind === 'sallaapi' ? sallaApiProducts(src.base, { known, limit: LIMIT, first: src.first || [] }) : src.kind === 'salla' ? sallaProducts(src.base, { known, limit: LIMIT }) : src.kind === 'jarirfile' ? jarirFileBooks({ known, limit: LIMIT }) : src.kind === 'jarir' ? jarirBooks({ known, limit: LIMIT }) : src.kind === 'gbooks' ? gbBooks({ known, limit: LIMIT }) : olBooks({ known, limit: LIMIT });
   for await (const p of feed) {
     await db('import_items?on_conflict=source,source_id', {
       method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
