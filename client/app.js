@@ -90,7 +90,7 @@ function setTheme(t){try{localStorage.setItem('bookly-theme',t)}catch(e){}applyT
 applyTheme();
 const TBI={advisor:'<svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',library:'<svg viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4z"/><path d="m15 5 3.6-.9 3 15.5-3.7.9z"/></svg>',browse:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'};
 function topbar(o){o=o||{};const prof=ACC?`<span class="av">${esc(((ACC.name||ACC.email)[0]||'?').toUpperCase())}</span>`:ICO.user;
-  return `<header class="tb${o.acc?' acc':''}"><div class="tb-in">${o.back?`<button class="tb-i" data-back aria-label="رجوع">${ICO.back}</button>`:''}${o.brand?`<a class="brand" href="#home"><i></i>Bookly</a>`:(o.title?`<h1 class="tb-t"><span>${o.title}</span><svg class="tb-ring" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M18 34C12 14 70 4 120 6s76 14 70 30-70 22-120 19S6 44 14 28c6-10 26-16 46-17"/></svg></h1>`:'<span class="tb-sp"></span>')}
+  return `<header class="tb${o.acc?' acc':''}"><div class="tb-in">${o.back?`<button class="tb-i" data-back aria-label="رجوع">${ICO.back}</button>`:''}${o.brand?`<a class="brand" href="#home"><i></i>Bookly</a>`:(o.title&&o.mark?`<h1 class="tb-t mk"><i class="tb-mk" aria-hidden="true"></i><span>${o.title}</span></h1>`:o.title?`<h1 class="tb-t"><span>${o.title}</span><svg class="tb-ring" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M18 34C12 14 70 4 120 6s76 14 70 30-70 22-120 19S6 44 14 28c6-10 26-16 46-17"/></svg></h1>`:'<span class="tb-sp"></span>')}
    <div class="tb-a">${o.extra||''}<button class="tb-i" data-scan aria-label="امسح باركود كتاب">${IC.scan}</button><button class="tb-i tb-p" data-prof aria-label="${ACC?'حسابي':'دخول والإعدادات'}">${prof}</button></div></div></header>`}
 document.addEventListener('click',e=>{const t=e.target;
   if(t.closest('[data-theme-t]')){setTheme(isDark()?'light':'dark');return}
@@ -135,6 +135,12 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 const shHead=t=>`<div class="sh-h"><h3>${t}</h3><button class="x" data-close aria-label="إغلاق">×</button></div>`;
 
 /* ================= HOME ================= */
+/* wall of real covers behind the reading-partner card: Ghazi and Mahfouz first, then a mix */
+let ADVW=null;
+function advWall(){if(!ADVW){const withImg=catalog().filter(w=>!w.custom&&edOf(w).img);const first=withImg.filter(w=>w.ak==='gos'||w.ak==='mahf').sort(()=>Math.random()-.5);
+    const rest=withImg.filter(w=>w.ak!=='gos'&&w.ak!=='mahf').sort(()=>Math.random()-.5);const pick=[...first.slice(0,10),...rest].slice(0,42);
+    const mix=[];pick.forEach((w,i)=>mix.splice(Math.floor(Math.random()*(mix.length+1)),0,w));ADVW=[...new Set(mix.map(w=>edOf(w).img))]}
+  if(!ADVW.length)return'';return`<div class="adv-wall" aria-hidden="true">${ADVW.map(u=>`<img src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`).join('')}</div><div class="adv-shade" aria-hidden="true"></div>`}
 function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0;
   const reading=catalog().concat(WORKS.filter(w=>w.custom)).filter(w=>L(w.id).st==='reading');
   const fy=forYou(10),recent=catalog().slice(-10).reverse(),feat=FEATURED.map(id=>W[id]).filter(Boolean);
@@ -144,7 +150,7 @@ function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0
   ${topbar({brand:1})}
   <h1 class="hero-t">وش تقرأ بعدين؟</h1>
   <a class="search big" href="#browse" id="hs" style="text-decoration:none"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>ابحث بالعنوان، الكاتب، الموضوع أو ISBN</a>
-  <div class="adv"><h2>شريك القراءة</h2><p>قل له وش في بالك، يسألك كم سؤال لين يفهمك، وبعدها يحط لك ٣ كتب ملفوفة على رف، وتقشّرها بنفسك.</p>
+  <div class="adv">${advWall()}<h2>شريك القراءة</h2><p>قل له وش في بالك، يسألك كم سؤال لين يفهمك، وبعدها يحط لك ٣ كتب ملفوفة على رف، وتقشّرها بنفسك.</p>
    <div class="chips">${['أبي كتاب عن السياسة','أبي أقرأ شعر','مبتدئ في الذكاء الاصطناعي','رواية غامضة وقصيرة'].map(q=>`<button class="chip" data-ask="${esc(q)}">${q}</button>`).join('')}</div></div>
   ${reading.length?`<div class="sec"><h2>تقرأه الحين</h2><a href="#library">مكتبتي</a></div><div class="hrow">${reading.map(card).join('')}</div>`:''}
   ${goal?`<div class="sec"><h2>هدف ${MONTHS[+m.slice(5)-1]}</h2><a href="#library-lists">القوائم</a></div><div class="goal"><b>${num(readM)} من ${num(goal)} كتب</b><div class="bar"><i style="width:${Math.min(100,readM/goal*100)}%"></i></div></div>`:''}
@@ -252,7 +258,7 @@ let ltab='shelf',lfilter='read',statYear=new Date().getFullYear();
 function library(tab){if(tab)ltab=tab;const v=$('view');const ent=Object.entries(S.lib).filter(([w])=>W[w]);
   const cnt=k=>ent.filter(([,l])=>k==='fav'?l.fav:k==='own'?l.own:l.st===k).length;
   const readN=cnt('read'),thisY=ent.filter(([,l])=>l.st==='read'&&l.fin&&l.fin.startsWith(String(new Date().getFullYear()))).length;
-  v.innerHTML=`<section class="scr">${topbar({title:'مكتبتي',ic:'library'})}
+  v.innerHTML=`<section class="scr">${topbar({title:'مكتبتي',mark:1})}
   ${!ACC&&window.BooklyAuth&&ent.length?`<button class="savebar" id="saveB"><b>مكتبتك محفوظة في هذا الجهاز بس</b><span>سجّل بإيميلك عشان ما تضيع، وتلقاها في أي جهاز ←</span></button>`:''}
   <div class="kpi"><div><b>${num(readN)}</b><span>قرأتها</span></div><div><b>${num(thisY)}</b><span>هذي السنة</span></div><div><b>${num(cnt('own'))}</b><span>نسخ ورقية</span></div></div>
   <div class="seg" style="margin:14px 0" role="group">${[['shelf','الرف'],['lists','القوائم والأهداف'],['stats','الإحصائيات']].map(([k,t])=>`<button data-lt="${k}" aria-pressed="${ltab===k}">${t}</button>`).join('')}</div><div id="lb"></div></section>`;

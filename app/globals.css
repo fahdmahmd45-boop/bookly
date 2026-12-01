@@ -392,7 +392,10 @@ a,button{-webkit-tap-highlight-color:transparent}
 /* ================= app chrome v2: one clean top bar everywhere ================= */
 .scr{padding-top:0}
 .tb{position:sticky;top:0;z-index:20;margin:0 -8px 12px;padding:calc(8px + env(safe-area-inset-top)) 0 6px;background:linear-gradient(var(--bg) 72%,transparent)}
-.tb-in{display:flex;align-items:center;gap:4px;height:54px;padding:0 14px 0 8px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 18px -12px rgba(0,0,0,.35)}
+.tb-in{display:flex;align-items:center;gap:4px;height:54px;padding:0 14px 0 8px;border-radius:16px;color:#f6f1ea;border:1px solid #ffffff12;overflow:hidden;position:relative;
+  background:radial-gradient(150px 110px at 0% 0%,rgba(255,96,58,.85),rgba(255,90,54,.25) 45%,rgba(255,90,54,0) 75%),linear-gradient(140deg,#1d1a1a 0%,#2b1913 100%);box-shadow:0 14px 30px -20px rgba(0,0,0,.7)}
+.tb-in .tb-i{background:#ffffff14;border-color:#ffffff2e;color:#f6f1ea}
+.tb-in .brand{color:#f6f1ea}.tb-in .brand i::after{background:#241815}
 .tb-t{flex:0 1 auto;position:relative;font-size:18px;font-weight:400;margin:0 2px 0 0;padding:0 14px;white-space:nowrap;line-height:36px;height:36px}
 .tb-t span{position:relative;z-index:1}
 .tb-ring{position:absolute;left:-8px;right:-8px;top:-5px;width:calc(100% + 16px);height:calc(100% + 10px);overflow:visible;transform:rotate(-3deg);pointer-events:none}
@@ -400,6 +403,10 @@ a,button{-webkit-tap-highlight-color:transparent}
 @keyframes tbring{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){.tb-ring path{animation:none}}
 .tb-sp{flex:1}
+.tb-t.mk{padding:0 30px 0 6px}
+.tb-mk{position:absolute;right:6px;top:-10px;width:16px;height:34px;background:linear-gradient(90deg,#d9431f,var(--acc) 45%,#ff7b55);clip-path:polygon(0 0,100% 0,100% 100%,50% 79%,0 100%);filter:drop-shadow(0 2px 2px rgba(0,0,0,.3));transform-origin:50% 0;animation:tbmk .7s cubic-bezier(.3,1.5,.5,1) .1s both}
+@keyframes tbmk{from{transform:scaleY(.2)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.tb-mk{animation:none}}
 .tb-a{margin-inline-start:auto}
 .tb .brand{flex:1;font-size:18px;font-weight:400;justify-content:flex-end}
 .tb .brand i{width:16px;height:20px}
@@ -424,7 +431,12 @@ a,button{-webkit-tap-highlight-color:transparent}
 /* home: reading-partner card stays dark and legible in both themes */
 .adv{background:linear-gradient(140deg,#1d1a1a 0%,#2b1913 100%);color:#f6f1ea;border:1px solid #ffffff12;box-shadow:0 18px 40px -24px rgba(0,0,0,.6)}
 .adv p{opacity:.82}
-.adv::after{opacity:.85;width:140px;height:140px;left:-40px;top:-46px;filter:blur(18px)}
+.adv::after,.adv::before{display:none}
+.adv{background:#120f0d}
+.adv-wall{position:absolute;inset:-50px -80px;z-index:0;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;transform:rotate(-12deg);opacity:.5;pointer-events:none}
+.adv-wall img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:3px;display:block;background:#2a221c}
+.adv>.adv-wall,.adv>.adv-shade{position:absolute;z-index:0}
+.adv-shade{inset:0;background:radial-gradient(160px 120px at 0% 0%,rgba(255,96,58,.8),rgba(255,90,54,.22) 45%,rgba(255,90,54,0) 75%),linear-gradient(90deg,rgba(16,12,10,.62) 0%,rgba(16,12,10,.97) 64%)}
 .adv .chips button{background:#ffffff14;border-color:#ffffff2e;color:#f6f1ea;font-weight:500}
 .adv .chips button:active{background:#ffffff24}
 /* settings sheet */
