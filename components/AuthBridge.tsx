@@ -21,6 +21,16 @@ export default function AuthBridge() {
         const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + '/#library', shouldCreateUser: true } });
         if (error) throw error;
       },
+      async signInPassword(email: string, password: string) {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        return data.user;
+      },
+      async signUpPassword(email: string, password: string) {
+        const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + '/#library' } });
+        if (error) throw error;
+        return { user: data.user, session: !!data.session };
+      },
       async verify(email: string, token: string) {
         const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
         if (error) throw error;

@@ -266,7 +266,9 @@ function accountSheet(step,email,msg){const A=window.BooklyAuth;if(!A){toast('ت
     $('outB').onclick=async()=>{await push();await A.signOut();closeSheet();toast('سجّلت خروج')};return}
   if(step!=='code'){openSheet(shHead('سجّل بإيميلك')+`<p class="sub" style="margin-top:0">نرسل لك رمز على إيميلك. ما تحتاج كلمة مرور، ومكتبتك تنحفظ في حسابك.</p>
      <form id="ef"><label class="field"><span>الإيميل</span><input id="em" type="email" dir="ltr" autocomplete="email" inputmode="email" required value="${esc(email||'')}"></label>
-     ${msg?`<p class="sub" style="color:var(--acc)">${esc(msg)}</p>`:''}<button class="btn acc" id="eb" style="width:100%;margin-top:14px">أرسل الرمز</button></form>`);
+     ${msg?`<p class="sub" style="color:var(--acc)">${esc(msg)}</p>`:''}<button class="btn acc" id="eb" style="width:100%;margin-top:14px">أرسل الرمز</button></form>
+     <button class="linkb" id="pwB" style="display:block;margin:14px auto 0">ادخل بكلمة مرور</button>`);
+    $('pwB').onclick=()=>passwordSheet($('em').value.trim());
     $('ef').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return;$('eb').disabled=true;$('eb').textContent='نرسل…';
       try{await A.sendCode(em);accountSheet('code',em)}catch(x){accountSheet('email',em,/rate|seconds/i.test(String(x&&x.message))?'طلبت رموز كثير، انتظر شوي وجرّب.':'ما قدرنا نرسل الرمز. تأكد من الإيميل وجرّب مرة ثانية.')}};return}
   openSheet(shHead('اكتب الرمز')+`<p class="sub" style="margin-top:0">أرسلنا رمز إلى <b dir="ltr">${esc(email)}</b>. إذا ما وصلك خلال دقيقة، شيّك على البريد المزعج.</p>
@@ -276,6 +278,21 @@ function accountSheet(step,email,msg){const A=window.BooklyAuth;if(!A){toast('ت
   $('bk').onclick=()=>accountSheet('email',email);
   $('cf2').onsubmit=async e=>{e.preventDefault();const t=$('otp').value.replace(/\D/g,'');if(t.length<6)return;$('vb').disabled=true;$('vb').textContent='نتأكد…';
     try{const u=await A.verify(email,t);await setAccount(u);closeSheet();toast('هلا! مكتبتك صارت محفوظة في حسابك')}catch(x){accountSheet('code',email,'الرمز غلط أو انتهى. جرّب مرة ثانية أو اطلب رمز جديد.')}}}
+function passwordSheet(email,msg,ok){const A=window.BooklyAuth;
+  openSheet(shHead('ادخل بكلمة مرور')+`<form id="pf"><label class="field"><span>الإيميل</span><input id="pe" type="email" dir="ltr" autocomplete="username" required value="${esc(email||'')}"></label>
+   <label class="field"><span>كلمة المرور</span><input id="pp" type="password" dir="ltr" autocomplete="current-password" minlength="8" required></label>
+   ${msg?`<p class="sub" style="color:${ok?'var(--ink)':'var(--acc)'}">${esc(msg)}</p>`:''}
+   <button class="btn acc" id="pin" style="width:100%;margin-top:14px">ادخل</button></form>
+   <button class="btn" id="pnew" style="width:100%;margin-top:10px">أول مرة؟ سوِّ حساب بكلمة مرور</button>
+   <button class="linkb" id="pcode" style="display:block;margin:14px auto 0">ادخل برمز على الإيميل بدالها</button>`);
+  const vals=()=>({em:$('pe').value.trim().toLowerCase(),pw:$('pp').value});
+  $('pcode').onclick=()=>accountSheet('email',$('pe').value.trim());
+  $('pf').onsubmit=async e=>{e.preventDefault();const{em,pw}=vals();$('pin').disabled=true;$('pin').textContent='ندخلك…';
+    try{const u=await A.signInPassword(em,pw);await setAccount(u);closeSheet();toast('هلا! مكتبتك صارت محفوظة في حسابك')}
+    catch(x){const m=String(x&&x.message||'');passwordSheet(em,/confirm/i.test(m)?'حسابك للحين ما تفعّل.':'الإيميل أو كلمة المرور غلط.')}};
+  $('pnew').onclick=async()=>{const{em,pw}=vals();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)||pw.length<8){passwordSheet(em,'اكتب إيميلك وكلمة مرور من ٨ حروف أو أكثر.');return}
+    $('pnew').disabled=true;try{const r=await A.signUpPassword(em,pw);if(r.session){await setAccount(r.user);closeSheet();toast('سوّينا حسابك')}else passwordSheet(em,'سوّينا حسابك. لازم يتفعّل قبل أول دخول.',true)}
+    catch(x){passwordSheet(em,/registered|exists/i.test(String(x&&x.message))?'هذا الإيميل عنده حساب. ادخل بكلمة المرور، أو بالرمز.':'ما قدرنا نسوي الحساب. جرّب مرة ثانية.')}}}
 function settings(){openSheet(shHead('الإعدادات')+`<div class="sub" style="margin-bottom:8px">لغة القراءة</div><div class="seg" role="group">${[['ar','عربي'],['en','English'],['both','الاثنين']].map(([k,t])=>`<button data-lang="${k}" aria-pressed="${S.lang===k}">${t}</button>`).join('')}</div>
   <p class="sub">نختار لك نسخة الكتاب باللغة اللي تفضّلها، وشريك القراءة يرشّح على أساسها.</p>
   <div class="sub" style="margin:18px 0 8px">وش يعجبك (يحسّن الترشيحات)</div><div class="chips">${[...MOODS,...CATS.map(c=>c[0])].map(t=>`<button class="chip" data-like="${t}" aria-pressed="${S.likes.includes(t)}">${CATBY[t]?CATBY[t][1]:t}</button>`).join('')}</div>
