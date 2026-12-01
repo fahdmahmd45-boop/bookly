@@ -405,7 +405,7 @@ function customForm(is,title,g){openSheet(shHead('مو موجود في Bookly ل
 
 /* ================= ADVISOR ================= */
 let chat=[],busyAI=false,sampleFn=undefined,LS_={};
-const START={role:'ai',text:'أهلًا! أنا شريك القراءة في Bookly. قل لي وش في بالك تقرأ، وأسألك كم سؤال لين أفهمك، وبعدها أجهّز لك ٣ كتب ملفوفة تكشفها في صفحة خاصة.',options:['أبي كتاب عن السياسة','أبي أقرأ شعر','أبي أتعلم الذكاء الاصطناعي','رواية تشدّني','فاجئني']};
+const START={role:'ai',text:'هلا! عن وش حاب تقرا؟ قل لي موضوع يشغلك، أو كتاب عجبك، أو حتى مزاجك الحين. أسألك كم سؤال، وبعدها أجهّز لك ٣ كتب ملفوفة تكشفها بنفسك.',options:['رواية تاخذني لعالم ثاني','أبي أفهم السياسة','شي خفيف وممتع','كتاب يغيّر طريقة تفكيري','فاجئني']};
 function advisor(){const v=$('view');if(!chat.length)chat=[{...START}];
   v.innerHTML=`<section class="scr"><div class="chatwrap"><div class="hd"><h1 class="title">شريك القراءة</h1><button class="ib" id="newChat">محادثة جديدة</button></div>
   <div class="chat" id="chat"></div><form class="composer" id="cmp"><input id="cin" placeholder="مثلًا: أبي أفهم سياسة الخليج" aria-label="اكتب لشريك القراءة" autocomplete="off"><button aria-label="أرسل"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
@@ -427,7 +427,8 @@ function drawChat(){const c=$('chat');if(!c)return;c.innerHTML='';
 async function send(text){if(busyAI)return;if(route.cur!=='advisor'){location.hash='#advisor';await new Promise(r=>setTimeout(r,30))}if(!chat.length)chat=[{...START}];
   chat.push({role:'me',text});busyAI=true;chat.push({role:'ai',text:'يفكّر…',typing:true});drawChat();
   let reply=null;if(sampleFn===undefined)await getSample();
-  if(sampleFn&&ACC){try{reply=await askAI()}catch(e){reply=null}}
+  let aiTried=false;if(sampleFn&&ACC){aiTried=true;try{reply=await askAI()}catch(e){reply=null}}
+  if(!reply&&aiTried&&sampleFn)reply={role:'ai',text:'ما وصلني الرد كامل. جرّب ترسلها مرة ثانية، أو اكتبها بطريقة ثانية.',options:[text.slice(0,60)]};
   if(!reply)reply=localAI(text);
   chat.pop();busyAI=false;chat.push(reply);drawChat()}
 async function askAI(){const read=Object.entries(S.lib).filter(([w,l])=>l.st==='read'&&W[w]).map(([w,l])=>w+(l.r?'('+l.r+'★)':''));
@@ -435,8 +436,8 @@ async function askAI(){const read=Object.entries(S.lib).filter(([w,l])=>l.st==='
   const transcript=chat.filter(m=>!m.typing).map(m=>(m.role==='me'?'القارئ: ':'المستشار: ')+m.text+(m.recs?' [رشّحت: '+m.recs.map(r=>r.id).join(', ')+']':'')).join('\n');
   const tk=window.BooklyAuth&&await window.BooklyAuth.token();if(!tk)return null;
   const r=await fetch('/api/advisor',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({transcript,read,want,nope:S.nope,likes:S.likes,shown,lang:S.lang})});
-  if(r.status===503){sampleFn=null;return null}if(r.status===429){const j=await r.json().catch(()=>({}));if(j.error==='daily_cap')toast('وصلت حدك اليومي من شريك القراءة الذكي، نكمل بالنسخة المبسّطة');return null}if(!r.ok)return null;const res=await r.json();const txt=(res&&res.text)||'';const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a)return null;
-  let j;try{j=JSON.parse(txt.slice(a,b+1))}catch(e){return null}
+  if(r.status===503){sampleFn=null;return null}if(r.status===429){const j=await r.json().catch(()=>({}));if(j.error==='daily_cap')toast('وصلت حدك اليومي من شريك القراءة الذكي، نكمل بالنسخة المبسّطة');return null}if(!r.ok)return null;const res=await r.json();let j=res&&res.reply;
+  if(!j){const txt=(res&&res.text)||'';const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a)return null;try{j=JSON.parse(txt.slice(a,b+1))}catch(e){return null}}
   const bad=new Set([...read.map(x=>x.replace(/\(.*$/,'')),...S.nope,...shown]);
   const recs=(Array.isArray(j.recs)?j.recs:[]).filter(r=>r&&W[r.id]&&!W[r.id].custom&&!bad.has(r.id)).slice(0,3).map(r=>({id:r.id,why:String(r.why||'').slice(0,240)}));
   const opts=(Array.isArray(j.options)?j.options:[]).map(x=>String(x).slice(0,60)).filter(Boolean).slice(0,6);

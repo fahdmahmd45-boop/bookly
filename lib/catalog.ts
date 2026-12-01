@@ -85,7 +85,8 @@ export function catalogLines(c: Catalog) {
     const en = (a ? a[1] : '') + (w.co ? ', ' + w.co : '');
     const t = (w.ar ? w.ar.t : '') + (w.en ? ' / ' + w.en.t : '');
     const langs = ['ar', 'en'].filter((l) => (w as any)[l]).join('+');
-    return [w.id, t, en, w.s.join(','), w.th.join(','), w.y ?? '', w.dif || '', lenOf(w), langs].join(' | ');
+    const d = (w.d || '').replace(/\s+/g, ' ').slice(0, 150);
+    return [w.id, t, en, w.s.join(','), w.th.join(','), w.y ?? '', w.dif || '', lenOf(w), langs, d].join(' | ');
   }).join('\n');
 }
 

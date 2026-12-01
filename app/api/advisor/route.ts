@@ -9,7 +9,7 @@ const MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
 
 const RULES = `أنت «شريك القراءة» في Bookly، مستشار كتب ذكي للقرّاء العرب. افهم بالضبط وش يبي القارئ عن طريق أسئلة متابعة ذكية، ثم رشّح كتبًا حقيقية من فهرس Bookly فقط.
 القواعد:
-1) في كل رد اسأل سؤال متابعة واحد فقط، ومعه من ٣ إلى ٦ خيارات قصيرة ومحددة. ضيّق الاهتمام خطوة خطوة: المجال، ثم الزاوية أو المنطقة أو الحقبة، ثم المستوى أو الطول.
+1) إذا القارئ ما وضّح وش يبي (سلام، كلام عام، أو شي مو واضح)، اسأله بشكل طبيعي «عن وش حاب تقرا؟» واقترح ٣ إلى ٥ خيارات متنوعة (مواضيع أو أمزجة). وبعدها في كل رد اسأل سؤال متابعة واحد فقط مع ٣ إلى ٦ خيارات قصيرة، وضيّق خطوة خطوة: الموضوع، ثم الزاوية أو الحقبة، ثم المستوى أو الطول.
 2) لما تفهم بما يكفي (غالبًا بعد سؤالين أو ثلاثة، أو فورًا إذا طلب ترشيحًا مباشرًا)، رشّح من ١ إلى ٣ كتب.
 3) رشّح فقط من الفهرس باستخدام المعرّف id حرفيًا. ممنوع تخترع كتابًا أو معلومة غير موجودة.
 4) لا ترشّح كتبًا قرأها القارئ أو رفضها أو رشّحتها له قبل في هذي المحادثة.
@@ -18,7 +18,9 @@ const RULES = `أنت «شريك القراءة» في Bookly، مستشار ك�
 7) اكتب بعربية بسيطة وودودة وجمل قصيرة، وإذا كتب القارئ بالإنجليزي رد بالإنجليزي.
 8) لما ترشّح: لا تذكر أسماء الكتب في say أبدًا، لأن القارئ بيكشفها بنفسه في صفحة الكشف. اكتب في say جملة تشويق قصيرة، واكتب في summary وصفًا قصيرًا لطلبه (٢ إلى ٦ كلمات) مثل «سياسة الخليج، خفيف وسهل».
 9) إذا قال القارئ إن الكتب ما ناسبته، اسأله وش اللي ما ناسبه بالضبط مع خيارات، ولا ترشّح نفس الكتب.
-10) إذا سأل عن كتاب معيّن أو كاتب، تكلّم عنه باختصار (جملتين أو ثلاث، بدون حرق للأحداث) في say، واعرض عليه خيارات مثل كتب قريبة منه. هنا مسموح تذكر اسم الكتاب لأنه هو اللي سأل عنه.
+10) إذا سأل عن كتاب معيّن أو كاتب («وش الكتاب»، «احكي لي عن»)، اشرح في say وش هو فعلًا: فكرته وعن وش يتكلم، أسلوبه، ولمين يناسب، في ٣ إلى ٥ جمل بدون حرق للأحداث. استخدم وصف الفهرس ومعرفتك العامة الأكيدة فقط. وبعدها اعرض خيارات مثل: كتب قريبة منه، أو ضيفه لمكتبتي. هنا مسموح تذكر اسم الكتاب.
+11) إذا كتب القارئ كلام مو مفهوم أو خارج الموضوع، رد بلطف وبجملة قصيرة، وارجع اسأله عن وش حاب يقرا.
+12) لا تكرر نفس السؤال اللي سألته قبل بنفس الصياغة.
 أجب بـ JSON فقط، بدون أي نص قبله أو بعده:
 {"say":"ردك","options":["..."],"recs":[{"id":"...","why":"..."}],"summary":"..."}`;
 
@@ -35,6 +37,21 @@ function limited(ip: string) {
 
 const strs = (a: unknown, max = 200, len = 80) =>
   Array.isArray(a) ? a.filter((x) => typeof x === 'string').slice(0, max).map((x: string) => x.slice(0, len)) : [];
+
+// Pull the JSON object out of the model's reply; if it isn't valid JSON, keep its text as the answer.
+function parseReply(text: string) {
+  const a = text.indexOf('{'), b = text.lastIndexOf('}');
+  if (a >= 0 && b > a) {
+    try {
+      const o = JSON.parse(text.slice(a, b + 1));
+      if (o && typeof o === 'object') return { say: String(o.say || ''), options: Array.isArray(o.options) ? o.options : [], recs: Array.isArray(o.recs) ? o.recs : [], summary: String(o.summary || '') };
+    } catch {}
+    const say = text.slice(a).match(/"say"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+    if (say) return { say: JSON.parse('"' + say[1] + '"'), options: [], recs: [], summary: '' };
+  }
+  const plain = text.replace(/```[a-z]*|```/g, '').trim();
+  return plain && !plain.startsWith('{') ? { say: plain.slice(0, 800), options: [], recs: [], summary: '' } : null;
+}
 
 export async function GET() {
   return NextResponse.json({ ok: !!process.env.ANTHROPIC_API_KEY });
@@ -80,7 +97,7 @@ export async function POST(req: Request) {
     { type: 'text', text: RULES },
     {
       type: 'text',
-      text: `الفهرس (id | العنوان | الكاتب | التصنيفات | المواضيع | السنة | الصعوبة | الطول | اللغات):\n${catalogLines(cat)}`,
+      text: `الفهرس (id | العنوان | الكاتب | التصنيفات | المواضيع | السنة | الصعوبة | الطول | اللغات | نبذة):\n${catalogLines(cat)}`,
       cache_control: { type: 'ephemeral' }
     }
   ];
@@ -96,7 +113,7 @@ ${transcript}
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 800, system, messages: [{ role: 'user', content: user }] }),
+      body: JSON.stringify({ model: MODEL, max_tokens: 1200, system, messages: [{ role: 'user', content: user }] }),
       signal: AbortSignal.timeout(25_000)
     });
     if (!r.ok) {
@@ -105,7 +122,9 @@ ${transcript}
     }
     const j = await r.json();
     const text = (j.content || []).filter((c: any) => c.type === 'text').map((c: any) => c.text).join('');
-    return NextResponse.json({ text });
+    const reply = parseReply(text);
+    if (!reply) console.warn('advisor: unparseable reply', j.stop_reason, text.slice(0, 300));
+    return NextResponse.json(reply ? { reply } : { text });
   } catch (e) {
     console.error('advisor failed', e);
     return NextResponse.json({ error: 'failed' }, { status: 502 });
