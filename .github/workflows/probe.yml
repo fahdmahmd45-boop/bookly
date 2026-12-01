@@ -7,6 +7,9 @@ on:
       sites:
         description: 'Comma separated domains (empty = Jarir probe)'
         default: ''
+      browser:
+        description: 'Run the Jarir real-browser probe (yes/no)'
+        default: 'no'
       spa:
         description: 'A single-page-app site to inspect (full URL)'
         default: ''
@@ -20,5 +23,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: |
+      - if: ${{ github.event.inputs.browser == 'yes' }}
+        run: npm i --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium && node scripts/import/probe-jarir-browser.mjs
+      - if: ${{ github.event.inputs.browser != 'yes' }}
+        run: |
           if [ -n "${{ github.event.inputs.spa }}" ]; then node scripts/import/probe-spa.mjs "${{ github.event.inputs.spa }}"; elif [ -n "${{ github.event.inputs.sites }}" ]; then node scripts/import/probe-sites.mjs "${{ github.event.inputs.sites }}"; else node scripts/import/probe-jarir.mjs; fi
