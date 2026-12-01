@@ -452,10 +452,21 @@ function localAI(text){const t=norm(text),f=LS_;
   else if(f.wait==='sub'&&f.map&&text in f.map){f.sub=f.map[text]}
   else if(f.wait==='depth'&&f.map&&f.map[text]){f.depth=f.map[text]}
   else if(/فاجئ|اي شي|أي شي|surprise/.test(t)){f.cat=null;f.sub=null;f.depth='any'}
+  else if(f.wait==='book'&&f.map&&f.map[text]){const w=W[f.like];f.wait=null;
+    if(f.map[text]==='same'&&w){const r=similar(w,3).map(x=>({id:x.id,why:'قريب من «'+edOf(w).t+'» في '+(tags(x).filter(g=>tags(w).includes(g)).slice(0,2).map(g=>g.split(':').pop()).join(' و')||'روحه')+'. '+x.d}));
+      if(r.length)return{role:'ai',text:'جهّزت لك كتب قريبة منه.',recs:r,summary:'قريب من «'+edOf(w).t+'»'}}
+    if(f.map[text]==='add'&&w){setL(w.id,{st:'want',ed:edOf(w).lang});f.wait='book2';return{role:'ai',text:'ضفته لقائمة «أبي أقرأه» في مكتبتك. تبي أجهّز لك كتب قريبة منه؟',options:['إيه، جهّز لي','أبي شي مختلف']}}
+    for(const k in f)delete f[k]}
   else if(/ما ناسبتني|ما ناسبني|مو هذا/.test(t)){f.wait='fix';f.map={'أبي أخف':'light','أبي أعمق':'deep','أبي أقصر':'short'};return{role:'ai',text:'ولا يهمك. وش اللي ما ناسبك فيها؟',options:['أبي أخف','أبي أعمق','أبي أقصر','موضوع ثاني']}}
   else if(f.wait==='fix'&&f.map&&f.map[text]){f.depth=f.map[text];f.wait=null}
   else if(/شي ثاني|من جديد|موضوع ثاني/.test(t)){for(const k in f)delete f[k]}
   else if(/اقصر|أقصر/.test(t)){f.depth='short'}else if(/اعمق|أعمق/.test(t)){f.depth='deep'}else if(/غيره|غيرها/.test(t)){}
+  else if(f.wait==='book2'&&/إيه|ايه|جهز|جهّز/.test(text)&&W[f.like]){const w=W[f.like];f.wait=null;const r=similar(w,3).map(x=>({id:x.id,why:x.d}));if(r.length)return{role:'ai',text:'جهّزت لك كتب قريبة منه.',recs:r,summary:'قريب من «'+edOf(w).t+'»'}}
+  else if((()=>{const strip=x=>norm(x).replace(/^(روايه|كتاب|ديوان)\s+/,'').trim();const hitW=catalog().filter(w=>Object.values(w.eds).some(e=>{const n=strip(e.t);return n.length>=4&&t.includes(n)})).sort((a,b)=>strip(edOf(b).t).length-strip(edOf(a).t).length)[0];
+      if(!hitW)return false;f.like=hitW.id;f.wait='book';f.map={'جهّز لي كتب قريبة منه':'same','ضيفه لمكتبتي':'add','أبي شي ثاني':'other'};return true})()){
+    const w=W[f.like],ed=edOf(w),a=aName(w,'ar'),l=L(w.id);
+    const bits=[`«${ed.t}» لـ${a}${w.y?'، نُشرت أول مرة '+(typeof w.y==='number'?num(w.y):w.y):''}.`,w.d,ed.pages?`عدد صفحاتها ${num(ed.pages)} تقريبًا، ومستواها ${w.dif||'متوسط'}.`:'',l.st==='read'?'وأنت قرأته من قبل.':l.st==='want'?'وهو عندك في «أبي أقرأه».':''].filter(Boolean);
+    return{role:'ai',text:bits.join(' ')+' وش تبي نسوي؟',options:l.st?['جهّز لي كتب قريبة منه','أبي شي ثاني']:['جهّز لي كتب قريبة منه','ضيفه لمكتبتي','أبي شي ثاني']}}
   else{let hit=null;for(const[k,ws]of Object.entries(KW))if(ws.some(x=>t.includes(norm(x)))){hit=k;break}
     for(const[k,,subs]of CATS)for(const s of subs)if(t.includes(norm(s))){hit=k;f.sub=s}
     const ak=Object.keys(AU).find(k=>t.includes(norm(AU[k][0]).replace(/^ال/,''))||t.includes(norm(AU[k][1])));
