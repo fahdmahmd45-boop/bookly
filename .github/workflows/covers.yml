@@ -1,0 +1,22 @@
+name: Attach covers
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/import/covers.json']
+
+jobs:
+  covers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: https://zreeujxmqdlelgqjgzhu.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-audit --no-fund sharp@0.34
+      - run: node scripts/import/covers-from.mjs

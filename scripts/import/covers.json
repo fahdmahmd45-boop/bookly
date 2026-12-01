@@ -1,0 +1,8 @@
+[
+  { "work": "fire-and-blood", "lang": "ar", "url": "https://www.jarir.com/arabic-books-603163.html",
+    "set": { "publisher": "كيان للنشر والتوزيع", "translator": "هشام فهمي", "pages": 968, "binding": "غلاف مقوى، جزآن", "verified": true, "needs_review": false } },
+  { "work": "fire-and-blood", "lang": "en", "url": "https://www.jarir.com/penguin-english-books-537861.html",
+    "set": { "isbn13": "9781524796280", "pages": 736, "binding": "Paperback" } },
+  { "work": "a-game-of-thrones", "lang": "ar", "url": "https://www.jarir.com/arabic-books-485946.html",
+    "set": { "pages": 1050, "binding": "غلاف ورقي، مجلدان" } }
+]
