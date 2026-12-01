@@ -16,3 +16,13 @@ for (const s of srcs) {
     if (i >= 0) console.log('CTX', k, JSON.stringify(js.t.slice(Math.max(0, i - 160), i + 200)));
   }
 }
+
+// Supabase-backed apps: which project and tables the site reads (the public key itself is not printed)
+for (const s of srcs.filter((x) => x.startsWith(base))) {
+  const js = (await get(s)).t;
+  const proj = [...new Set([...js.matchAll(/https:\/\/([a-z0-9]{20})\.supabase\.co/g)].map((m) => m[1]))];
+  const hasKey = /sb_publishable_[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/.test(js);
+  const tables = [...new Set([...js.matchAll(/\.from\(\s*["'`]([a-z0-9_]+)["'`]\s*\)/g)].map((m) => m[1]))];
+  const selects = [...new Set([...js.matchAll(/\.select\(\s*["'`]([^"'`]{1,300})["'`]/g)].map((m) => m[1]))];
+  console.log('SUPA', s, { proj, hasKey, tables, selects: selects.slice(0, 20) });
+}
