@@ -6,10 +6,12 @@
 //   node scripts/import/run.mjs all     --source raff [--limit 200]
 import { db, get, uploadCover, log, sleep, norm, isbn13, slug, hash, need } from './lib.mjs';
 import { sallaProducts } from './adapters/salla.mjs';
+import { olBooks } from './adapters/openlibrary.mjs';
 
 const SOURCES = {
   raff: { kind: 'salla', base: 'https://raffbook.com', name: 'متجر رف' },
-  dbj: { kind: 'salla', base: 'https://dbjstore.com', name: 'دبج' }
+  dbj: { kind: 'salla', base: 'https://dbjstore.com', name: 'دبج' },
+  ol: { kind: 'openlibrary', name: 'Open Library' }
 };
 const args = Object.fromEntries(process.argv.slice(3).map((a, i, all) => a.startsWith('--') ? [a.slice(2), all[i + 1] && !all[i + 1].startsWith('--') ? all[i + 1] : true] : null).filter(Boolean));
 const LIMIT = Number(args.limit || 200);
@@ -18,10 +20,11 @@ const LIMIT = Number(args.limit || 200);
 async function crawl(key) {
   const src = SOURCES[key];
   if (!src) throw new Error(`unknown source ${key}`);
-  const have = await db(`import_items?select=url&source=eq.${key}&limit=100000`);
-  const known = new Set(have.map((r) => r.url));
+  const have = await db(`import_items?select=url,source_id&source=eq.${key}&limit=100000`);
+  const known = new Set(have.map((r) => (src.kind === 'salla' ? r.url : r.source_id)));
   let n = 0;
-  for await (const p of sallaProducts(src.base, { known, limit: LIMIT })) {
+  const feed = src.kind === 'salla' ? sallaProducts(src.base, { known, limit: LIMIT }) : olBooks({ known, limit: LIMIT });
+  for await (const p of feed) {
     await db('import_items?on_conflict=source,source_id', {
       method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
       body: [{ source: key, ...p, status: 'new', updated_at: new Date().toISOString() }]
@@ -104,7 +107,7 @@ async function claude(prompt) {
 const MOODS = ['حزين', 'غامض', 'ملهم', 'عميق', 'خفيف', 'فلسفي'];
 
 async function promote() {
-  const items = await db(`import_items?select=*&status=eq.enriched&order=id&limit=${LIMIT}`);
+  const items = await db(`import_items?select=*&status=eq.enriched&order=id&limit=${Math.max(LIMIT, 200)}`);
   log(`promote: ${items.length} items`);
   if (!items.length) return;
   const cats = await db('categories?select=key,name_ar,subs&order=sort');
@@ -163,7 +166,7 @@ ${lines}
           while (workIds.has(wid)) wid = wid + '-' + hash(wid + Math.random()).slice(0, 3);
           await db('works', { method: 'POST', prefer: 'return=minimal', body: {
             id: wid, author_key: ak, cats, moods: (r.moods || []).filter((m) => MOODS.includes(m)).slice(0, 3), topics: (r.topics || []).slice(0, 3).map(String),
-            year: r.year ? String(r.year) : null, orig_lang: r.orig_lang || null, difficulty: r.dif || null, length: r.len || null,
+            year: r.year ? String(r.year) : it.raw?.year ? String(it.raw.year) : null, orig_lang: r.orig_lang || null, difficulty: r.dif || null, length: r.len || null,
             description: r.known && r.d ? String(r.d).slice(0, 400) : null, desc_source: r.known && r.d ? 'ai' : null, source: it.source
           } });
           workIds.add(wid);
@@ -171,7 +174,7 @@ ${lines}
         const hasLang = eds.some((e) => e.work_id === wid && e.lang === lang);
         if (!hasLang) {
           await db('editions', { method: 'POST', prefer: 'return=minimal', body: {
-            work_id: wid, lang, title, publisher: it.raw?.ext_publisher || r.publisher || null, pages: it.raw?.ext_pages || null,
+            work_id: wid, lang, title, publisher: it.raw?.ext_publisher || r.publisher || null, pages: it.raw?.ext_pages || it.raw?.pages || null,
             isbn13: it.isbn13 || null, isbn: it.isbn13 || null, cover_url: it.cover_url || null, source: it.source,
             source_url: it.raw?.canonical || it.url, needs_review: !it.isbn13
           } });

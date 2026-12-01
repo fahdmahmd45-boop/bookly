@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: 'Sources (comma separated): raff,dbj'
+        description: 'Sources (comma separated): raff,dbj,ol'
         default: 'raff,dbj'
       limit:
         description: 'Max new products per source per run'
@@ -32,5 +32,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Image tools
+        run: npm i --no-save --no-audit --no-fund sharp@0.34
       - name: Import
-        run: node scripts/import/run.mjs all --source "${{ github.event.inputs.source || 'raff,dbj' }}" --limit "${{ github.event.inputs.limit || '150' }}"
+        run: node scripts/import/run.mjs all --source "${{ github.event.inputs.source || 'raff,dbj,ol' }}" --limit "${{ github.event.inputs.limit || '150' }}"

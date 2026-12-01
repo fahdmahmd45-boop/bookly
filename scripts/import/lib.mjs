@@ -21,7 +21,16 @@ export async function db(path, { method = 'GET', body, prefer } = {}) {
   if (!r.ok) throw new Error(`db ${method} ${path.split('?')[0]} ${r.status}: ${t.slice(0, 300)}`);
   return t ? JSON.parse(t) : null;
 }
+// Covers are shrunk to 480px WebP (~25KB) when sharp is available, so the free storage tier lasts.
+let sharp = null;
+try { sharp = (await import('sharp')).default; } catch {}
 export async function uploadCover(path, bytes, type) {
+  if (sharp) {
+    try {
+      bytes = await sharp(bytes).rotate().resize({ width: 480, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
+      type = 'image/webp'; path = path.replace(/\.(jpe?g|png|webp)$/i, '') + '.webp';
+    } catch {}
+  }
   const r = await fetch(`${SB_URL}/storage/v1/object/covers/${path}`, {
     method: 'POST', headers: { ...headers({ 'content-type': type, 'x-upsert': 'true', 'cache-control': 'max-age=31536000' }) }, body: bytes
   });
