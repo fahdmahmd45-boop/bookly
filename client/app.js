@@ -169,7 +169,7 @@ function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0
   const m=ym(today()),readM=Object.values(S.lib).filter(l=>l.st==='read'&&l.fin&&ym(l.fin)===m).length,goal=S.goals[m];
   v.innerHTML=`<section class="scr">
   ${topbar({brand:1})}
-  <h1 class="hero-t">وش تقرأ بعدين؟</h1>
+  <h1 class="hero-t">وش ودّك تقرأ؟</h1>
   <a class="search big" href="#browse" id="hs" style="text-decoration:none"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>ابحث بالعنوان، الكاتب، الموضوع أو ISBN</a>
   <div class="adv">${advWall()}<h2>شريك القراءة</h2><p>قل له وش في بالك، يسألك كم سؤال لين يفهمك، وبعدها يحط لك ٣ كتب ملفوفة على رف، وتقشّرها بنفسك.</p>
    <div class="chips">${['أبي كتاب عن السياسة','أبي أقرأ شعر','مبتدئ في الذكاء الاصطناعي','رواية غامضة وقصيرة'].map(q=>`<button class="chip" data-ask="${esc(q)}">${q}</button>`).join('')}</div></div>
