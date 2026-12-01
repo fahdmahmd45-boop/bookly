@@ -60,7 +60,17 @@ function usernameSheet(then,msg){openSheet(shHead('اختار يوزرك')+`<p c
     catch(x){usernameSheet(then,/23505|duplicate/.test(x.code+x.message)?'هذا اليوزر أخذه أحد قبلك.':'ما قدرنا نحفظه. جرّب مرة ثانية.')}}}
 
 /* ---------- avatar: square crop, 320px, jpeg ---------- */
-function shrinkAvatar(file){return new Promise((ok,no)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const s=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement('canvas');c.width=c.height=320;
+async function shrinkAvatar(file){
+  if(window.createImageBitmap){try{const bm=await createImageBitmap(file,{imageOrientation:'from-image'});const s=Math.min(bm.width,bm.height),c=document.createElement('canvas');c.width=c.height=320;
+    c.getContext('2d').drawImage(bm,(bm.width-s)/2,(bm.height-s)/2,s,s,0,0,320,320);bm.close&&bm.close();const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));if(b)return b}catch(e){}}
+  return shrinkAvatarImg(file)}
+/* pick a photo (gallery or camera, the phone asks) and save it straight away, like Instagram */
+function pickAvatar(after){const i=document.createElement('input');i.type='file';i.accept='image/*';i.style.cssText='position:fixed;left:-9999px;opacity:0';document.body.appendChild(i);
+  i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;toast('نرفع صورتك…');let step='read';
+    try{const b=await shrinkAvatar(f);step='upload';const url=await SA().uploadAvatar(b);step='save';PROF=await SA().updateProfile({avatar_url:url});if(PROF.username)delete UCACHE[PROF.username];toast('تحدّثت صورتك');after&&after()}
+    catch(e){toast(step==='read'?'ما قدرنا نقرأ الصورة، جرّب صورة ثانية':step==='upload'?'ما قدرنا نرفع الصورة، تأكد من النت وجرّب مرة ثانية':'رفعنا الصورة بس ما قدرنا نحفظها، جرّب مرة ثانية')}};
+  i.click()}
+function shrinkAvatarImg(file){return new Promise((ok,no)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const s=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement('canvas');c.width=c.height=320;
   c.getContext('2d').drawImage(img,(img.naturalWidth-s)/2,(img.naturalHeight-s)/2,s,s,0,0,320,320);URL.revokeObjectURL(url);c.toBlob(b=>b?ok(b):no(new Error('img')),'image/jpeg',.86)};img.onerror=()=>{URL.revokeObjectURL(url);no(new Error('img'))};img.src=url})}
 
 /* ---------- edit my page: #edit (full page) ---------- */
@@ -88,7 +98,7 @@ function editPage(msg){const v=$('view');
   const bio=$('bio'),bic=()=>$('bic').textContent=num(bio.value.length)+' / ١٦٠';bio.oninput=bic;bic();
   const getUn=wireUn();
   const pic=()=>v.querySelector('.ed-pic .me-ring');
-  $('avf').onchange=async()=>{const f=$('avf').files[0];if(!f)return;try{newAv=await shrinkAvatar(f);dropAv=false;pic().innerHTML=`<img class="av xl" src="${URL.createObjectURL(newAv)}" alt="">`}catch(e){toast('ما قدرنا نقرأ الصورة')}};
+  v.querySelectorAll('.ed-pic,[for="avf"]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();pickAvatar(()=>{if(route.cur==='edit'){pic().innerHTML=avatarHTML(PROF,'xl');p.avatar_url=PROF.avatar_url}})}));
   const avx=$('avx');if(avx)avx.onclick=()=>{dropAv=true;newAv=null;pic().innerHTML=avatarHTML({...p,avatar_url:null},'xl');avx.remove()};
   const t4=$('t4'),drawT4=()=>{t4.innerHTML=[0,1,2,3].map(slot).join('')};
   const mine=Object.keys(S.lib).filter(id=>W[id]&&!W[id].custom).sort((a,b)=>(L(b).st==='read')-(L(a).st==='read'));
@@ -135,7 +145,7 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
   const draw=(p,reqs,diary)=>{const c=p.counts||{},name=p.display_name||p.username,t4=(p.top4||[]).filter(id=>W[id]);
     v.innerHTML=`<section class="scr me">${tb}
     <div class="me-hero">${myWall()}<div class="me-in">
-      <a class="me-ring" href="#edit" aria-label="غيّر الصورة">${avatarHTML(p,'xl')}<i class="ed-cam">${CAM}</i></a>
+      <button type="button" class="me-ring" id="meAv" aria-label="غيّر الصورة">${avatarHTML(p,'xl')}<i class="ed-cam">${CAM}</i></button>
       <h1>${esc(name)}${p.is_private?LOCK:''}</h1><span class="me-un" dir="ltr">@${esc(p.username)}</span>
       ${p.bio?`<p class="me-bio">${esc(p.bio)}</p>`:`<a class="me-addbio" href="#edit">+ أضف نبذة عنك</a>`}
       <div class="me-st"><a href="#me" data-ul="diary"><b>${num(c.reviews||0)}</b><span>في يومياتك</span></a><button data-ul="followers"><b>${num(c.followers||0)}</b><span>متابِع</span></button><button data-ul="following"><b>${num(c.following||0)}</b><span>تتابع</span></button></div>
@@ -148,7 +158,7 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
     </section>`;
     v.querySelector('[data-ul=diary]').onclick=e=>{e.preventDefault();$('diary').scrollIntoView({behavior:'smooth'})};
     v.querySelectorAll('button[data-ul]').forEach(b=>b.onclick=()=>followListSheet(p,b.dataset.ul));
-    $('meShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Bookly');$('meFind').onclick=()=>findReadersSheet();$('meRev').onclick=()=>bookPickSheet();
+    $('meShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Bookly');{const ma=$('meAv');if(ma)ma.onclick=()=>pickAvatar(()=>{if(route.cur==='me')mePage()})}$('meFind').onclick=()=>findReadersSheet();$('meRev').onclick=()=>bookPickSheet();
     v.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().acceptFollower(b.dataset.ok);toast('وافقت');mePage.at=0;mePage()}catch(e){b.disabled=false;toast('ما قدرنا')}});
     v.querySelectorAll('[data-no]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().removeFollower(b.dataset.no);mePage.at=0;mePage()}catch(e){b.disabled=false;toast('ما قدرنا')}})};
   /* paint at once from what we have, then fill in counts, requests and diary */

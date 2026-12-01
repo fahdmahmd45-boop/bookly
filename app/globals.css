@@ -754,3 +754,4 @@ html.kb .toast{bottom:16px}
 .dm-list .bb.me[data-id]{cursor:pointer}
 .chip.pri{background:var(--acc);color:#fff;border-color:transparent;font-weight:600}
 .adv .chips button.pri{background:var(--acc);border-color:transparent;color:#fff;font-weight:600}
+button.me-ring{border:0;cursor:pointer;font:inherit}
