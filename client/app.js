@@ -662,9 +662,6 @@ function route(keep){const h=location.hash.slice(1)||'home';if(!keep)closeSheet(
 function render(keep){const y=scrollY;route(!!keep);if(keep)scrollTo(0,y)}
 const RMQ=matchMedia('(prefers-reduced-motion: reduce)');
 addEventListener('hashchange',()=>{const imm=document.body.classList.contains('immersive')||location.hash.startsWith('#reveal');if(document.startViewTransition&&!RMQ.matches&&!imm)document.startViewTransition(()=>route());else route()});
-const TOUCH=matchMedia('(pointer:coarse)');
-document.addEventListener('focusin',e=>{if(TOUCH.matches&&e.target.matches&&e.target.matches('input:not([type=checkbox]):not([type=file]):not([type=radio]),textarea'))document.documentElement.classList.add('kb')});
-document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!a||!a.matches||!a.matches('input,textarea'))document.documentElement.classList.remove('kb')},80));
 route();
 authBoot();
 
