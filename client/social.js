@@ -143,10 +143,11 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
     v.querySelector('[data-ul=diary]').onclick=e=>{e.preventDefault();$('diary').scrollIntoView({behavior:'smooth'})};
     v.querySelectorAll('button[data-ul]').forEach(b=>b.onclick=()=>followListSheet(p,b.dataset.ul));
     $('meShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Bookly');$('meFind').onclick=()=>findReadersSheet();
-    v.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().acceptFollower(b.dataset.ok);toast('وافقت');mePage()}catch(e){b.disabled=false;toast('ما قدرنا')}});
-    v.querySelectorAll('[data-no]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().removeFollower(b.dataset.no);mePage()}catch(e){b.disabled=false;toast('ما قدرنا')}})};
+    v.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().acceptFollower(b.dataset.ok);toast('وافقت');mePage.at=0;mePage()}catch(e){b.disabled=false;toast('ما قدرنا')}});
+    v.querySelectorAll('[data-no]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().removeFollower(b.dataset.no);mePage.at=0;mePage()}catch(e){b.disabled=false;toast('ما قدرنا')}})};
   /* paint at once from what we have, then fill in counts, requests and diary */
   const base={...PROF,me:true,can_view:true,counts:mePage.c||{}};draw(base,mePage.r||[],mePage.d||[]);
+  if(mePage.at&&Date.now()-mePage.at<3000)return;mePage.at=Date.now();
   const [p,reqs,diary]=await Promise.all([SA().rpc('get_profile',{p_username:PROF.username}).catch(()=>null),SA().rpc('follow_requests').catch(()=>[]),SA().diary(PROF.id).catch(()=>[])]);
   if(route.cur!=='me')return;mePage.c=p&&p.counts;mePage.r=reqs||[];mePage.d=diary||[];draw({...base,...(p||{}),me:true},mePage.r,mePage.d);reqBadge(mePage.r.length)}
 function reqBadge(n){const t=document.querySelector('.tabbar [data-v=me]');if(t)t.dataset.n=n?num(n):''}

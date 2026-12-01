@@ -148,15 +148,17 @@ export default function AuthBridge() {
         await sb.auth.signOut();
       },
       async load() {
+        // no session yet (token refresh still waiting for the network): fail so the app retries,
+        // instead of treating "couldn't ask" as "the cloud copy is empty"
         const u = await current();
-        if (!u) return null;
+        if (!u) throw new Error('auth');
         const { data, error } = await sb.from('user_state').select('state').eq('user_id', u.id).maybeSingle();
         if (error) throw error;
         return data?.state ?? null;
       },
       async save(state: unknown) {
         const u = await current();
-        if (!u) return;
+        if (!u) throw new Error('auth');
         const { error } = await sb.from('user_state').upsert({ user_id: u.id, state, updated_at: new Date().toISOString() });
         if (error) throw error;
       }

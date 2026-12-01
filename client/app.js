@@ -48,13 +48,16 @@ async function setAccount(u){const id=u&&u.id;if((ACC&&ACC.id)===id){if(ACC&&!AC
 /* Only an explicit sign-out logs you out. A missing session while a saved one still exists means the token
    refresh hit a network blip (common on phones waking up): keep the account and retry quietly. */
 const hasSaved=()=>{try{return!!localStorage.getItem('bookly-auth')}catch(e){return false}};
-let rcT=0,rcN=0;function recheck(){clearTimeout(rcT);if(!hasSaved()){setAccount(null);return}if(rcN>5)return;
-  rcT=setTimeout(()=>{rcN++;const A=window.BooklyAuth;if(!A)return;A.user().then(u=>{if(u){rcN=0;setAccount(u)}else recheck()}).catch(recheck)},Math.min(1500*2**rcN,20000))}
-function authBoot(){const A=window.BooklyAuth;if(!A)return;A.user().then(u=>u?setAccount(u):recheck()).catch(recheck)}
+/* the user saved with the session: lets the app open signed in at once, before the token refresh answers */
+const savedUser=()=>{try{const s=JSON.parse(localStorage.getItem('bookly-auth')||'null');return s&&s.user&&s.user.id?s.user:null}catch(e){return null}};
+let rcT=0,rcN=0;function recheck(){clearTimeout(rcT);if(!hasSaved()){setAccount(null);return}
+  const su=savedUser();if(su&&!ACC)setAccount(su);
+  rcT=setTimeout(()=>{rcN++;const A=window.BooklyAuth;if(!A)return;A.user().then(u=>{if(u){rcN=0;setAccount(u)}else recheck()}).catch(recheck)},Math.min(1500*2**Math.min(rcN,5),30000))}
+function authBoot(){const A=window.BooklyAuth;const su=savedUser();if(su&&!ACC)setAccount(su);if(!A)return;A.user().then(u=>u?(rcN=0,setAccount(u)):recheck()).catch(recheck)}
 addEventListener('bookly-auth-ready',authBoot);
 addEventListener('bookly-auth',e=>{const d=e.detail||{};if(d.user){rcN=0;setAccount(d.user)}else if(d.event==='SIGNED_OUT')setAccount(null);else recheck()});
-addEventListener('online',()=>{rcN=0;if(!ACC&&hasSaved())authBoot()});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!ACC&&hasSaved()){rcN=0;authBoot()}});
+addEventListener('online',()=>{rcN=0;if(hasSaved())authBoot()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&hasSaved()){rcN=0;authBoot();if(ACC&&!ACC.synced)syncIn()}});
 const L=w=>S.lib[w]||{};
 const setL=(w,patch)=>{const e={...L(w),...patch};Object.keys(e).forEach(k=>{if(e[k]===null||e[k]===undefined||e[k]===''||e[k]===0)delete e[k]});if(Object.keys(e).length)S.lib[w]=e;else delete S.lib[w];save()};
 
