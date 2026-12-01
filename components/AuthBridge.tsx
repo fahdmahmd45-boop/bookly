@@ -84,7 +84,7 @@ export default function AuthBridge() {
       async uploadAvatar(blob: Blob) {
         const u = await current(); if (!u) throw new Error('auth');
         const path = `${u.id}/${Date.now().toString(36)}.jpg`;
-        const { error } = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: true, cacheControl: '31536000' });
+        const { error } = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: false, cacheControl: '31536000' });
         if (error) throw error;
         const url = sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
         const { data: old } = await sb.storage.from('avatars').list(u.id, { limit: 50 });
