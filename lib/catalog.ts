@@ -100,3 +100,12 @@ export function isbn13(s: string) {
   for (let i = 0; i < 12; i++) t += +b[i] * (i % 2 ? 3 : 1);
   return b + ((10 - (t % 10)) % 10);
 }
+
+// The catalog is served as its own JSON file (/api/catalog?v=<hash>) instead of being inlined in the page:
+// the page stays small, the browser and CDN keep the file until the catalog changes, and the hash changes with it.
+export async function catalogJSON(): Promise<{ body: string; v: string; source: string }> {
+  const { source, ...data } = await getCatalog();
+  const body = JSON.stringify(data);
+  const { createHash } = await import('node:crypto');
+  return { body, v: createHash('sha1').update(body).digest('hex').slice(0, 12), source };
+}
