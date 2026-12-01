@@ -4,17 +4,13 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Check which book sources answer
+      - name: Inspect Jarir product sitemap and a book page
         run: |
           UA='BooklyBot/1.0 (+https://bookly-jet-theta.vercel.app; book discovery, not a store)'
-          for u in \
-            https://www.jarir.com/sitemap_sa_ar.xml \
-            https://www.jarir.com/sa-ar/books.html \
-            https://www.jarir.com/sa-en/sitemap_sa_en.xml \
-            https://bookscouter.com/ \
-            https://bookscouter.com/book/9780141036144 \
-            https://raffbook.com/sitemap.xml \
-            https://openlibrary.org/search.json?q=subject_key:fiction\&limit=1 ; do
-            code=$(curl -s -o /tmp/b -w '%{http_code} %{size_download} %{content_type}' -A "$UA" -L --max-time 25 "$u")
-            echo "$code  $u"; head -c 300 /tmp/b | tr '\n' ' '; echo; echo
-          done
+          curl -s -A "$UA" https://www.jarir.com/sitemap_sa_ar.xml | grep -o '<loc>[^<]*' | sed 's/<loc>//' > maps.txt; echo "maps: $(wc -l < maps.txt)"; cat maps.txt
+          curl -s -A "$UA" "$(head -1 maps.txt)" > m1.xml; echo "urls in map1: $(grep -c '<loc>' m1.xml)"; head -c 1500 m1.xml; echo
+          grep -o '<loc>[^<]*' m1.xml | sed 's/<loc>//' | grep -iE 'كتاب|رواية|book|novel|%D9%83%D8%AA%D8%A7%D8%A8|%D8%B1%D9%88%D8%A7%D9%8A%D8%A9' | head -5 > books.txt; echo "book-like:"; cat books.txt
+          U=$(head -1 books.txt); echo "PAGE $U"; curl -s -A "$UA" -L "$U" > p.html; echo "size $(wc -c < p.html)"
+          grep -oE '<meta[^>]+(og:|product:|name="description")[^>]*>' p.html | head -20
+          grep -oE '.{60}(ISBN|isbn|ردمك|المؤلف|الناشر|author|publisher)[^<]{0,120}' p.html | head -15
+          grep -o '<script type="application/ld+json">[^<]*' p.html | head -c 1500
