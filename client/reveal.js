@@ -21,7 +21,7 @@ function paint(ctx,P){ctx.save();ctx.fillStyle=P.base;ctx.fillRect(0,0,CW,CH);
   for(let i=0;i<1700;i++){ctx.strokeStyle=Math.random()<.5?'rgba(70,40,15,.13)':'rgba(245,215,165,.12)';ctx.lineWidth=rnd(.8,1.8);const x=rnd(0,CW),y=rnd(0,CH),a=rnd(0,6.28),l=rnd(6,22);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);ctx.stroke()}
   const folds=[[0,CH*rnd(.2,.27),CW,CH*rnd(.2,.27)],[CW*rnd(.1,.16),0,CW*rnd(.1,.16),CH],[0,CH*rnd(.76,.82),CW,CH*rnd(.76,.82)]];
   folds.forEach(([a,b,c,d])=>{ctx.lineWidth=2.5;ctx.strokeStyle='rgba(55,32,10,.26)';ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();ctx.strokeStyle='rgba(255,232,190,.16)';ctx.beginPath();ctx.moveTo(a+3,b+3);ctx.lineTo(c+3,d+3);ctx.stroke()});
-  ctx.save();ctx.translate(CW*.5,CH*.5);ctx.rotate(rnd(-.18,-.06));ctx.font='600 40px "Readex Pro",sans-serif';ctx.textAlign='center';ctx.fillStyle='rgba(55,32,10,.17)';ctx.fillText('Bookly',0,0);ctx.restore();
+  ctx.save();ctx.translate(CW*.5,CH*.5);ctx.rotate(rnd(-.18,-.06));ctx.font='40px '+getComputedStyle(document.body).fontFamily;ctx.textAlign='center';ctx.fillStyle='rgba(55,32,10,.17)';ctx.fillText('Bookly',0,0);ctx.restore();
   const g=ctx.createRadialGradient(CW*.35,CH*.3,40,CW*.5,CH*.5,820);g.addColorStop(0,'rgba(255,240,215,.12)');g.addColorStop(.6,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.22)');ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH);
   ctx.strokeStyle='rgba(0,0,0,.22)';ctx.lineWidth=6;ctx.strokeRect(0,0,CW,CH);ctx.restore()}
 const RIM = '#eadfc8';            // paper core colour that shows on torn edges

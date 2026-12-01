@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from 'next';
+import localFont from 'next/font/local';
 import './globals.css';
+
+// Thmanyah Sans, regular weight only (bundled and hashed by Next, not served under its own name)
+const thm = localFont({ src: './fonts/thmanyahsans-Regular.woff2', weight: '400', style: 'normal', display: 'swap', variable: '--font-thm', fallback: ['Tahoma', 'sans-serif'] });
 
 export const metadata: Metadata = {
   title: 'Bookly',
@@ -21,12 +25,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="ar" dir="rtl" className={thm.variable}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('bookly-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}" }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Aref+Ruqaa:wght@400;700&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa&display=swap" rel="stylesheet" />
       </head>
       <body>{children}</body>
     </html>
