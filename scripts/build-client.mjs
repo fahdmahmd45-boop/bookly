@@ -8,7 +8,8 @@ import { createHash } from 'node:crypto';
 const files = ['app', 'reveal'];
 const out = {};
 for (const f of files) {
-  const src = await readFile(`client/${f}.js`, 'utf8');
+  let src = await readFile(`client/${f}.js`, 'utf8');
+  if (f === 'app') src = src.replace('/*@SOCIAL@*/', await readFile('client/social.js', 'utf8'));
   const { code } = await transform(src, { minify: true, target: 'es2020', legalComments: 'none', charset: 'utf8' });
   await writeFile(`public/${f}.js`, code);
   out[f] = createHash('sha1').update(code).digest('hex').slice(0, 10);

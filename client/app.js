@@ -43,8 +43,8 @@ async function syncIn(n){n=n||0;if(!ACC||ACC.synced||!window.BooklyAuth)return;c
   try{const d=await window.BooklyAuth.load();if(!ACC||ACC.id!==me)return;if(d&&d.v===2){S=mergeState(d);build()}ACC.synced=true;save();render(true)}
   catch(e){setTimeout(()=>syncIn(n+1),Math.min(2000*2**n,30000))}}
 async function setAccount(u){const id=u&&u.id;if((ACC&&ACC.id)===id){if(ACC&&!ACC.synced)syncIn();return}
-  if(!u){const was=!!ACC;ACC=null;if(was){S={v:2,lang:'both',likes:[],lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}};try{localStorage.removeItem(LS)}catch(e){}build();render(true)}return}
-  ACC={id,email:u.email||'',name:(u.user_metadata||{}).name||'',synced:false};render(true);note();syncIn()}
+  if(!u){const was=!!ACC;ACC=null;PROF=null;if(was){S={v:2,lang:'both',likes:[],lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}};try{localStorage.removeItem(LS)}catch(e){}build();render(true)}return}
+  ACC={id,email:u.email||'',name:(u.user_metadata||{}).name||'',synced:false};PROF=null;render(true);note();syncIn();loadProfile()}
 /* Only an explicit sign-out logs you out. A missing session while a saved one still exists means the token
    refresh hit a network blip (common on phones waking up): keep the account and retry quietly. */
 const hasSaved=()=>{try{return!!localStorage.getItem('bookly-auth')}catch(e){return false}};
@@ -93,7 +93,7 @@ function applyTheme(){const t=theme(),r=document.documentElement;if(t==='auto')r
 function setTheme(t){try{localStorage.setItem('bookly-theme',t)}catch(e){}applyTheme();document.querySelectorAll('[data-theme-t]').forEach(b=>{b.innerHTML=isDark()?ICO.sun:ICO.moon;b.setAttribute('aria-label',isDark()?'الوضع الفاتح':'الوضع الداكن')})}
 applyTheme();
 const TBI={advisor:'<svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',library:'<svg viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4z"/><path d="m15 5 3.6-.9 3 15.5-3.7.9z"/></svg>',browse:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'};
-function topbar(o){o=o||{};const prof=ACC?`<span class="av">${esc(((ACC.name||ACC.email)[0]||'?').toUpperCase())}</span>`:ICO.user;
+function topbar(o){o=o||{};const prof=ACC?avatarHTML(PROF):ICO.user;
   return `<header class="tb${o.acc?' acc':''}"><div class="tb-in">${o.back?`<button class="tb-i" data-back aria-label="رجوع">${ICO.back}</button>`:''}${o.brand?`<a class="brand" href="#home"><i></i>Bookly</a>`:(o.title&&o.mark?`<h1 class="tb-t mk"><i class="tb-mk" aria-hidden="true"></i><span>${o.title}</span></h1>`:o.title?`<h1 class="tb-t"><span>${o.title}</span><svg class="tb-ring" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M18 34C12 14 70 4 120 6s76 14 70 30-70 22-120 19S6 44 14 28c6-10 26-16 46-17"/></svg></h1>`:'<span class="tb-sp"></span>')}
    <div class="tb-a">${o.extra||''}<button class="tb-i" data-scan aria-label="امسح باركود كتاب">${IC.scan}</button><button class="tb-i tb-p" data-prof aria-label="${ACC?'حسابي':'دخول والإعدادات'}">${prof}</button></div></div></header>`}
 document.addEventListener('click',e=>{const t=e.target;
@@ -200,8 +200,8 @@ function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<secti
    </div>
    <p class="desc" style="margin-top:16px">${esc(w.d)}</p>
    <div class="facts" style="margin-top:16px">${F.map(([k,val])=>`<div><span>${k}</span>${val?`<b>${esc(val)}</b>`:NA}</div>`).join('')}</div>
-   <div class="panel" style="margin-top:16px"><b>مراجعتك وملاحظاتك</b><span class="sub" style="display:block">خاصة فيك. المراجعات العامة تجي مع ملفات القرّاء.</span>
-    <label class="field"><span>مراجعتك</span><textarea id="rev" rows="3" placeholder="وش رأيك في الكتاب؟">${esc(l.rev||'')}</textarea></label>
+   ${w.custom?'':`<div class="sec"><h2>تقييمات القرّاء</h2></div><div class="rv-box" id="rvBox"><div class="up-load"><i></i></div></div>`}
+   <div class="panel" style="margin-top:16px"><b>ملاحظاتك الخاصة</b><span class="sub" style="display:block">ما يشوفها غيرك.</span>
     <label class="field"><span>ملاحظات القراءة</span><textarea id="notes" rows="3" placeholder="اقتباس، فكرة، صفحة توقفت عندها…">${esc(l.notes||'')}</textarea></label></div>
    ${w.ak?`<div class="sec"><h2>عن الكاتب</h2></div><a class="arow" href="#author-${w.ak}"><span class="av" style="background:${PAL[hash(w.ak)%PAL.length]}">${esc(AU[w.ak][0].replace(/^ال/,'')[0])}</span><span><b>${esc(AU[w.ak][0])}</b><small>${esc(AU[w.ak][3])}</small></span><span class="c">←</span></a>`:''}
    ${w.custom?'':`<div class="sec"><h2>كتب تشبهه</h2></div><div class="hrow">${similar(w,10).map(card).join('')}</div>`}
@@ -211,9 +211,9 @@ function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<secti
     const patch={st,ed:ed.lang};if(st==='read'){patch.fin=L(id).fin||today();patch.start=L(id).start||null}if(st==='reading')patch.start=L(id).start||today();if(st!=='read')patch.fin=null;setL(id,patch);
     toast(st==='read'?'مبروك، انضاف لقائمة «قرأته»':st==='reading'?'بالتوفيق في القراءة':'انضاف لـ«أبي أقرأه»')}bookPage(id,force)});
   v.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const k=b.dataset.tg;setL(id,{[k]:L(id)[k]?null:1,ed:L(id).ed||ed.lang});b.setAttribute('aria-pressed',!!L(id)[k]);toast(L(id)[k]?(k==='fav'?'انضاف للمفضّلة':'انضاف لمكتبتك الورقية'):'تم')});
-  v.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=+b.dataset.r;setL(id,{r:L(id).r===r?null:r});bookPage(id,force)});
+  v.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=+b.dataset.r;if(ACC&&!w.custom){reviewSheet(id,r);return}setL(id,{r:L(id).r===r?null:r});bookPage(id,force)});
   const fin=$('fin');if(fin)fin.onchange=()=>setL(id,{fin:fin.value||null});const st=$('start');if(st)st.onchange=()=>setL(id,{start:st.value||null});
-  let t1;$('rev').oninput=e=>{clearTimeout(t1);t1=setTimeout(()=>setL(id,{rev:e.target.value}),400)};
+  if(!w.custom)bookSocial(id);
   let t2;$('notes').oninput=e=>{clearTimeout(t2);t2=setTimeout(()=>setL(id,{notes:e.target.value}),400)};
   $('toList').onclick=()=>listSheet(id)}
 function addSeen(id){if(!S.seen.includes(id)){S.seen.push(id);save()}}
@@ -351,12 +351,14 @@ function accountSheet(step,email,msg){const A=window.BooklyAuth;if(!A){toast('ت
       try{await signedIn(await A.signIn(em,pw))}catch(x){const m=authErr(x);
         if(m==='NOT_CONFIRMED'){try{await A.resendSignup(em)}catch(y){}accountSheet('code',em,'حسابك للحين ما تفعّل. أرسلنا لك رمز تفعيل.','signup')}else accountSheet('signin',em,m)}};return}
 
-  if(step==='signup'){openSheet(shHead('حساب جديد')+seg('up')+`<form id="af"><label class="field"><span>اسمك</span><input id="nm" maxlength="40" autocomplete="name" placeholder="اختياري"></label>${emailF()}${pwField('pw','كلمة المرور (٨ حروف أو أكثر)','new-password')}${authMsg(msg)}
+  if(step==='signup'){openSheet(shHead('حساب جديد')+seg('up')+`<form id="af"><label class="field"><span>اسمك</span><input id="nm" maxlength="40" autocomplete="name" placeholder="اختياري"></label>${unField('')}${emailF()}${pwField('pw','كلمة المرور (٨ حروف أو أكثر)','new-password')}${authMsg(msg)}
       <button class="btn acc wide" id="ab">سوِّ حسابي</button></form><p class="auth-note">نرسل لك رمز على إيميلك عشان نتأكد إنه حقك.</p>`);
-    wireGo();wireEyes();
-    $('af').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim().toLowerCase(),pw=$('pw').value,nm=$('nm').value.trim();
+    wireGo();wireEyes();const getUn=wireUn();
+    $('af').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim().toLowerCase(),pw=$('pw').value,nm=$('nm').value.trim(),un=getUn();
+      if(!unOk(un))return accountSheet('signup',em,'اختار يوزر صالح: ٣ إلى ٢٠ حرف إنجليزي صغير أو أرقام أو _ أو .');
+      try{if(!await A.rpc('username_available',{u:un}))return accountSheet('signup',em,'اليوزر @'+un+' مأخوذ، جرّب غيره.')}catch(x){}
       if(!EMAIL_RE.test(em))return accountSheet('signup',em,'اكتب إيميل صحيح.');if(pw.length<8)return accountSheet('signup',em,'كلمة المرور لازم تكون ٨ حروف أو أكثر.');
-      busyBtn('ab','نسوي حسابك…');try{const r=await A.signUp(em,pw,nm);if(r.session)await signedIn(r.user,'هلا! سوّينا حسابك');else accountSheet('code',em,'','signup')}
+      busyBtn('ab','نسوي حسابك…');try{const r=await A.signUp(em,pw,nm,un);if(r.session)await signedIn(r.user,'هلا! سوّينا حسابك');else accountSheet('code',em,'','signup')}
       catch(x){const m=authErr(x);/عنده حساب/.test(m)?accountSheet('signin',em,m):accountSheet('signup',em,m)}};return}
 
   if(step==='otp'||step==='forgot'){const fg=step==='forgot';
@@ -385,15 +387,18 @@ function accountSheet(step,email,msg){const A=window.BooklyAuth;if(!A){toast('ت
       busyBtn('ab','نحفظ…');try{await A.updatePassword(a);closeSheet();toast('غيّرنا كلمة المرور')}catch(x){accountSheet('newpass','',authErr(x))}};return}}
 function profileSheet(){const A=window.BooklyAuth,t=theme();
   const name=ACC&&ACC.name||'';
-  openSheet(shHead(ACC?'حسابي':'الحساب والإعدادات')+(ACC?`<div class="acc-card"><span class="av lg">${esc(((name||ACC.email)[0]||'?').toUpperCase())}</span><div><b>${esc(name||'قارئ Bookly')}</b><small dir="ltr" style="display:block;text-align:right">${esc(ACC.email)}</small><small>مكتبتك محفوظة في حسابك، وتلقاها في أي جهاز.</small></div></div>
-      <div class="auth-list two"><button class="btn" id="aName">${name?'غيّر اسمك':'أضف اسمك'}</button><button class="btn" id="aPw">غيّر كلمة المرور</button></div>`
+  openSheet(shHead(ACC?'حسابي':'الحساب والإعدادات')+(ACC?`<div class="acc-card">${avatarHTML(PROF,'lg')}<div><b>${esc((PROF&&PROF.display_name)||name||'قارئ Bookly')}</b>${PROF&&PROF.username?`<small dir="ltr" style="display:block;text-align:right">@${esc(PROF.username)}</small>`:''}<small dir="ltr" style="display:block;text-align:right">${esc(ACC.email)}</small></div></div>
+      ${PROF&&PROF.username?`<div class="auth-list two"><a class="btn acc" href="#u-${esc(PROF.username)}" data-close>صفحتي</a><button class="btn" id="aEdit">عدّل صفحتي</button></div>`:`<button class="btn acc wide" id="aUser">اختار يوزرك</button><p class="auth-note">عشان يكون لك صفحة، وتكتب ريفيوهات، ويلقاك أصحابك.</p>`}
+      <div class="auth-list two"><button class="btn" id="aFind">ابحث عن قرّاء</button><button class="btn" id="aReq">طلبات المتابعة<span class="req-n" id="reqN"></span></button></div>
+      <div class="auth-list two"><button class="btn" id="aPw">غيّر كلمة المرور</button><button class="btn" id="outB">تسجيل خروج</button></div>`
      :`<button class="btn acc wide" id="pIn" style="margin-top:0">سجّل دخول أو سوِّ حساب</button><p class="auth-note">عشان مكتبتك تنحفظ وتلقاها في أي جهاز.</p>`)+`
     <div class="set-h">المظهر</div><div class="seg" role="group">${[['auto','تلقائي'],['light','فاتح'],['dark','داكن']].map(([k,l])=>`<button data-th="${k}" aria-pressed="${t===k}">${l}</button>`).join('')}</div>
     <div class="set-h">لغة القراءة</div><div class="seg" role="group">${[['ar','عربي'],['en','English'],['both','الاثنين']].map(([k,l])=>`<button data-lang="${k}" aria-pressed="${S.lang===k}">${l}</button>`).join('')}</div>
     <div class="set-h">وش يعجبك <small>(يحسّن الترشيحات)</small></div><div class="chips">${[...MOODS,...CATS.map(c=>c[0])].map(x=>`<button class="chip" data-like="${x}" aria-pressed="${S.likes.includes(x)}">${CATBY[x]?CATBY[x][1]:x}</button>`).join('')}</div>
-    <div class="auth-list">${ACC?'<button class="btn" id="outB">تسجيل خروج</button>':''}<button class="btn ghost-danger" id="wipe">امسح بياناتي من هذا الجهاز</button></div>`);
+    <div class="auth-list"><button class="btn ghost-danger" id="wipe">امسح بياناتي من هذا الجهاز</button></div>`);
   const q=x=>$('sheetIn').querySelectorAll(x);
-  if(ACC){$('aName').onclick=()=>accountSheet('name');$('aPw').onclick=()=>accountSheet('newpass');$('outB').onclick=async()=>{await push();await A.signOut();closeSheet();toast('سجّلت خروج')}}
+  if(ACC){const ae=$('aEdit');if(ae)ae.onclick=()=>editProfileSheet();const au=$('aUser');if(au)au.onclick=()=>usernameSheet(()=>profileSheet());$('aFind').onclick=()=>{if(needUser(findReadersSheet))findReadersSheet()};$('aReq').onclick=()=>requestsSheet();$('aPw').onclick=()=>accountSheet('newpass');$('outB').onclick=async()=>{await push();await A.signOut();closeSheet();toast('سجّلت خروج')};
+    A.rpc('follow_requests').then(r=>{const n=$('reqN');if(n&&r&&r.length)n.textContent=num(r.length)}).catch(()=>{});if(!PROF)loadProfile().then(()=>{if($('sheet').classList.contains('on')&&$('aFind'))profileSheet()})}
   else $('pIn').onclick=()=>accountSheet('signin');
   q('[data-th]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.th);q('[data-th]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   q('[data-lang]').forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;save();q('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',x===b));render(true)});
@@ -604,11 +609,12 @@ function mountShelf(host,m){if(!m.chosen&&!m.rv)m.recs=fill3(m.recs.filter(r=>W[
       onNotThese:()=>{const names=recs.map(r=>edOf(W[r.id]).t).join('، ');send(m.chosen?'رشّح لي كتب ثانية':'الكتب اللي جهّزتها ما ناسبتني: '+names)}})}).catch(()=>{host.querySelector('.sb-h').textContent='ما قدرنا نحمّل الرف. تأكد من الاتصال وجرّب مرة ثانية.'})}
 function openReveal(){location.hash='#advisor'}
 
+/*@SOCIAL@*/
 /* ================= ROUTER ================= */
 function route(keep){const h=location.hash.slice(1)||'home';if(!keep)closeSheet();let v=h.split('-')[0];if(v==='reveal'){location.replace('#advisor');return}route.cur=v;document.querySelector('.sb-ov')?.remove();document.documentElement.classList.remove('sb-lock');
   document.querySelectorAll('.tabbar a[data-v]').forEach(a=>{const on=a.dataset.v===v||(v==='book'&&false)||(v==='author'&&a.dataset.v==='browse')||(v==='cat'&&a.dataset.v==='browse');on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
   if(v==='home')home();else if(v==='advisor')advisor();else if(v==='browse')browse();else if(v==='library')library(h.split('-')[1]||'shelf');
-  else if(v==='book')bookPage(h.slice(5));else if(v==='author')authorPage(h.slice(7));else if(v==='cat'){const[,k,i]=h.split('-');catPage(k,i!=null?+i:null)}else{location.hash='#home';return}
+  else if(v==='book')bookPage(h.slice(5));else if(v==='u')userPage(decodeURIComponent(h.slice(2)));else if(v==='author')authorPage(h.slice(7));else if(v==='cat'){const[,k,i]=h.split('-');catPage(k,i!=null?+i:null)}else{location.hash='#home';return}
   if(!keep)scrollTo(0,0)}
 function render(keep){const y=scrollY;route(!!keep);if(keep)scrollTo(0,y)}
 const RMQ=matchMedia('(prefers-reduced-motion: reduce)');
