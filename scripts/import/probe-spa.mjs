@@ -26,3 +26,22 @@ for (const s of srcs.filter((x) => x.startsWith(base))) {
   const selects = [...new Set([...js.matchAll(/\.select\(\s*["'`]([^"'`]{1,300})["'`]/g)].map((m) => m[1]))];
   console.log('SUPA', s, { proj, hasKey, tables, selects: selects.slice(0, 20) });
 }
+
+// lazy chunks: where the book list lives
+{
+  const main = srcs.find((x) => x.startsWith(base) && /index-/.test(x));
+  const js = (await get(main)).t;
+  const chunks = [...new Set([...js.matchAll(/["'`](?:\.\/|\/assets\/|assets\/)([A-Za-z0-9_.-]+\.js)["'`]/g)].map((m) => new URL('/assets/' + m[1], base).href))];
+  console.log('CHUNKS', chunks.length, chunks.slice(0, 40));
+  const scan = (name, t) => {
+    const imgs = (t.match(/supabase\.co\/storage\/v1\/object\/public\/[^"'`\s]+/g) || []);
+    const keys = ['title', 'title_ar', 'titleAr', 'author', 'author_ar', 'authorAr', 'isbn', 'pages', 'cover', 'year', 'category', 'price'];
+    const counts = Object.fromEntries(keys.map((k) => [k, (t.match(new RegExp('[{,]\\s*"?' + k + '"?\\s*:', 'g')) || []).length]));
+    console.log('SCAN', name, 'len', t.length, 'storage imgs', imgs.length, counts, 'img buckets', [...new Set(imgs.map((u) => u.split('/').slice(5, 6)[0]))]);
+    const i = t.search(/[{,]\s*"?(title_ar|titleAr|author)"?\s*:/);
+    if (i >= 0) console.log('SAMPLE', name, JSON.stringify(t.slice(Math.max(0, i - 200), i + 700)));
+  };
+  scan('main', js);
+  for (const c of chunks.slice(0, 40)) { const r = await get(c); if (r.s === 200) scan(c, r.t); }
+  for (const p of ['/books', '/ar/books']) { const r = await get(new URL(p, base).href); console.log('PAGE', p, r.s, r.t.length); }
+}
