@@ -16,8 +16,16 @@ function headers(extra = {}) {
 }
 export async function db(path, { method = 'GET', body, prefer } = {}) {
   need('SUPABASE_URL', SB_URL);
-  const r = await fetch(`${SB_URL}/rest/v1/${path}`, { method, headers: headers(prefer ? { Prefer: prefer } : {}), body: body ? JSON.stringify(body) : undefined });
-  const t = await r.text();
+  // a dropped connection or a 5xx from the database is retried, so one network blip doesn't end a whole import run
+  let r, t;
+  for (let i = 0; ; i++) {
+    try {
+      r = await fetch(`${SB_URL}/rest/v1/${path}`, { method, headers: headers(prefer ? { Prefer: prefer } : {}), body: body ? JSON.stringify(body) : undefined });
+      t = await r.text();
+      if (r.status >= 500 && i < 3) { await sleep(3000 * (i + 1)); continue; }
+      break;
+    } catch (e) { if (i >= 3) throw e; await sleep(3000 * (i + 1)); }
+  }
   if (!r.ok) throw new Error(`db ${method} ${path.split('?')[0]} ${r.status}: ${t.slice(0, 300)}`);
   return t ? JSON.parse(t) : null;
 }
