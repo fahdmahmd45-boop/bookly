@@ -645,3 +645,9 @@ img.av{object-fit:cover;background:var(--soft);padding:0}
 .bc-b.lean{transform-origin:100% 0;transform:translateY(1.2%) rotate(7deg);margin-inline-start:0}
 .bc-b.lean:active{transform:translateY(-4%) rotate(7deg)}
 @media (hover:hover){.bc-b.lean:hover{transform:translateY(-4%) rotate(7deg)}}
+/* shelf spines in the chat: titles run down the spine and end in … instead of spilling past it */
+.sb-sp span,.sb-spt span{transform:none;writing-mode:vertical-rl;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sb-sp span{max-height:calc(100% - 30px);font-size:10px;line-height:1.1}
+.sb-spt span{max-height:calc(100% - 40px)}
+/* typing on a phone: the keyboard needs the room, so the tab bar steps aside */
+@media (max-width:899px){.kb .tabbar{display:none}.kb .composer{bottom:0}.kb .ed-save{bottom:10px}}
