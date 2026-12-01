@@ -347,3 +347,14 @@ a,button{-webkit-tap-highlight-color:transparent}
 .seg2{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--soft);margin:0 0 14px}
 .seg2 button{min-height:40px;border:0;border-radius:9px;background:none;font:inherit;font-size:14px;color:var(--mut);cursor:pointer}
 .seg2 button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.wide{width:100%;margin-top:14px}
+.auth-msg{margin:10px 0 0;color:var(--acc);font-size:14px;line-height:1.6}
+.auth-links{display:flex;justify-content:space-between;gap:10px;margin-top:12px}
+.auth-note{color:var(--mut);font-size:13px;text-align:center;margin:12px 0 0}
+.auth-list{display:grid;gap:8px;margin-top:16px}
+.linkb.center{display:block;margin:14px auto 0}
+.pw{position:relative;display:block}
+.pw input{padding-left:64px}
+.pw .eye{position:absolute;left:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mut);font:inherit;font-size:13px;min-height:36px;padding:0 8px;cursor:pointer}
+.otp{width:100%;font-size:28px;letter-spacing:.5em;text-align:center;padding:14px 8px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-variant-numeric:tabular-nums}
+.otp:focus{outline:2px solid var(--acc);outline-offset:1px}

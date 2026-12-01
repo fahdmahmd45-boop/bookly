@@ -17,22 +17,43 @@ export default function AuthBridge() {
       async token() {
         return (await sb.auth.getSession()).data.session?.access_token ?? null;
       },
-      async sendCode(email: string) {
-        const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + '/#library', shouldCreateUser: true } });
-        if (error) throw error;
-      },
-      async signInPassword(email: string, password: string) {
+      async signIn(email: string, password: string) {
         const { data, error } = await sb.auth.signInWithPassword({ email, password });
         if (error) throw error;
         return data.user;
       },
-      async signUpPassword(email: string, password: string) {
-        const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + '/#library' } });
+      async signUp(email: string, password: string, name: string) {
+        const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: location.origin + '/#library' } });
         if (error) throw error;
+        // Supabase hides "already registered" behind an empty identities list
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw Object.assign(new Error('User already registered'), { code: 'user_already_exists' });
         return { user: data.user, session: !!data.session };
       },
-      async verify(email: string, token: string) {
-        const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
+      async sendLoginCode(email: string) {
+        const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+        if (error) throw error;
+      },
+      async sendResetCode(email: string) {
+        const { error } = await sb.auth.resetPasswordForEmail(email);
+        if (error) throw error;
+      },
+      async resendSignup(email: string) {
+        const { error } = await sb.auth.resend({ type: 'signup', email });
+        if (error) throw error;
+      },
+      async verify(email: string, token: string, type: 'signup' | 'email' | 'recovery') {
+        let r = await sb.auth.verifyOtp({ email, token, type });
+        if (r.error && type === 'signup') r = await sb.auth.verifyOtp({ email, token, type: 'email' });
+        if (r.error) throw r.error;
+        return r.data.user;
+      },
+      async updatePassword(password: string) {
+        const { data, error } = await sb.auth.updateUser({ password });
+        if (error) throw error;
+        return data.user;
+      },
+      async updateName(name: string) {
+        const { data, error } = await sb.auth.updateUser({ data: { name } });
         if (error) throw error;
         return data.user;
       },

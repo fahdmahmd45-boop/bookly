@@ -38,7 +38,7 @@ function mergeState(d){const c=clean(d);c.lib={...S.lib,...c.lib};c.custom={...S
 async function setAccount(u){const id=u&&u.id;if((ACC&&ACC.id)===id)return;
   if(!u){const was=!!ACC;ACC=null;if(was){S={v:2,lang:'both',likes:[],lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}};try{localStorage.removeItem(LS)}catch(e){}build();render(true)}return}
   try{const d=await window.BooklyAuth.load();if(d&&d.v===2){S=mergeState(d);build()}}catch(e){toast('ما قدرنا نجيب مكتبتك من حسابك');return}
-  ACC={id,email:u.email||''};save();render(true);note()}
+  ACC={id,email:u.email||'',name:(u.user_metadata||{}).name||''};save();render(true);note()}
 function authBoot(){const A=window.BooklyAuth;if(!A)return;A.user().then(setAccount).catch(()=>{})}
 addEventListener('bookly-auth-ready',authBoot);addEventListener('bookly-auth',e=>setAccount(e.detail&&e.detail.user));
 const L=w=>S.lib[w]||{};
@@ -220,7 +220,7 @@ let ltab='shelf',lfilter='read',statYear=new Date().getFullYear();
 function library(tab){if(tab)ltab=tab;const v=$('view');const ent=Object.entries(S.lib).filter(([w])=>W[w]);
   const cnt=k=>ent.filter(([,l])=>k==='fav'?l.fav:k==='own'?l.own:l.st===k).length;
   const readN=cnt('read'),thisY=ent.filter(([,l])=>l.st==='read'&&l.fin&&l.fin.startsWith(String(new Date().getFullYear()))).length;
-  v.innerHTML=`<section class="scr"><div class="hd"><h1 class="title">مكتبتي</h1><span style="display:flex;gap:8px"><button class="ib" id="accB" aria-label="حسابي">${ACC?`<span class="av">${esc((ACC.email[0]||'?').toUpperCase())}</span>`:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>دخول'}</button><button class="ib" id="setB" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button><button class="ib" data-scan>${IC.scan}امسح</button></span></div>
+  v.innerHTML=`<section class="scr"><div class="hd"><h1 class="title">مكتبتي</h1><span style="display:flex;gap:8px"><button class="ib" id="accB" aria-label="حسابي">${ACC?`<span class="av">${esc(((ACC.name||ACC.email)[0]||'?').toUpperCase())}</span>`:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>دخول'}</button><button class="ib" id="setB" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button><button class="ib" data-scan>${IC.scan}امسح</button></span></div>
   ${!ACC&&window.BooklyAuth&&ent.length?`<button class="savebar" id="saveB"><b>مكتبتك محفوظة في هذا الجهاز بس</b><span>سجّل بإيميلك عشان ما تضيع، وتلقاها في أي جهاز ←</span></button>`:''}
   <div class="stats"><div><b>${num(readN)}</b><span>قرأتها</span></div><div><b>${num(thisY)}</b><span>هذي السنة</span></div><div><b>${num(cnt('own'))}</b><span>نسخ ورقية</span></div></div>
   <div class="seg" style="margin:16px 0" role="group">${[['shelf','الرف'],['lists','القوائم والأهداف'],['stats','الإحصائيات']].map(([k,t])=>`<button data-lt="${k}" aria-pressed="${ltab===k}">${t}</button>`).join('')}</div><div id="lb"></div></section>`;
@@ -259,39 +259,79 @@ function library(tab){if(tab)ltab=tab;const v=$('view');const ent=Object.entries
 const histRow=x=>{const ed=edOf(x.w);return `<a class="hrowi" href="#book-${x.w.id}">${face(x.w,ed)}<span><b>${esc(ed.t)}</b><small>${esc(aName(x.w,'ar'))}${x.l.fin?' · '+num(+x.l.fin.slice(8))+' '+MONTHS[+x.l.fin.slice(5,7)-1]:''}</small></span><span class="st">${stars(x.l.r)}</span></a>`};
 function histHTML(d){const g={};d.sort((a,b)=>b.l.fin.localeCompare(a.l.fin)).forEach(x=>{const k=x.l.fin.slice(0,7);(g[k]=g[k]||[]).push(x)});
   return Object.entries(g).map(([k,xs])=>`<h3>${MONTHS[+k.slice(5)-1]} ${num(+k.slice(0,4))} · ${num(xs.length)}</h3>${xs.map(histRow).join('')}`).join('')}
-/* ================= ACCOUNT (email code) ================= */
+/* ================= ACCOUNT ================= */
+const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function authErr(x){const m=String(x&&(x.code||'')+' '+(x.message||'')).toLowerCase();
+  if(/invalid login|invalid_credentials/.test(m))return 'الإيميل أو كلمة المرور غلط.';
+  if(/not confirmed|email_not_confirmed/.test(m))return 'NOT_CONFIRMED';
+  if(/already|exists|registered/.test(m))return 'هذا الإيميل عنده حساب. ادخل بكلمة المرور، أو اضغط «نسيت كلمة المرور».';
+  if(/expired|invalid.*otp|token|otp_/.test(m))return 'الرمز غلط أو انتهى. اطلب رمز جديد.';
+  if(/rate|seconds|too many|security purposes/.test(m))return 'طلبات كثيرة ورا بعض. انتظر دقيقة وجرّب.';
+  if(/weak|password should|at least/.test(m))return 'كلمة المرور ضعيفة. خلها ٨ حروف أو أكثر، وفيها أرقام وحروف.';
+  if(/signups not allowed|user not found|otp_disabled/.test(m))return 'ما لقينا حساب بهذا الإيميل. سوِّ حساب جديد.';
+  return 'صار خطأ. تأكد من الاتصال وجرّب مرة ثانية.'}
+const pwField=(id,label,ac)=>`<label class="field"><span>${label}</span><span class="pw"><input id="${id}" type="password" dir="ltr" autocomplete="${ac}" minlength="8" required><button type="button" class="eye" data-eye="${id}" aria-label="أظهر كلمة المرور">إظهار</button></span></label>`;
+function wireEyes(){document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=$(b.dataset.eye);const show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'إخفاء':'إظهار'})}
+const busyBtn=(id,t)=>{const b=$(id);if(b){b.disabled=true;b.dataset.t=b.textContent;b.textContent=t}};
+const authMsg=m=>m?`<p class="auth-msg">${esc(m)}</p>`:'';
+async function signedIn(u,msg){await setAccount(u);closeSheet();toast(msg||'هلا! مكتبتك صارت محفوظة في حسابك')}
+
 function accountSheet(step,email,msg){const A=window.BooklyAuth;if(!A){toast('تسجيل الدخول غير متاح الحين');return}
-  if(ACC){openSheet(shHead('حسابي')+`<div class="acc-card"><span class="av lg">${esc((ACC.email[0]||'?').toUpperCase())}</span><div><b dir="ltr">${esc(ACC.email)}</b><small>مكتبتك وقوائمك وتقييماتك محفوظة في حسابك، وتلقاها في أي جهاز تدخل منه.</small></div></div>
-     <button class="btn" id="outB" style="width:100%;margin-top:16px">تسجيل خروج</button>`);
+  if(ACC&&!step)step='account';step=step||'signin';email=email||'';
+  const seg=on=>`<div class="seg2"><button type="button" class="${on==='in'?'on':''}" data-go="signin">دخول</button><button type="button" class="${on==='up'?'on':''}" data-go="signup">حساب جديد</button></div>`;
+  const emailF=(id='em')=>`<label class="field"><span>الإيميل</span><input id="${id}" type="email" dir="ltr" autocomplete="email" inputmode="email" required value="${esc(email)}"></label>`;
+  const go=(st,m)=>accountSheet(st,($('em')&&$('em').value.trim().toLowerCase())||email,m);
+  const wireGo=()=>document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+
+  if(step==='account'){const name=ACC.name||'';
+    openSheet(shHead('حسابي')+`<div class="acc-card"><span class="av lg">${esc(((name||ACC.email)[0]||'?').toUpperCase())}</span><div><b>${esc(name||'قارئ Bookly')}</b><small dir="ltr" style="display:block;text-align:right">${esc(ACC.email)}</small><small>مكتبتك وقوائمك وتقييماتك محفوظة في حسابك، وتلقاها في أي جهاز.</small></div></div>
+     <div class="auth-list"><button class="btn" id="aName">${name?'غيّر اسمك':'أضف اسمك'}</button><button class="btn" id="aPw">غيّر كلمة المرور</button><button class="btn" id="outB">تسجيل خروج</button></div>`);
+    $('aName').onclick=()=>accountSheet('name');$('aPw').onclick=()=>accountSheet('newpass');
     $('outB').onclick=async()=>{await push();await A.signOut();closeSheet();toast('سجّلت خروج')};return}
-  if(step!=='code'){openSheet(shHead('سجّل دخولك')+`<div class="seg2"><button type="button" class="on" id="sgC">رمز على الإيميل</button><button type="button" class="" id="sgP">كلمة مرور</button></div><p class="sub" style="margin-top:0">نرسل لك رمز على إيميلك. ما تحتاج كلمة مرور، ومكتبتك تنحفظ في حسابك.</p>
-     <form id="ef"><label class="field"><span>الإيميل</span><input id="em" type="email" dir="ltr" autocomplete="email" inputmode="email" required value="${esc(email||'')}"></label>
-     ${msg?`<p class="sub" style="color:var(--acc)">${esc(msg)}</p>`:''}<button class="btn acc" id="eb" style="width:100%;margin-top:14px">أرسل الرمز</button></form>
-`);
-    $('sgP').onclick=()=>passwordSheet($('em').value.trim());
-    $('ef').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return;$('eb').disabled=true;$('eb').textContent='نرسل…';
-      try{await A.sendCode(em);accountSheet('code',em)}catch(x){accountSheet('email',em,/rate|seconds/i.test(String(x&&x.message))?'طلبت رموز كثير، انتظر شوي وجرّب.':'ما قدرنا نرسل الرمز. تأكد من الإيميل وجرّب مرة ثانية.')}};return}
-  openSheet(shHead('اكتب الرمز')+`<p class="sub" style="margin-top:0">أرسلنا رمز إلى <b dir="ltr">${esc(email)}</b>. إذا ما وصلك خلال دقيقة، شيّك على البريد المزعج.</p>
-   <form id="cf2"><label class="field"><span>الرمز</span><input id="otp" inputmode="numeric" autocomplete="one-time-code" dir="ltr" maxlength="10" required style="letter-spacing:.4em;text-align:center;font-size:22px"></label>
-   ${msg?`<p class="sub" style="color:var(--acc)">${esc(msg)}</p>`:''}<button class="btn acc" id="vb" style="width:100%;margin-top:14px">ادخل</button></form>
-   <button class="btn" id="bk" style="width:100%;margin-top:10px">غيّر الإيميل</button>`);
-  $('bk').onclick=()=>accountSheet('email',email);
-  $('cf2').onsubmit=async e=>{e.preventDefault();const t=$('otp').value.replace(/\D/g,'');if(t.length<6)return;$('vb').disabled=true;$('vb').textContent='نتأكد…';
-    try{const u=await A.verify(email,t);await setAccount(u);closeSheet();toast('هلا! مكتبتك صارت محفوظة في حسابك')}catch(x){accountSheet('code',email,'الرمز غلط أو انتهى. جرّب مرة ثانية أو اطلب رمز جديد.')}}}
-function passwordSheet(email,msg,ok){const A=window.BooklyAuth;
-  openSheet(shHead('سجّل دخولك')+`<div class="seg2"><button type="button" class="" id="sgC">رمز على الإيميل</button><button type="button" class="on" id="sgP">كلمة مرور</button></div><form id="pf"><label class="field"><span>الإيميل</span><input id="pe" type="email" dir="ltr" autocomplete="username" required value="${esc(email||'')}"></label>
-   <label class="field"><span>كلمة المرور</span><input id="pp" type="password" dir="ltr" autocomplete="current-password" minlength="8" required></label>
-   ${msg?`<p class="sub" style="color:${ok?'var(--ink)':'var(--acc)'}">${esc(msg)}</p>`:''}
-   <button class="btn acc" id="pin" style="width:100%;margin-top:14px">ادخل</button></form>
-   <button class="btn" id="pnew" style="width:100%;margin-top:10px">أول مرة؟ سوِّ حساب بكلمة مرور</button>`);
-  const vals=()=>({em:$('pe').value.trim().toLowerCase(),pw:$('pp').value});
-  $('sgC').onclick=()=>accountSheet('email',$('pe').value.trim());
-  $('pf').onsubmit=async e=>{e.preventDefault();const{em,pw}=vals();$('pin').disabled=true;$('pin').textContent='ندخلك…';
-    try{const u=await A.signInPassword(em,pw);await setAccount(u);closeSheet();toast('هلا! مكتبتك صارت محفوظة في حسابك')}
-    catch(x){const m=String(x&&x.message||'');passwordSheet(em,/confirm/i.test(m)?'حسابك للحين ما تفعّل.':'الإيميل أو كلمة المرور غلط.')}};
-  $('pnew').onclick=async()=>{const{em,pw}=vals();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)||pw.length<8){passwordSheet(em,'اكتب إيميلك وكلمة مرور من ٨ حروف أو أكثر.');return}
-    $('pnew').disabled=true;try{const r=await A.signUpPassword(em,pw);if(r.session){await setAccount(r.user);closeSheet();toast('سوّينا حسابك')}else passwordSheet(em,'سوّينا حسابك. لازم يتفعّل قبل أول دخول.',true)}
-    catch(x){passwordSheet(em,/registered|exists/i.test(String(x&&x.message))?'هذا الإيميل عنده حساب. ادخل بكلمة المرور، أو بالرمز.':'ما قدرنا نسوي الحساب. جرّب مرة ثانية.')}}}
+
+  if(step==='name'){openSheet(shHead('اسمك')+`<form id="af"><label class="field"><span>الاسم</span><input id="nm" maxlength="40" required value="${esc(ACC&&ACC.name||'')}" autocomplete="name"></label>${authMsg(msg)}<button class="btn acc wide" id="ab">احفظ</button></form>`);
+    $('af').onsubmit=async e=>{e.preventDefault();busyBtn('ab','نحفظ…');try{const u=await A.updateName($('nm').value.trim());ACC.name=(u.user_metadata||{}).name||'';closeSheet();render(true);toast('حفظنا اسمك')}catch(x){accountSheet('name','',authErr(x))}};return}
+
+  if(step==='signin'){openSheet(shHead('أهلًا فيك')+seg('in')+`<form id="af">${emailF()}${pwField('pw','كلمة المرور','current-password')}${authMsg(msg)}
+      <button class="btn acc wide" id="ab">ادخل</button></form>
+      <div class="auth-links"><button class="linkb" id="fg">نسيت كلمة المرور؟</button><button class="linkb" id="oc">ادخل برمز على إيميلك</button></div>`);
+    wireGo();wireEyes();$('fg').onclick=()=>go('forgot');$('oc').onclick=()=>go('otp');
+    $('af').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim().toLowerCase(),pw=$('pw').value;busyBtn('ab','ندخلك…');
+      try{await signedIn(await A.signIn(em,pw))}catch(x){const m=authErr(x);
+        if(m==='NOT_CONFIRMED'){try{await A.resendSignup(em)}catch(y){}accountSheet('code',em,'حسابك للحين ما تفعّل. أرسلنا لك رمز تفعيل.','signup')}else accountSheet('signin',em,m)}};return}
+
+  if(step==='signup'){openSheet(shHead('حساب جديد')+seg('up')+`<form id="af"><label class="field"><span>اسمك</span><input id="nm" maxlength="40" autocomplete="name" placeholder="اختياري"></label>${emailF()}${pwField('pw','كلمة المرور (٨ حروف أو أكثر)','new-password')}${authMsg(msg)}
+      <button class="btn acc wide" id="ab">سوِّ حسابي</button></form><p class="auth-note">نرسل لك رمز على إيميلك عشان نتأكد إنه حقك.</p>`);
+    wireGo();wireEyes();
+    $('af').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim().toLowerCase(),pw=$('pw').value,nm=$('nm').value.trim();
+      if(!EMAIL_RE.test(em))return accountSheet('signup',em,'اكتب إيميل صحيح.');if(pw.length<8)return accountSheet('signup',em,'كلمة المرور لازم تكون ٨ حروف أو أكثر.');
+      busyBtn('ab','نسوي حسابك…');try{const r=await A.signUp(em,pw,nm);if(r.session)await signedIn(r.user,'هلا! سوّينا حسابك');else accountSheet('code',em,'','signup')}
+      catch(x){const m=authErr(x);/عنده حساب/.test(m)?accountSheet('signin',em,m):accountSheet('signup',em,m)}};return}
+
+  if(step==='otp'||step==='forgot'){const fg=step==='forgot';
+    openSheet(shHead(fg?'نسيت كلمة المرور':'ادخل برمز')+`<p class="sub" style="margin-top:0">${fg?'اكتب إيميلك، ونرسل لك رمز تختار بعده كلمة مرور جديدة.':'نرسل لك رمز على إيميلك، وتدخل بدون كلمة مرور.'}</p>
+      <form id="af">${emailF()}${authMsg(msg)}<button class="btn acc wide" id="ab">أرسل الرمز</button></form><button class="linkb center" data-go="signin">ارجع للدخول</button>`);
+    wireGo();$('af').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim().toLowerCase();if(!EMAIL_RE.test(em))return accountSheet(step,em,'اكتب إيميل صحيح.');busyBtn('ab','نرسل…');
+      try{fg?await A.sendResetCode(em):await A.sendLoginCode(em);accountSheet('code',em,'',fg?'recovery':'email')}catch(x){accountSheet(step,em,authErr(x))}};return}
+
+  if(step==='code'){const purpose=arguments[3]||'email';
+    openSheet(shHead(purpose==='signup'?'فعّل حسابك':purpose==='recovery'?'اكتب الرمز':'اكتب الرمز')+`<p class="sub" style="margin-top:0">أرسلنا رمز إلى <b dir="ltr">${esc(email)}</b>. إذا ما وصلك خلال دقيقة، شيّك على البريد المزعج.</p>
+      <form id="af"><input id="otp" class="otp" inputmode="numeric" autocomplete="one-time-code" dir="ltr" maxlength="8" required aria-label="الرمز" placeholder="••••••">${authMsg(msg)}
+      <button class="btn acc wide" id="ab">${purpose==='recovery'?'كمّل':'تأكيد'}</button></form>
+      <div class="auth-links"><button class="linkb" id="rs">أرسل رمز جديد</button><button class="linkb" data-go="signin">غيّر الإيميل</button></div>`);
+    wireGo();const otp=$('otp');otp.focus();otp.oninput=()=>{otp.value=otp.value.replace(/\D/g,'').slice(0,8);if(otp.value.length===6&&!$('ab').disabled)$('af').requestSubmit()};
+    const rs=$('rs');let left=Math.max(0,Math.ceil(((accountSheet.cool||0)-Date.now())/1000));const tickR=()=>{if(!rs.isConnected)return;rs.disabled=left>0;rs.textContent=left>0?`رمز جديد بعد ${num(left)} ث`:'أرسل رمز جديد';if(left-->0)setTimeout(tickR,1000)};
+    if(!left){accountSheet.cool=Date.now()+60000;left=60}tickR();
+    rs.onclick=async()=>{accountSheet.cool=Date.now()+60000;left=60;tickR();try{purpose==='signup'?await A.resendSignup(email):purpose==='recovery'?await A.sendResetCode(email):await A.sendLoginCode(email);toast('أرسلنا رمز جديد')}catch(x){toast(authErr(x))}};
+    $('af').onsubmit=async e=>{e.preventDefault();const t=otp.value.replace(/\D/g,'');if(t.length<6)return;busyBtn('ab','نتأكد…');
+      try{const u=await A.verify(email,t,purpose==='recovery'?'recovery':purpose==='signup'?'signup':'email');
+        if(purpose==='recovery'){await setAccount(u);accountSheet('newpass','', '')}else await signedIn(u,purpose==='signup'?'هلا! فعّلنا حسابك':null)}
+      catch(x){accountSheet('code',email,authErr(x),purpose)}};return}
+
+  if(step==='newpass'){openSheet(shHead('كلمة مرور جديدة')+`<form id="af">${pwField('pw','كلمة المرور الجديدة','new-password')}${pwField('pw2','أعدها مرة ثانية','new-password')}${authMsg(msg)}
+      <button class="btn acc wide" id="ab">احفظها</button></form>`);wireEyes();
+    $('af').onsubmit=async e=>{e.preventDefault();const a=$('pw').value,b=$('pw2').value;if(a.length<8)return accountSheet('newpass','','كلمة المرور لازم تكون ٨ حروف أو أكثر.');if(a!==b)return accountSheet('newpass','','الكلمتين مو نفس بعض.');
+      busyBtn('ab','نحفظ…');try{await A.updatePassword(a);closeSheet();toast('غيّرنا كلمة المرور')}catch(x){accountSheet('newpass','',authErr(x))}};return}}
 function settings(){openSheet(shHead('الإعدادات')+`<div class="sub" style="margin-bottom:8px">لغة القراءة</div><div class="seg" role="group">${[['ar','عربي'],['en','English'],['both','الاثنين']].map(([k,t])=>`<button data-lang="${k}" aria-pressed="${S.lang===k}">${t}</button>`).join('')}</div>
   <p class="sub">نختار لك نسخة الكتاب باللغة اللي تفضّلها، وشريك القراءة يرشّح على أساسها.</p>
   <div class="sub" style="margin:18px 0 8px">وش يعجبك (يحسّن الترشيحات)</div><div class="chips">${[...MOODS,...CATS.map(c=>c[0])].map(t=>`<button class="chip" data-like="${t}" aria-pressed="${S.likes.includes(t)}">${CATBY[t]?CATBY[t][1]:t}</button>`).join('')}</div>
