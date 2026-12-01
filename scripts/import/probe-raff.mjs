@@ -23,9 +23,17 @@ for (let page = 1; page <= 4; page++) {
 }
 console.log('category products seen', all.size, 'sitemap products', inSitemap.size);
 // Salla storefront API (public, used by the store's own pages)
-const sid = (await get(catUrl)).t.match(/"store_id"\s*:\s*"?(\d+)/)?.[1] || (await get(catUrl)).t.match(/store\.id\s*=\s*"?(\d+)/)?.[1];
-console.log('store id', sid);
-if (sid) {
-  const api = await get(`https://api.salla.dev/store/v1/products?source=categories&source_value[]=${cat}&per_page=50`, { 'Store-Identifier': sid, Accept: 'application/json' });
-  console.log('salla api', api.s, api.t.slice(0, 600));
+const page = (await get(catUrl)).t;
+for (const k of ['store', 'Store-Identifier', 'twilight', 'salla.init', 'api.salla.dev', 'storeId', 'merchant']) {
+  const i = page.indexOf(k); if (i >= 0) console.log('ctx', k, JSON.stringify(page.slice(Math.max(0, i - 120), i + 260)));
 }
+const ids = [...new Set([...page.matchAll(/(?:store|merchant)[^{}]{0,40}?["']?id["']?\s*[:=]\s*["']?(\d{6,12})/gi)].map((m) => m[1]))];
+console.log('store id candidates', ids);
+for (const sid of ids.slice(0, 3)) {
+  for (const u of [`https://api.salla.dev/store/v1/products?source=categories&source_value[]=${cat}&per_page=50`, `https://api.salla.dev/store/v1/products?category_id=${cat}&per_page=50`]) {
+    const api = await get(u, { 'Store-Identifier': sid, Accept: 'application/json' });
+    console.log('salla api', sid, u.split('?')[1], api.s, api.t.slice(0, 500));
+  }
+}
+const smx = (await get(base + '/sitemap-2.xml')).t;
+console.log('sitemap-2 sample', [...smx.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].slice(0, 5).map((m) => decodeURIComponent(m[1])));
