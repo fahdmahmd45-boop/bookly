@@ -135,6 +135,15 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 const shHead=t=>`<div class="sh-h"><h3>${t}</h3><button class="x" data-close aria-label="إغلاق">×</button></div>`;
 
 /* ================= HOME ================= */
+/* Bookly picks: a fresh set every week (weeks start Sunday, Riyadh time), always one Ghazi book */
+function weekNo(){return Math.floor((Date.now()+3*36e5+4*864e5)/(7*864e5))}
+function seeded(n){let a=n>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+function weekPicks(){const wk=weekNo(),r=seeded(wk*2654435761),pool=catalog().filter(w=>!w.custom&&edOf(w).img&&(w.d||'').length>30);
+  const shuf=a=>a.map(x=>[r(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+  const gos=pool.filter(w=>w.ak==='gos').sort((a,b)=>a.id<b.id?-1:1),g=gos.length?gos[wk%gos.length]:null;
+  const out=[],seen=new Set(['gos']);for(const w of shuf(pool.filter(w=>w.ak!=='gos'))){if(out.length>=5)break;if(seen.has(w.ak))continue;seen.add(w.ak);out.push(w)}
+  if(g)out.splice(Math.floor(r()*(out.length+1)),0,g);
+  return out.length?out:FEATURED.map(id=>W[id]).filter(Boolean)}
 /* wall of real covers behind the reading-partner card: Ghazi and Mahfouz first, then a mix */
 let ADVW=null;
 function advWall(){if(!ADVW){const withImg=catalog().filter(w=>!w.custom&&edOf(w).img);const first=withImg.filter(w=>w.ak==='gos'||w.ak==='mahf').sort(()=>Math.random()-.5);
@@ -143,7 +152,7 @@ function advWall(){if(!ADVW){const withImg=catalog().filter(w=>!w.custom&&edOf(w
   if(!ADVW.length)return'';return`<div class="adv-wall" aria-hidden="true">${ADVW.map(u=>`<img src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`).join('')}</div><div class="adv-shade" aria-hidden="true"></div>`}
 function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0;
   const reading=catalog().concat(WORKS.filter(w=>w.custom)).filter(w=>L(w.id).st==='reading');
-  const fy=forYou(10),recent=catalog().slice(-10).reverse(),feat=FEATURED.map(id=>W[id]).filter(Boolean);
+  const fy=forYou(10),recent=catalog().slice(-10).reverse(),feat=weekPicks();
   const rated=WORKS.filter(w=>L(w.id).r).sort((a,b)=>L(b.id).r-L(a.id).r).slice(0,10);
   const m=ym(today()),readM=Object.values(S.lib).filter(l=>l.st==='read'&&l.fin&&ym(l.fin)===m).length,goal=S.goals[m];
   v.innerHTML=`<section class="scr">
@@ -154,7 +163,7 @@ function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0
    <div class="chips">${['أبي كتاب عن السياسة','أبي أقرأ شعر','مبتدئ في الذكاء الاصطناعي','رواية غامضة وقصيرة'].map(q=>`<button class="chip" data-ask="${esc(q)}">${q}</button>`).join('')}</div></div>
   ${reading.length?`<div class="sec"><h2>تقرأه الحين</h2><a href="#library">مكتبتي</a></div><div class="hrow">${reading.map(card).join('')}</div>`:''}
   ${goal?`<div class="sec"><h2>هدف ${MONTHS[+m.slice(5)-1]}</h2><a href="#library-lists">القوائم</a></div><div class="goal"><b>${num(readM)} من ${num(goal)} كتب</b><div class="bar"><i style="width:${Math.min(100,readM/goal*100)}%"></i></div></div>`:''}
-  <div class="sec"><h2>مختارات Bookly</h2></div><div class="hrow">${feat.map(wide).join('')}</div>
+  <div class="sec"><h2>مختارات Bookly</h2><span class="sec-n">تتجدد كل أحد</span></div><div class="hrow">${feat.map(wide).join('')}</div>
   <div class="sec"><h2>${hasP?'لك، على ذوقك':'ابدأ من هنا'}</h2></div><div class="hrow">${fy.map(card).join('')}</div>
   <div class="sec"><h2>التصنيفات</h2><a href="#browse">الكل</a></div>
   <div class="tiles">${CATS.slice(0,8).map(([k,n],i)=>`<a class="tile" href="#cat-${k}" style="background:${PAL[i*3%PAL.length]}">${catIcon(k)}<span>${n}<small style="display:block">${num(catalog().filter(w=>catOf(w).includes(k)).length)} كتاب</small></span></a>`).join('')}</div>

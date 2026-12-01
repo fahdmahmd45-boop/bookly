@@ -31,6 +31,7 @@ input,textarea,select{font-size:16px}
 .search input{flex:1;border:0;background:none;outline:0;height:100%;color:var(--ink)}
 .search svg{width:20px;height:20px;fill:none;stroke:var(--mut);stroke-width:2;flex:none}
 .sec{display:flex;align-items:baseline;justify-content:space-between;margin:26px 0 12px}
+.sec-n{font-size:12px;color:var(--mut)}
 .sec h2{font-size:19px}
 .sec a,.sec button{color:var(--mut);font-size:14px;text-decoration:none;border:0;background:none}
 .hrow{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:2px 18px 6px;scroll-snap-type:x proximity}
