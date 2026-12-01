@@ -1,0 +1,16 @@
+name: Probe Jarir
+
+# Read-only diagnostic for the Jarir importer: prints how the sitemap and a few book pages look.
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/import/probe-jarir.mjs
