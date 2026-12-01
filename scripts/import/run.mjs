@@ -217,7 +217,7 @@ ${lines}
   kind += ` (len ${k.length}, has sb_secret_: ${k.includes('sb_secret_')}, spaces: ${/\s/.test(k)})`;
   const ak = process.env.ANTHROPIC_API_KEY || '';
   const akInfo = !ak ? 'MISSING' : `${ak.startsWith('sk-ant-api') ? 'sk-ant-api…' : ak.startsWith('sk-ant-') ? 'sk-ant-(not api)…' : 'WRONG PREFIX ' + JSON.stringify(ak.slice(0, 3))} len ${ak.length}${/\s/.test(ak) ? ' HAS SPACES' : ''}`;
-  log(`supabase key: ${kind} | anthropic: ${akInfo} | isbndb: ${process.env.ISBNDB_API_KEY ? 'set' : 'no'}`);
+  log(`supabase key: ${kind} | anthropic: ${akInfo} | isbndb: ${process.env.ISBNDB_API_KEY ? 'set' : 'no'} | google books: ${process.env.GOOGLE_BOOKS_API_KEY ? 'set' : 'no'}`);
 }
 const cmd = process.argv[2];
 const sources = String(args.source || 'raff').split(',');

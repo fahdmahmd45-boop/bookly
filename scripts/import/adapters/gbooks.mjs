@@ -27,7 +27,7 @@ export async function* gbBooks({ known = new Set(), limit = 200, queries = GB_QU
     for (let start = 0; start < 400 && got < per && n < limit; start += 40) {
       const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&langRestrict=ar&printType=books&maxResults=40&startIndex=${start}${key}`;
       let j;
-      try { j = await get(url, { type: 'json', delay: 1100 }); } catch (e) { log(`gbooks ${q}: ${e.message}`); break; }
+      try { j = await get(url, { type: 'json', delay: 1100 }); } catch (e) { log(`gbooks ${q}: ${e.message}`); if (/429/.test(e.message)) { log('gbooks: Google quota used up, stopping until next run'); return; } break; }
       const items = j?.items || [];
       if (!items.length) break;
       for (const it of items) {
