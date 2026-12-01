@@ -396,3 +396,51 @@ a,button{-webkit-tap-highlight-color:transparent}
 .sr-ask{font-weight:600;margin:16px 0 8px}
 .acts5 .btn[data-a5="own"]{grid-column:1/-1}
 .sr-more{display:flex;justify-content:space-between;gap:10px;margin-top:12px}
+
+/* ================= app chrome v2: one clean top bar everywhere ================= */
+.scr{padding-top:0}
+.tb{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;min-height:60px;margin:0 -18px 8px;padding:calc(8px + env(safe-area-inset-top)) 18px 8px;
+  background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(1.5) blur(14px);backdrop-filter:saturate(1.5) blur(14px);border-bottom:1px solid transparent}
+.tb-t{flex:1;font-size:22px;font-weight:700;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb .brand{flex:1;font-size:22px}
+.tb-a{display:flex;align-items:center;gap:6px;flex:none}
+.tb-i{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;padding:0;flex:none;transition:transform .12s}
+.tb-i:active{transform:scale(.92)}
+.tb-i svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tb-p{border-color:transparent;background:none}
+.tb-p .av{width:34px;height:34px;font-size:14px}
+.tb-p svg{width:22px;height:22px}
+.tb-txt{height:40px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:13px;font-weight:500;white-space:nowrap}
+.hero-t{font-size:26px;letter-spacing:-.3px;margin:6px 0 14px}
+/* library numbers: one quiet strip instead of three boxes */
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 4px}
+.kpi div{text-align:center;position:relative}
+.kpi div+div::before{content:"";position:absolute;inset-inline-start:0;top:15%;bottom:15%;width:1px;background:var(--line)}
+.kpi b{display:block;font-size:22px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--mut)}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:2px 18px 4px;scroll-snap-type:x proximity}
+.chips.scroll::-webkit-scrollbar{display:none}
+.chips.scroll .chip{flex:none;scroll-snap-align:start;white-space:nowrap}
+.chip small{opacity:.6;margin-inline-start:4px}
+/* home: reading-partner card stays dark and legible in both themes */
+.adv{background:linear-gradient(140deg,#1d1a1a 0%,#2b1913 100%);color:#f6f1ea;border:1px solid #ffffff12;box-shadow:0 18px 40px -24px rgba(0,0,0,.6)}
+.adv p{opacity:.82}
+.adv::after{opacity:.85;width:140px;height:140px;left:-40px;top:-46px;filter:blur(18px)}
+.adv .chips button{background:#ffffff14;border-color:#ffffff2e;color:#f6f1ea;font-weight:500}
+.adv .chips button:active{background:#ffffff24}
+/* settings sheet */
+.set-h{font-weight:600;font-size:14px;margin:20px 0 8px}
+.set-h small{color:var(--mut);font-weight:400}
+.auth-list.two{grid-template-columns:1fr 1fr}
+.ghost-danger{color:#d64545}
+/* add-to-library: grouped rows with a circle that fills when chosen */
+.acts5{display:block}
+.pick-g{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:10px}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;padding:0 16px;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);text-align:start;cursor:pointer}
+.pick+.pick{border-top:1px solid var(--line)}
+.pick:active{background:var(--soft)}
+.pick-c{width:24px;height:24px;border-radius:50%;border:2px solid color-mix(in srgb,var(--mut) 70%,transparent);flex:none;position:relative;transition:background .18s,border-color .18s,transform .18s}
+.pick.on .pick-c{background:var(--acc);border-color:var(--acc);transform:scale(1.06)}
+.pick.on .pick-c::after{content:"";position:absolute;left:7px;top:3px;width:6px;height:11px;border:solid #fff;border-width:0 2.4px 2.4px 0;transform:rotate(45deg)}
+.pick.on .pick-t{font-weight:600}
+@media(min-width:900px){.tb{margin:0 0 8px;padding:12px 0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;position:static}.tb .brand{visibility:hidden}}
