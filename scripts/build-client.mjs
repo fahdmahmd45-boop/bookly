@@ -1,6 +1,7 @@
 // Minifies the vanilla client scripts (client/*.js → public/*.js) and records content hashes
 // so pages can reference them with long-lived, immutable caching.
-import { transform } from 'esbuild';
+import { transform, build } from 'esbuild';
+import { copyFile, mkdir } from 'node:fs/promises';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 
@@ -14,3 +15,17 @@ for (const f of files) {
   console.log(`client/${f}.js ${(Buffer.byteLength(src) / 1024).toFixed(1)}KB → public/${f}.js ${(Buffer.byteLength(code) / 1024).toFixed(1)}KB`);
 }
 await writeFile('lib/assets.json', JSON.stringify(out) + '\n');
+
+// Barcode decoder for browsers without a native BarcodeDetector (iPhone Safari): ZXing-C++ compiled to WebAssembly, self-hosted.
+await mkdir('public/vendor', { recursive: true });
+await build({
+  stdin: {
+    contents: `import { BarcodeDetector, prepareZXingModule } from 'barcode-detector/ponyfill';
+      prepareZXingModule({ overrides: { locateFile: (path, prefix) => path.endsWith('.wasm') ? '/vendor/zxing_reader.wasm' : prefix + path } });
+      window.BarcodeDetectorPolyfill = BarcodeDetector;`,
+    resolveDir: process.cwd(), loader: 'js'
+  },
+  bundle: true, minify: true, format: 'iife', target: 'es2020', outfile: 'public/vendor/barcode-detector-3.2.5.js', legalComments: 'none', logLevel: 'warning'
+});
+await copyFile('node_modules/zxing-wasm/dist/reader/zxing_reader.wasm', 'public/vendor/zxing_reader.wasm');
+console.log('vendor barcode-detector + wasm ready');

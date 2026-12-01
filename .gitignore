@@ -10,3 +10,5 @@ next-env.d.ts
 public/app.js
 public/reveal.js
 lib/assets.json
+public/vendor/barcode-detector-3.2.5.js
+public/vendor/zxing_reader.wasm

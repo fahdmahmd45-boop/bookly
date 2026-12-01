@@ -57,6 +57,11 @@ export default function AuthBridge() {
         if (error) throw error;
         return data.user;
       },
+      async linkIsbn(isbn: string, work: string, lang: string) {
+        const { data, error } = await sb.rpc('link_isbn', { p_isbn: isbn, p_work: work, p_lang: lang });
+        if (error) throw error;
+        return !!data;
+      },
       async signOut() {
         await sb.auth.signOut();
       },

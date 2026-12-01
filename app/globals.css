@@ -383,3 +383,10 @@ a,button{-webkit-tap-highlight-color:transparent}
 .scanx-acts button{min-height:46px;padding:0 20px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.45);color:#fff;font:inherit;font-size:15px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.scanx-box b{animation:none}}
 .cf-cov{width:96px;margin:0 auto 14px;aspect-ratio:2/3;border-radius:3px 8px 8px 3px;overflow:hidden;box-shadow:0 10px 24px -8px rgba(0,0,0,.45)}.cf-cov img{width:100%;height:100%;object-fit:cover;display:block}
+.lk{margin:16px 0 4px;padding:14px;border:1px dashed var(--line);border-radius:14px}
+.lk b{font-size:14px}
+.lk-row{display:flex;align-items:center;gap:10px;width:100%;text-align:start;padding:8px;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);font:inherit;color:inherit;cursor:pointer}
+.lk-cov{position:relative;width:34px;flex:none;aspect-ratio:2/3;border-radius:2px 5px 5px 2px;overflow:hidden}
+.lk-cov .bk{position:absolute;inset:0;font-size:5px}.lk-cov img{width:100%;height:100%;object-fit:cover}
+.lk-row span:nth-child(2){flex:1;min-width:0}.lk-row b{display:block;font-size:14px}.lk-row small{color:var(--mut);font-size:12px}
+.lk-row em{font-style:normal;color:var(--acc);font-size:13px;font-weight:600;flex:none}
