@@ -47,6 +47,9 @@ async function setAccount(u){const id=u&&u.id;if((ACC&&ACC.id)===id){if(ACC&&!AC
   ACC={id,email:u.email||'',name:(u.user_metadata||{}).name||'',synced:false};PROF=null;render(true);note();syncIn();loadProfile()}
 /* Only an explicit sign-out logs you out. A missing session while a saved one still exists means the token
    refresh hit a network blip (common on phones waking up): keep the account and retry quietly. */
+/* «خلّني مسجّل»: on by default; the server keeps a long-lived sign-in so a wiped browser storage doesn't sign you out */
+const remF=()=>`<label class="chk rem"><input type="checkbox" id="remB" ${(()=>{try{return localStorage.getItem('bookly-remember')!=='0'}catch(e){return true}})()?'checked':''}><span>خلّني مسجّل في هذا الجهاز</span></label>`;
+function remSet(){const b=$('remB');if(!b)return;try{localStorage.setItem('bookly-remember',b.checked?'1':'0')}catch(e){}}
 const hasSaved=()=>{try{return!!localStorage.getItem('bookly-auth')}catch(e){return false}};
 /* the user saved with the session: lets the app open signed in at once, before the token refresh answers */
 const savedUser=()=>{try{const s=JSON.parse(localStorage.getItem('bookly-auth')||'null');return s&&s.user&&s.user.id?s.user:null}catch(e){return null}};
@@ -175,6 +178,7 @@ function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0
   <div class="sec"><h2>التصنيفات</h2><a href="#browse">الكل</a></div>
   <div class="tiles">${CATS.slice(0,8).map(([k,n],i)=>`<a class="tile" href="#cat-${k}" style="background:${PAL[i*3%PAL.length]}">${catIcon(k)}<span>${n}<small style="display:block">${num(catalog().filter(w=>catOf(w).includes(k)).length)} كتاب</small></span></a>`).join('')}</div>
   ${rated.length?`<div class="sec"><h2>الأعلى في تقييمك</h2></div><div class="hrow">${rated.map(card).join('')}</div>`:''}
+${(()=>{const rare=WORKS.filter(w=>!w.custom&&Object.values(w.eds).some(e=>e.rare));return rare.length?`<div class="sec"><h2>طبعات نادرة</h2><span class="sub">طبعات تحققنا من ندرتها</span></div><div class="hrow">${rare.map(card).join('')}</div>`:''})()}
   <div class="sec"><h2>أُضيفت حديثًا</h2></div><div class="hrow">${recent.map(card).join('')}</div>
   </section>`;
   v.querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>{location.hash='#advisor';setTimeout(()=>send(b.dataset.ask),50)})}
@@ -184,14 +188,14 @@ function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<secti
   addSeen(id);const l=L(id),ed=edOf(w,force),other=Object.values(w.eds).filter(x=>x!==ed);
   const NA='<b class="na">غير متوفر بعد</b>';
   const F=[['اللغة',ed.lang==='en'?(w.ol==='en'?'الإنجليزية (الأصل)':'الإنجليزية، مترجم عن '+(OL[w.ol]||'')):(w.ol&&w.ol!=='ar'?'العربية، مترجم عن '+OL[w.ol]:'العربية')],
-    ['الصفحات',ed.pages?num(ed.pages):null],['النشر',yTxt(w)],['الناشر',ed.pub],['الطبعة',ed.ed],['ISBN',ed.isbn?(isbn13(ed.isbn)||ed.isbn)+(ed.isbnNote?' ('+ed.isbnNote+')':''):null],
+    ['الصفحات',ed.pages?num(ed.pages):null],['النشر',yTxt(w)],['الناشر',ed.pub],['الطبعة',ed.ed],['الندرة',ed.rare?(ed.rareNote||'طبعة نادرة (تحققنا منها)'):null],['ISBN',ed.isbn?(isbn13(ed.isbn)||ed.isbn)+(ed.isbnNote?' ('+ed.isbnNote+')':''):null],
     ['المترجم',ed.tr],['الغلاف',ed.bind],['الصعوبة',w.dif],['البلد الأدبي',w.ak?AU[w.ak][2]:null]];
   const lists=S.lists.filter(x=>x.ws.includes(id));
   v.innerHTML=`<section class="scr">${topbar({back:1})}
   <div class="bp"><div class="cov">${face(w,ed)}</div><div>
    <h1 ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</h1>
    <div class="au">${w.ak?`<a href="#author-${w.ak}">${esc(aName(w,'ar'))}</a>`:esc(aName(w))}${w.co?` <span dir="ltr">(+ ${esc(w.co)})</span>`:''}${yTxt(w)?' · '+esc(yTxt(w)):''}</div>
-   <div class="badges">${w.s.map(s=>{const[c,sb]=s.split(':');return `<a class="bdg" href="#cat-${c}-${CATBY[c][2].indexOf(sb)}">${esc(sb)}</a>`}).join('')}${w.m.map(m=>`<span class="bdg">${esc(m)}</span>`).join('')}</div>
+   <div class="badges">${ed.rare?`<span class="bdg rare">طبعة نادرة</span>`:''}${w.s.map(s=>{const[c,sb]=s.split(':');return `<a class="bdg" href="#cat-${c}-${CATBY[c][2].indexOf(sb)}">${esc(sb)}</a>`}).join('')}${w.m.map(m=>`<span class="bdg">${esc(m)}</span>`).join('')}</div>
    <button class="ask-b" id="askB"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg>اسأل شريك القراءة عنه قبل تقرأه</button>
    ${other.length?`<div class="seg ed-switch" role="group" aria-label="النسخة">${Object.values(w.eds).map(x=>`<button data-ed="${x.lang}" aria-pressed="${x===ed}">${x.lang==='en'?'English':'العربية'}</button>`).join('')}</div>`:''}
    <div class="panel" style="margin-top:14px">
@@ -261,7 +265,7 @@ function results(){const r=$('res'),q=norm(bq.trim());
   r.innerHTML=(auth.length?`<div class="sec"><h2>كتّاب</h2></div>${auth.map(authorRow).join('')}`:'')+
    (subs.length?`<div class="sec"><h2>تصنيفات</h2></div><div class="chips">${subs.map(([k,i,n])=>`<a class="chip" href="#cat-${k}${i!=null?'-'+i:''}">${esc(n)}</a>`).join('')}</div>`:'')+
    (books.length?`<div class="sec"><h2>كتب</h2><span class="sub">${num(books.length)}</span></div><div class="grid">${books.map(card).join('')}</div>`:'')+
-   (!books.length&&!auth.length&&!subs.length?`<div class="empty"><b>ما لقينا شي</b>${is?'هذا الـ ISBN مو موجود في Bookly للحين. <button class="btn sm" data-scan style="margin-top:10px">أضفه لمكتبتك</button>':'جرّب كلمة أقصر، أو اسأل شريك القراءة.'}</div>`:'')}
+   (!books.length&&!auth.length&&!subs.length?`<div class="empty"><b>ما لقينا شي</b>${is?'هذا الـ ISBN مو موجود في Bookly للحين. <button class="btn sm" data-scan style="margin-top:10px">أضفه لمكتبتك</button>':'جرّب كلمة أقصر، أو اسأل شريك القراءة.'}<button class="btn sm acc" data-req style="margin-top:12px">ما لقيته؟ اطلب نضيفه</button></div>`:`<button class="req-l" data-req>ما لقيت الكتاب اللي تدوره؟ <b>اطلب نضيفه</b></button>`)}
 const authorRow=k=>{const c=catalog().filter(w=>w.ak===k).length;return `<a class="arow" href="#author-${k}"><span class="av" style="background:${PAL[hash(k)%PAL.length]}">${esc(AU[k][0].replace(/^ال/,'')[0])}</span><span><b>${esc(AU[k][0])}</b><small><span dir="ltr">${esc(AU[k][1])}</span> · ${esc(AU[k][2])}</small></span><span class="c">${num(c)}</span></a>`};
 function catPage(k,si){const c=CATBY[k],v=$('view');if(!c){location.hash='#browse';return}
   const all=catalog().filter(w=>catOf(w).includes(k));const sub=si!=null?c[2][si]:null;const list=sub?all.filter(w=>w.s.includes(k+':'+sub)):all;
@@ -383,11 +387,11 @@ function accountSheet(step,email,msg){const A=window.BooklyAuth;if(!A){toast('ت
   if(step==='name'){openSheet(shHead('اسمك')+`<form id="af"><label class="field"><span>الاسم</span><input id="nm" maxlength="40" required value="${esc(ACC&&ACC.name||'')}" autocomplete="name"></label>${authMsg(msg)}<button class="btn acc wide" id="ab">احفظ</button></form>`);
     $('af').onsubmit=async e=>{e.preventDefault();busyBtn('ab','نحفظ…');try{const u=await A.updateName($('nm').value.trim());ACC.name=(u.user_metadata||{}).name||'';closeSheet();render(true);toast('حفظنا اسمك')}catch(x){accountSheet('name','',authErr(x))}};return}
 
-  if(step==='signin'){openSheet(shHead('أهلًا فيك')+seg('in')+`<form id="af">${emailF()}${pwField('pw','كلمة المرور','current-password')}${authMsg(msg)}
+  if(step==='signin'){openSheet(shHead('أهلًا فيك')+seg('in')+`<form id="af">${emailF()}${pwField('pw','كلمة المرور','current-password')}${remF()}${authMsg(msg)}
       <button class="btn acc wide" id="ab">ادخل</button></form>
       <div class="auth-links"><button class="linkb" id="fg">نسيت كلمة المرور؟</button><button class="linkb" id="oc">ادخل برمز على إيميلك</button></div>`);
     wireGo();wireEyes();$('fg').onclick=()=>go('forgot');$('oc').onclick=()=>go('otp');
-    $('af').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim().toLowerCase(),pw=$('pw').value;busyBtn('ab','ندخلك…');
+    $('af').onsubmit=async e=>{e.preventDefault();remSet();const em=$('em').value.trim().toLowerCase(),pw=$('pw').value;busyBtn('ab','ندخلك…');
       try{await signedIn(await A.signIn(em,pw))}catch(x){const m=authErr(x);
         if(m==='NOT_CONFIRMED'){try{await A.resendSignup(em)}catch(y){}accountSheet('code',em,'حسابك للحين ما تفعّل. أرسلنا لك رمز تفعيل.','signup')}else accountSheet('signin',em,m)}};return}
 
@@ -454,7 +458,8 @@ function settingsOld(){openSheet(shHead('الإعدادات')+`<div class="sub" 
   $('wipe').onclick=e=>{const b=e.currentTarget;if(b.dataset.armed){S={v:2,lang:S.lang,likes:[],lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}};build();save();closeSheet();render();toast('بدأنا من جديد')}else{b.dataset.armed=1;b.querySelector('small').textContent='اضغط مرة ثانية للتأكيد'}}}
 
 /* ================= SCANNER ================= */
-document.addEventListener('click',e=>{if(e.target.closest('[data-scan]')){e.preventDefault();liveScan()}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-scan]')){e.preventDefault();liveScan()}
+  const rq=e.target.closest('[data-req]');if(rq){e.preventDefault();requestSheet(rq.dataset.req||(route.cur==='browse'?bq.trim():''))}});
 function scanSheet(msg){openSheet(shHead('أضف كتابًا عندك')+`<p class="sub" style="margin:0 0 14px">صوّر الباركود اللي ورا الكتاب، ونطلع لك بياناته.</p>
   <div class="acts5"><button class="btn acc" id="cam">${IC.scan}صوّر الباركود</button><button class="btn" id="pic">اختر صورة</button></div>
   ${msg?`<p class="sub" style="color:var(--acc);margin-top:12px">${esc(msg)}</p>`:''}
@@ -655,9 +660,9 @@ function openReveal(){location.hash='#advisor'}
 /*@SOCIAL@*/
 /* ================= ROUTER ================= */
 function route(keep){const h=location.hash.slice(1)||'home';if(!keep)closeSheet();let v=h.split('-')[0];if(v==='reveal'){location.replace('#advisor');return}route.cur=v;document.querySelector('.sb-ov')?.remove();document.documentElement.classList.remove('sb-lock');
-  document.querySelectorAll('.tabbar a[data-v]').forEach(a=>{const on=a.dataset.v===v||(v==='book'&&false)||(v==='author'&&a.dataset.v==='browse')||(v==='cat'&&a.dataset.v==='browse')||((v==='settings'||v==='edit')&&a.dataset.v==='me');on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+  document.querySelectorAll('.tabbar a[data-v]').forEach(a=>{const on=a.dataset.v===v||(v==='book'&&false)||(v==='author'&&a.dataset.v==='browse')||(v==='cat'&&a.dataset.v==='browse')||((v==='settings'||v==='edit'||v==='inbox'||v==='dm'||v==='admin')&&a.dataset.v==='me');on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
   if(v==='home')home();else if(v==='advisor')advisor();else if(v==='browse')browse();else if(v==='library')library(h.split('-')[1]||'shelf');
-  else if(v==='book')bookPage(h.slice(5));else if(v==='u')userPage(decodeURIComponent(h.slice(2)));else if(v==='me')mePage();else if(v==='settings')settingsPage();else if(v==='edit')editPage();else if(v==='author')authorPage(h.slice(7));else if(v==='cat'){const[,k,i]=h.split('-');catPage(k,i!=null?+i:null)}else{location.hash='#home';return}
+  else if(v==='book')bookPage(h.slice(5));else if(v==='u')userPage(decodeURIComponent(h.slice(2)));else if(v==='me')mePage();else if(v==='settings')settingsPage();else if(v==='edit')editPage();else if(v==='inbox')inboxPage();else if(v==='admin')adminPage();else if(v==='dm')dmPage(decodeURIComponent(h.slice(3)));else if(v==='author')authorPage(h.slice(7));else if(v==='cat'){const[,k,i]=h.split('-');catPage(k,i!=null?+i:null)}else{location.hash='#home';return}
   if(!keep)scrollTo(0,0)}
 function render(keep){const y=scrollY;route(!!keep);if(keep)scrollTo(0,y)}
 const RMQ=matchMedia('(prefers-reduced-motion: reduce)');

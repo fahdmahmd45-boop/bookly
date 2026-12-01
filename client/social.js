@@ -22,7 +22,12 @@ const SPARK='<svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L1
 const MAIL='<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
 const KEY='<svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></svg>';
 const OUT='<svg viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10"/></svg>';
+const BLOCKI='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></svg>';
+const PLUSB='<svg viewBox="0 0 24 24"><path d="M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M11.5 9v6M8.5 12h6"/></svg>';
+const LISTI='<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>';
 const TRASH='<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+function rvParts(r,full){const cut=t=>{t=String(t);return esc(full||t.length<=200?t:t.slice(0,200)+'…')};
+  return (r.body?`<p class="rv-p">${cut(r.body)}</p>`:'')+(r.liked?`<p class="rv-q"><b>عجبني</b> ${cut(r.liked)}</p>`:'')+(r.disliked?`<p class="rv-q"><b>ما عجبني</b> ${cut(r.disliked)}</p>`:'')+(r.for_whom?`<p class="rv-q"><b>أنصح فيه</b> ${cut(r.for_whom)}</p>`:'')}
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 
 async function loadProfile(){if(!ACC||!SA())return;try{PROF=await SA().me();if(route.cur!=='u')render(true)}catch(e){}}
@@ -106,7 +111,7 @@ function editPage(msg){const v=$('view');
 function t4HTML(p,t4){return `<div class="t4row show">${[0,1,2,3].map(i=>{const w=W[t4[i]];return w?`<a class="t4" href="#book-${w.id}">${face(w,edOf(w))}</a>`:p.me?`<a class="t4" href="#edit"><span class="t4e">+</span></a>`:'<span class="t4 none"></span>'}).join('')}</div>`}
 function diaryHTML(diary,me){const months={};diary.forEach(r=>{const d=new Date(r.read_on||r.created_at),k=d.getFullYear()+'-'+d.getMonth();(months[k]=months[k]||{d,rows:[]}).rows.push(r)});
   return diary.length?Object.values(months).map(g=>`<div class="dy-m">${MON[g.d.getMonth()]} ${num(g.d.getFullYear())}</div>`+g.rows.map(r=>{const w=W[r.work_id];if(!w)return'';const ed=edOf(w);
-      return `<a class="dy" href="#book-${w.id}"><span class="dy-d">${num(new Date(r.read_on||r.created_at).getDate())}</span><span class="dy-c">${face(w,ed)}</span><span class="dy-t"><b>${esc(ed.t)}</b>${r.rating?starsHTML(r.rating):''}${r.body?`<p class="${r.spoiler?'sp':''}">${r.spoiler?'فيه حرق للأحداث':esc(r.body.slice(0,220))}</p>`:''}${r.likes?`<small class="dy-l">${HEART}${num(r.likes)}</small>`:''}</span></a>`}).join('')).join('')
+      return `<a class="dy" href="#book-${w.id}"><span class="dy-d">${num(new Date(r.read_on||r.created_at).getDate())}</span><span class="dy-c">${face(w,ed)}</span><span class="dy-t"><b>${esc(ed.t)}</b>${r.rating?starsHTML(r.rating):''}${r.spoiler?'<p class="sp">فيه حرق للأحداث</p>':rvParts(r)}${me&&r.status==='pending'?'<small class="dy-pend">تنتظر المراجعة</small>':''}${r.likes?`<small class="dy-l">${HEART}${num(r.likes)}</small>`:''}</span></a>`}).join('')).join('')
     :`<div class="empty sm"><b>${me?'يومياتك فاضية':'ما فيه شي للحين'}</b>${me?'<span>قيّم كتاب قرأته أو اكتب عنه ريفيو، ويطلع هنا.</span>':''}</div>`}
 
 /* the hero's backdrop: the reader's own covers first, then the catalogue */
@@ -115,7 +120,7 @@ function myWall(){let imgs=[...new Set(Object.keys(S.lib).map(id=>W[id]).filter(
   return `<div class="adv-wall me-wall" aria-hidden="true">${imgs.slice(0,35).map(u=>`<img src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`).join('')}</div><div class="me-shade" aria-hidden="true"></div>`}
 
 /* ---------- my page: #me ---------- */
-async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',noProf:1,extra:`<a class="tb-i" href="#settings" aria-label="الإعدادات">${GEAR}</a>`});
+async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',noProf:1,extra:(ACC?`<a class="tb-i tb-msg" href="#inbox" aria-label="الرسائل">${MSG}<i data-dmn>${BADGE.dm?num(BADGE.dm):''}</i></a>`:'')+`<a class="tb-i" href="#settings" aria-label="الإعدادات">${GEAR}</a>`});
   if(!ACC){v.innerHTML=`<section class="scr me">${tb}<div class="me-hero guest">${myWall()}<div class="me-in"><span class="me-ring"><span class="av xl me-ghost">${ICO.user}</span></span>
       <h1>صفحتك في Bookly</h1><p class="me-bio">يومياتك، تقييماتك، أفضل ٤ كتب عندك، وأصحابك اللي يقرون. ومكتبتك محفوظة في أي جهاز.</p>
       <div class="me-cta"><button class="btn acc" id="meUp">سوِّ حساب</button><button class="btn glass" id="meIn">عندي حساب</button></div></div></div>
@@ -134,22 +139,23 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
       ${p.bio?`<p class="me-bio">${esc(p.bio)}</p>`:`<a class="me-addbio" href="#edit">+ أضف نبذة عنك</a>`}
       <div class="me-st"><a href="#me" data-ul="diary"><b>${num(c.reviews||0)}</b><span>في يومياتك</span></a><button data-ul="followers"><b>${num(c.followers||0)}</b><span>متابِع</span></button><button data-ul="following"><b>${num(c.following||0)}</b><span>تتابع</span></button></div>
     </div></div>
-    <div class="me-act"><a class="btn acc" href="#edit">عدّل الملف</a><button class="btn" id="meShare">${SHARE} شارك</button><button class="btn sq" id="meFind" aria-label="ابحث عن قرّاء">${ADDP}</button></div>
+    <div class="me-act"><button class="btn acc" id="meRev">اكتب مراجعة</button><a class="btn" href="#edit">عدّل الملف</a><button class="btn sq" id="meShare" aria-label="شارك صفحتك">${SHARE}</button><button class="btn sq" id="meFind" aria-label="ابحث عن قرّاء">${ADDP}</button></div>
     ${reqs.length?`<div class="sec"><h2>طلبات المتابعة <span class="sec-n">${num(reqs.length)}</span></h2></div><div class="grp-b me-req">${reqs.map(x=>`<div class="ul-row"><a href="#u-${esc(x.username)}">${avatarHTML(x)}<span><b>${esc(x.display_name||x.username||'قارئ')}</b><small dir="ltr">${x.username?'@'+esc(x.username):''}</small></span></a><span class="ul-act"><button class="btn sm acc" data-ok="${x.id}">وافق</button><button class="btn sm" data-no="${x.id}">لا</button></span></div>`).join('')}</div>`:''}
     <a class="me-pv" href="#settings">${p.is_private?LOCK+'<span>حسابك <b>خاص</b>: يومياتك يشوفها بس اللي توافق عليهم.</span>':GLOBE+'<span>حسابك <b>عام</b>: أي أحد يشوف يومياتك.</span>'}<em>غيّر</em></a>
     <div class="sec"><h2>أفضل ٤</h2></div>${t4HTML(p,t4)}
-    <div class="sec" id="diary"><h2>يومياتي</h2></div>${diaryHTML(diary,true)}
+    <div class="sec" id="diary"><h2>يومياتي</h2><span class="sub">مراجعاتك وتقييماتك</span></div>${diaryHTML(diary,true)}
     </section>`;
     v.querySelector('[data-ul=diary]').onclick=e=>{e.preventDefault();$('diary').scrollIntoView({behavior:'smooth'})};
     v.querySelectorAll('button[data-ul]').forEach(b=>b.onclick=()=>followListSheet(p,b.dataset.ul));
-    $('meShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Bookly');$('meFind').onclick=()=>findReadersSheet();
+    $('meShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Bookly');$('meFind').onclick=()=>findReadersSheet();$('meRev').onclick=()=>bookPickSheet();
     v.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().acceptFollower(b.dataset.ok);toast('وافقت');mePage.at=0;mePage()}catch(e){b.disabled=false;toast('ما قدرنا')}});
     v.querySelectorAll('[data-no]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().removeFollower(b.dataset.no);mePage.at=0;mePage()}catch(e){b.disabled=false;toast('ما قدرنا')}})};
   /* paint at once from what we have, then fill in counts, requests and diary */
   const base={...PROF,me:true,can_view:true,counts:mePage.c||{}};draw(base,mePage.r||[],mePage.d||[]);
   if(mePage.at&&Date.now()-mePage.at<3000)return;mePage.at=Date.now();
-  const [p,reqs,diary]=await Promise.all([SA().rpc('get_profile',{p_username:PROF.username}).catch(()=>null),SA().rpc('follow_requests').catch(()=>[]),SA().diary(PROF.id).catch(()=>[])]);
-  if(route.cur!=='me')return;mePage.c=p&&p.counts;mePage.r=reqs||[];mePage.d=diary||[];draw({...base,...(p||{}),me:true},mePage.r,mePage.d);reqBadge(mePage.r.length)}
+  const [p,reqs]=await Promise.all([SA().rpc('profile_page',{p_username:PROF.username}).catch(()=>null),SA().rpc('follow_requests').catch(()=>[])]);
+  const diary=p&&p.diary?p.diary:await SA().diary(PROF.id).catch(()=>[]);
+  if(route.cur!=='me')return;mePage.c=p&&p.counts;mePage.r=reqs||[];mePage.d=diary||[];draw({...base,...(p||{}),me:true},mePage.r,mePage.d);refreshBadges()}
 function reqBadge(n){const t=document.querySelector('.tabbar [data-v=me]');if(t)t.dataset.n=n?num(n):''}
 
 /* ---------- settings: #settings ---------- */
@@ -160,8 +166,15 @@ function settingsPage(){const v=$('view'),t=theme(),A=SA(),p=PROF;
    ${ACC?`<a class="row prof" href="${p&&p.username?'#edit':'#me'}">${avatarHTML(p,'lg')}<span class="row-t"><b>${esc((p&&p.display_name)||ACC.name||'قارئ Bookly')}</b><small dir="ltr">${p&&p.username?'@'+esc(p.username):'اختار يوزرك'}</small></span><span class="row-v">عدّل</span>${CHEV}</a>`
      :`<div class="row prof"><span class="av lg me-ghost">${ICO.user}</span><span class="row-t"><b>ما سجّلت دخول</b><small>سجّل عشان تنحفظ مكتبتك وتصير لك صفحة</small></span><button class="btn sm acc" id="sIn">دخول</button></div>`}
    ${ACC&&p&&p.username?`<div class="grp-h">الخصوصية</div><div class="grp-b">
-     <label class="row sw-row"><span class="row-i">${LOCK}</span><span class="row-t">حساب خاص<small id="pvn"></small></span><input type="checkbox" class="sw" id="swPriv" ${p.is_private?'checked':''}></label></div>
+     <label class="row sw-row"><span class="row-i">${LOCK}</span><span class="row-t">حساب خاص<small id="pvn"></small></span><input type="checkbox" class="sw" id="swPriv" ${p.is_private?'checked':''}></label>
+     ${[['followers_vis','مين يشوف قائمة متابعيني',[['everyone','الكل'],['nobody','ولا أحد']]],['following_vis','مين يشوف قائمة اللي أتابعهم',[['everyone','الكل'],['nobody','ولا أحد']]],['dm_policy','مين يقدر يراسلني',[['everyone','الكل'],['following','اللي أتابعهم'],['nobody','ولا أحد']]]]
+       .map(([k,l,opts])=>`<div class="row col"><span class="row-t">${l}</span><div class="seg" role="group">${opts.map(([v,n])=>`<button data-pv="${k}" data-v="${v}" aria-pressed="${(p[k]||'everyone')===v}">${n}</button>`).join('')}</div></div>`).join('')}
+     ${row('sBlk',BLOCKI,'الحسابات المحظورة')}</div>
+    <div class="grp-h">الكتب</div><div class="grp-b">
+     ${row('sReqB',PLUSB,'اطلب إضافة كتاب','ما لقيت كتابك في Bookly؟ نراجعه ونضيفه')}
+     ${row('sMyReq',LISTI,'طلباتي')}</div>
     <div class="grp-h">القرّاء</div><div class="grp-b">
+     ${row('sMsg',MSG,'الرسائل','','<span class="req-n" data-dmn></span>')}
      ${row('sReq',PEOPLE,'طلبات المتابعة','','<span class="req-n" id="reqN"></span>')}
      ${row('sFind',ADDP,'ابحث عن قرّاء')}
      ${row('sShare',SHARE,'شارك صفحتك','',`<bdi dir="ltr">@${esc(p.username)}</bdi>`)}</div>`:''}
@@ -171,6 +184,7 @@ function settingsPage(){const v=$('view'),t=theme(),A=SA(),p=PROF;
    <div class="grp-h">الترشيحات</div><div class="grp-b">${row('sLikes',SPARK,'وش يعجبك','شريك القراءة والمختارات تتبعها',likesN?num(likesN)+' مختار':'ولا شي')}</div>
    ${ACC?`<div class="grp-h">الحساب</div><div class="grp-b">
      <div class="row"><span class="row-i">${MAIL}</span><span class="row-t">الإيميل</span><span class="row-v" dir="ltr">${esc(ACC.email)}</span></div>
+     <label class="row sw-row"><span class="row-i">${KEY}</span><span class="row-t">خلّني مسجّل في هذا الجهاز<small>ما نسألك عن الدخول مرة ثانية لين تسجّل خروج بنفسك.</small></span><input type="checkbox" class="sw" id="swRem" ${(()=>{try{return localStorage.getItem('bookly-remember')!=='0'}catch(e){return true}})()?'checked':''}></label>
      ${row('sPw',KEY,'غيّر كلمة المرور')}
      ${row('sOut',OUT,'تسجيل خروج','','','danger')}</div>`:''}
    <div class="grp-h">هذا الجهاز</div><div class="grp-b">${row('wipe',TRASH,'امسح بياناتي من هذا الجهاز',ACC?'حسابك وما فيه يبقى محفوظ':'مكتبتك وقوائمك تنمسح','','danger')}</div>
@@ -182,6 +196,7 @@ function settingsPage(){const v=$('view'),t=theme(),A=SA(),p=PROF;
   const wipe=$('wipe');wipe.onclick=()=>{if(wipe.dataset.armed){S={v:2,lang:S.lang,likes:[],lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}};build();save();toast('بدأنا من جديد');location.hash='#home'}else{wipe.dataset.armed=1;wipe.querySelector('.row-t').firstChild.textContent='اضغط مرة ثانية للتأكيد'}};
   if(!ACC){$('sIn').onclick=()=>accountSheet('signin');return}
   $('sPw').onclick=()=>accountSheet('newpass');
+  $('swRem').onchange=e=>{A.setRemember&&A.setRemember(e.target.checked);toast(e.target.checked?'بنخليك مسجّل في هذا الجهاز':'بنطلب منك الدخول إذا انمسحت بيانات المتصفح')};
   $('sOut').onclick=async()=>{await push();await A.signOut();toast('سجّلت خروج');location.hash='#home'};
   if(!p){loadProfile().then(()=>{if(route.cur==='settings'&&PROF)settingsPage()});return}
   if(!p.username)return;
@@ -189,23 +204,29 @@ function settingsPage(){const v=$('view'),t=theme(),A=SA(),p=PROF;
   const sw=$('swPriv');sw.onchange=async()=>{const on=sw.checked;pvn(on);sw.disabled=true;
     if(!on&&!confirm('تخلّي حسابك عام؟ أي أحد بيشوف يومياتك، وأي طلبات متابعة معلّقة تنقبل.')){sw.checked=true;pvn(true);sw.disabled=false;return}
     try{PROF=await SA().updateProfile({is_private:on});mePage.c=null;toast(on?'صار حسابك خاص':'صار حسابك عام')}catch(e){sw.checked=!on;pvn(!on);toast('ما قدرنا نغيّرها، جرّب مرة ثانية')}sw.disabled=false};
-  $('sReq').onclick=()=>requestsSheet();$('sFind').onclick=()=>findReadersSheet();$('sShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Bookly');
+  $('sReq').onclick=()=>requestsSheet();$('sBlk').onclick=()=>blocksSheet();$('sReqB').onclick=()=>requestSheet('');$('sMyReq').onclick=()=>myRequestsSheet();$('sMsg').onclick=()=>{location.hash='#inbox'};
+  v.querySelectorAll('[data-pv]').forEach(b=>b.onclick=async()=>{const k=b.dataset.pv,val=b.dataset.v,grp=v.querySelectorAll(`[data-pv="${k}"]`),was=PROF[k];
+    grp.forEach(x=>x.setAttribute('aria-pressed',x===b));try{PROF=await SA().updateProfile({[k]:val});toast('حفظناها')}catch(e){grp.forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===(was||'everyone')));toast('ما قدرنا نحفظها')}});
+  A.rpc('is_admin').then(ok=>{if(!ok||route.cur!=='settings')return;const f=v.querySelector('.st-foot');f&&f.insertAdjacentHTML('beforebegin',`<div class="grp-h">الإدارة</div><div class="grp-b"><a class="row" href="#admin"><span class="row-i">${GEAR}</span><span class="row-t">طلبات الكتب والمراجعات<small>تشوفها أنت بس</small></span>${CHEV}</a></div>`)}).catch(()=>{});$('sFind').onclick=()=>findReadersSheet();$('sShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Bookly');
   A.rpc('follow_requests').then(r=>{const n=$('reqN');if(n)n.textContent=r&&r.length?num(r.length):'';reqBadge(r&&r.length)}).catch(()=>{})}
 function likesSheet(){openSheet(shHead('وش يعجبك')+`<p class="sub" style="margin-top:0">اختار اللي يشدّك، ونرشّح لك على أساسه.</p><div class="chips">${[...MOODS,...CATS.map(c=>c[0])].map(x=>`<button class="chip" data-like="${x}" aria-pressed="${S.likes.includes(x)}">${CATBY[x]?CATBY[x][1]:x}</button>`).join('')}</div><button class="btn acc wide" data-close style="margin-top:16px">تم</button>`);
   $('sheetIn').querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>{const x=b.dataset.like;S.likes.includes(x)?S.likes=S.likes.filter(y=>y!==x):S.likes.push(x);save();b.setAttribute('aria-pressed',S.likes.includes(x));const rv=document.querySelector('#sLikes .row-v');if(rv)rv.textContent=S.likes.length?num(S.likes.length)+' مختار':'ولا شي'})}
 
 /* ---------- reader page: #u-username ---------- */
-async function userPage(u){const v=$('view');u=String(u||'').toLowerCase();
-  v.innerHTML=`<section class="scr">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(u)+'</bdi>'})}<div class="up-load"><i></i></div></section>`;
+const UCACHE={};function ucache(list){(list||[]).forEach(x=>{if(x&&x.username)UCACHE[x.username]=x})}
+async function userPage(u){const v=$('view');u=String(u||'').toLowerCase();const k=UCACHE[u];
+  v.innerHTML=`<section class="scr up">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(u)+'</bdi>'})}${k?`<div class="up-h">${avatarHTML(k,'xl')}<div class="up-n"><h1>${esc(k.display_name||k.username)}</h1><span dir="ltr">@${esc(k.username)}</span></div></div>`:''}<div class="up-load"><i></i></div></section>`;
   if(!SA()){addEventListener('bookly-auth-ready',()=>{if(route.cur==='u')userPage(u)},{once:true});return}
-  let p=null;try{p=await SA().rpc('get_profile',{p_username:u})}catch(e){}
+  let p=null;try{p=await SA().rpc('profile_page',{p_username:u})}catch(e){try{p=await SA().rpc('get_profile',{p_username:u})}catch(x){}}
   if(route.cur!=='u'||location.hash.toLowerCase()!=='#u-'+u)return;
   if(!p){v.innerHTML=`<section class="scr">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(u)+'</bdi>'})}<div class="empty"><b>ما لقينا هذا القارئ</b><span>يمكن غيّر يوزره.</span><a href="#home">الرئيسية</a></div></section>`;return}
   if(p.me&&PROF)PROF={...PROF,username:p.username,display_name:p.display_name,avatar_url:p.avatar_url,bio:p.bio,is_private:p.is_private,top4:p.top4};
-  let diary=[];if(p.can_view){try{diary=await SA().diary(p.id)}catch(e){}}
-  if(route.cur!=='u')return;
+  let diary=p.diary||[];if(!p.diary&&p.can_view){try{diary=await SA().diary(p.id)}catch(e){}}
+  if(route.cur!=='u')return;UCACHE[p.username]=p;
   const name=p.display_name||p.username,c=p.counts||{};
+  const dm=!p.me&&ACC&&p.can_message==='ok'?`<a class="btn" href="#dm-${esc(p.username)}">${MSG} راسله</a>`:'',more=!p.me&&ACC?`<button class="btn sq" id="upMore" aria-label="خيارات">${DOTS}</button>`:'';
   const act=p.me?`<button class="btn" id="upEdit">عدّل صفحتي</button><button class="btn" id="upShare">شارك صفحتك</button>`
+    :p.i_blocked?`<button class="btn" id="upUnblock">فك الحظر</button>`
     :!ACC?`<button class="btn acc" id="upFollow">تابِع</button>`
     :p.follow==='accepted'?`<button class="btn" id="upFollow">تتابعه ✓</button>`:p.follow==='pending'?`<button class="btn" id="upFollow">أرسلت طلب</button>`
     :`<button class="btn acc" id="upFollow">${p.follows_me?'تابِعه بالمقابل':'تابِع'}</button>`;
@@ -213,17 +234,20 @@ async function userPage(u){const v=$('view');u=String(u||'').toLowerCase();
   v.innerHTML=`<section class="scr up">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(p.username)+'</bdi>'})}
    <div class="up-h">${avatarHTML(p,'xl')}<div class="up-n"><h1>${esc(name)}${p.is_private?LOCK:''}</h1><span dir="ltr">@${esc(p.username)}</span>${p.follows_me&&!p.me?'<em>يتابعك</em>':''}</div></div>
    ${p.bio?`<p class="up-bio">${esc(p.bio)}</p>`:''}
-   <div class="up-st"><button data-ul="diary"><b>${num(c.reviews||0)}</b><span>في يومياته</span></button><button data-ul="followers"><b>${num(c.followers||0)}</b><span>متابِع</span></button><button data-ul="following"><b>${num(c.following||0)}</b><span>يتابع</span></button></div>
-   <div class="up-act">${act}</div>
+   <div class="up-st"><button data-ul="diary"><b>${num(c.reviews||0)}</b><span>مراجعة وتقييم</span></button><button data-ul="followers"><b>${c.followers==null?'—':num(c.followers)}</b><span>متابِع</span></button><button data-ul="following"><b>${c.following==null?'—':num(c.following)}</b><span>يتابع</span></button></div>
+   <div class="up-act">${act}${p.i_blocked?'':dm}${more}</div>
+   ${p.i_blocked?`<p class="up-note">حظرت هذا الحساب: ما يقدر يتابعك ولا يراسلك.</p>`:''}
    ${p.me&&p.is_private?`<p class="up-note">${LOCK} حسابك خاص: يومياتك وريفيوهاتك يشوفها بس اللي توافق عليهم.</p>`:''}
    ${p.can_view?`
     ${t4.length||p.me?`<div class="sec"><h2>أفضل ٤</h2></div>${t4HTML(p,t4)}`:''}
-    <div class="sec" id="diary"><h2>اليوميات</h2></div>
+    <div class="sec" id="diary"><h2>مراجعاته وتقييماته</h2></div>
     ${diaryHTML(diary,p.me)}`
    :`<div class="up-lock">${LOCK}<b>هذا الحساب خاص</b><span>${p.follow==='pending'?'أرسلت طلب متابعة. إذا وافق تشوف يومياته وريفيوهاته.':'تابِعه، وإذا وافق تشوف يومياته وريفيوهاته.'}</span></div>`}
   </section>`;
   v.querySelectorAll('[data-ul]').forEach(b=>b.onclick=()=>{const k=b.dataset.ul;if(k==='diary'){const d=$('diary');d&&d.scrollIntoView({behavior:'smooth'});return}
-    if(!p.can_view){toast('الحساب خاص');return}followListSheet(p,k)});
+    if(!p.can_view){toast('الحساب خاص');return}if(p[k+'_hidden']){toast('صاحب الحساب مخفي القائمة');return}followListSheet(p,k)});
+  const um=$('upMore');if(um)um.onclick=()=>userMenu(p.username,p.i_blocked,()=>userPage(u));
+  const ub=$('upUnblock');if(ub)ub.onclick=()=>userMenu(p.username,true,()=>userPage(u));
   if(p.me){$('upEdit').onclick=()=>{location.hash='#edit'};$('upShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Bookly');
 }
   const fb=$('upFollow');if(fb)fb.onclick=async()=>{if(!ACC){accountSheet('signin');return}if(!needUser(()=>userPage(u)))return;fb.disabled=true;
@@ -232,7 +256,7 @@ async function userPage(u){const v=$('view');u=String(u||'').toLowerCase();
 function shareUrl(url,title){if(navigator.share)navigator.share({title,url}).catch(()=>{});else{navigator.clipboard&&navigator.clipboard.writeText(url);toast('نسخنا الرابط')}}
 
 async function followListSheet(p,kind){openSheet(shHead(kind==='followers'?'المتابِعون':'يتابع')+'<div class="up-load"><i></i></div>');
-  let list=[];try{list=await SA().rpc('follow_list',{p_username:p.username,p_kind:kind})}catch(e){}
+  let list=[];try{list=await SA().rpc('follow_list',{p_username:p.username,p_kind:kind})}catch(e){}ucache(list);
   openSheet(shHead(kind==='followers'?'المتابِعون':'يتابع')+(list.length?list.map(x=>`<div class="ul-row"><a href="#u-${esc(x.username)}" data-close>${avatarHTML(x)}<span><b>${esc(x.display_name||x.username)}</b><small dir="ltr">@${esc(x.username)}</small></span></a>${p.me&&kind==='followers'?`<button class="linkb" data-rm="${x.id}">شيله</button>`:''}</div>`).join(''):'<p class="sub">ما فيه أحد للحين.</p>'));
   $('sheetIn').querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{try{await SA().removeFollower(b.dataset.rm);b.closest('.ul-row').remove();toast('شلناه من متابعينك')}catch(e){toast('ما قدرنا')}})}
 
@@ -244,7 +268,7 @@ async function requestsSheet(){openSheet(shHead('طلبات المتابعة')+'
 
 function findReadersSheet(){openSheet(shHead('ابحث عن قرّاء')+`<input class="search" id="fq" dir="auto" placeholder="@يوزر أو اسم" style="margin:0 0 10px" autocomplete="off"><div id="fr"><p class="sub">اكتب حرفين على الأقل.</p></div>`);
   let t,seq=0;$('fq').oninput=e=>{clearTimeout(t);const q=e.target.value.trim();t=setTimeout(async()=>{const me=++seq;if(q.replace('@','').length<2){$('fr').innerHTML='<p class="sub">اكتب حرفين على الأقل.</p>';return}
-    let r=[];try{r=await SA().rpc('search_users',{q})}catch(x){}if(me!==seq)return;
+    let r=[];try{r=await SA().rpc('search_users',{q})}catch(x){}if(me!==seq)return;ucache(r);
     $('fr').innerHTML=r.length?r.map(x=>`<a class="ul-row" href="#u-${esc(x.username)}" data-close>${avatarHTML(x)}<span><b>${esc(x.display_name||x.username)}${x.is_private?LOCK:''}</b><small dir="ltr">@${esc(x.username)}</small></span></a>`).join(''):'<p class="sub">ما لقينا أحد بهذا الاسم.</p>'},300)}}
 
 /* ---------- reviews on the book page ---------- */
@@ -254,17 +278,17 @@ async function bookSocial(id){const box=$('rvBox');if(!box||!SA())return;
   box.innerHTML=`<div class="rs">${s.count?`<div class="rs-big"><b>${fmtR(Number(s.avg).toFixed(1))}</b>${starsHTML(s.avg)}<small>${num(s.count)} ${s.count===1?'تقييم':'تقييمات'}</small></div>
       <div class="rs-bars">${[5,4,3,2,1].map(k=>`<div><span>${num(k)}</span><i><em style="width:${s.hist[k-1]/mx*100}%"></em></i></div>`).join('')}</div>`
     :'<p class="sub" style="margin:0">ما أحد قيّمه للحين. كن أول واحد.</p>'}</div>
-    ${mine?`<div class="rv-mine"><b>${mine.body?'ريفيوك':'تقييمك'}</b>${mine.rating?starsHTML(mine.rating):''}${mine.body?`<p>${esc(mine.body.slice(0,240))}${mine.body.length>240?'…':''}</p>`:''}<small>${mine.on_book&&!(PROF&&PROF.is_private)?'في صفحتك وتحت الكتاب':'في صفحتك بس'}</small></div>`:''}
-    <button class="btn acc wide" id="wr">${mine?'عدّل ريفيوك':'قيّمه واكتب ريفيو'}</button>
-    ${s.reviews?`<button class="btn wide" id="showRv" style="margin-top:8px">شوف الريفيوهات (${num(s.reviews)})</button><div id="rvList"></div>`:''}`;
+    ${mine?`<div class="rv-mine"><b>${mine.body||mine.liked||mine.disliked?'مراجعتك':'تقييمك'}</b>${mine.rating?starsHTML(mine.rating):''}${rvParts(mine)}<small>${mine.status==='pending'?'تنتظر المراجعة قبل ما تنزل':mine.status==='hidden'?'مخفية لين نراجع البلاغات':mine.on_book&&!(PROF&&PROF.is_private)?'في صفحتك وتحت الكتاب':'في صفحتك بس'}</small></div>`:''}
+    <button class="btn acc wide" id="wr">${mine?'عدّل مراجعتك':'قيّمه واكتب مراجعتك'}</button>
+    ${s.reviews?`<button class="btn wide" id="showRv" style="margin-top:8px">شوف المراجعات (${num(s.reviews)})</button><div id="rvList"></div>`:''}`;
   $('wr').onclick=()=>reviewSheet(id,null,mine);
   const sb=$('showRv');if(sb)sb.onclick=()=>{sb.remove();reviewList(id,0)}}
 async function reviewList(id,off){const el=$('rvList');if(!el)return;el.insertAdjacentHTML('beforeend','<div class="up-load" id="rvLd"><i></i></div>');
   let list=[];try{list=await SA().rpc('book_reviews',{p_work:id,p_limit:15,p_offset:off})}catch(e){}$('rvLd')&&$('rvLd').remove();
   el.insertAdjacentHTML('beforeend',list.map(r=>`<article class="rvw" data-id="${r.id}">
     <header><a href="#u-${esc(r.username)}">${avatarHTML(r)}<span><b>${esc(r.display_name||r.username)}</b><small dir="ltr">@${esc(r.username)}</small></span></a>${r.rating?starsHTML(r.rating):''}</header>
-    ${r.spoiler?`<button class="rvw-sp">فيه حرق للأحداث. اضغط عشان تقرأه</button><p class="rvw-b" hidden>${esc(r.body)}</p>`:`<p class="rvw-b">${esc(r.body)}</p>`}
-    <footer><button class="rvw-like" aria-pressed="${!!r.liked}" ${r.mine?'disabled':''}>${HEART}<span>${r.likes?num(r.likes):''}</span></button><small>${dShort(r.read_on||r.created_at)}</small>${r.mine?'':`<button class="rvw-more" aria-label="بلّغ">${DOTS}</button>`}</footer></article>`).join(''));
+    ${r.spoiler?`<button class="rvw-sp">فيه حرق للأحداث. اضغط عشان تقرأه</button><div class="rvw-b" hidden>${rvParts(r,1)}</div>`:`<div class="rvw-b">${rvParts(r,1)}</div>`}
+    <footer><button class="rvw-like" aria-pressed="${!!r.liked_by_me}" ${r.mine?'disabled':''}>${HEART}<span>${r.likes?num(r.likes):''}</span></button><small>${dShort(r.read_on||r.created_at)}</small>${r.mine?'':`<button class="rvw-more" aria-label="بلّغ">${DOTS}</button>`}</footer></article>`).join(''));
   if(list.length===15)el.insertAdjacentHTML('beforeend',`<button class="btn wide" id="rvMore">المزيد</button>`);
   const more=$('rvMore');if(more)more.onclick=()=>{more.remove();reviewList(id,off+15)};
   if(!el.dataset.w){el.dataset.w=1;el.onclick=async e=>{const art=e.target.closest('.rvw');if(!art)return;const rid=art.dataset.id;
@@ -273,38 +297,163 @@ async function reviewList(id,off){const el=$('rvList');if(!el)return;el.insertAd
       lk.setAttribute('aria-pressed',on);const nn=Math.max(0,n+(on?1:-1));sp.dataset.n=nn;sp.textContent=nn?num(nn):'';try{await SA().like(rid,on)}catch(x){lk.setAttribute('aria-pressed',!on);sp.dataset.n=n;sp.textContent=n?num(n):'';toast('ما قدرنا')}return}
     if(e.target.closest('.rvw-more'))reportSheet(rid)}}}
 function reportSheet(rid){if(!ACC){accountSheet('signin');return}
-  openSheet(shHead('بلّغ عن الريفيو')+`<p class="sub" style="margin-top:0">إذا وصل ٣ بلاغات، نخفيه لين نراجعه.</p>${['كلام مسيء','سبام أو دعاية','حرق للأحداث بدون تنبيه','ما له علاقة بالكتاب'].map(x=>`<button class="opt" data-rs="${x}"><span><b>${x}</b></span></button>`).join('')}`);
+  openSheet(shHead('بلّغ عن المراجعة')+`<p class="sub" style="margin-top:0">نراجع كل بلاغ، وإذا وصلت ٣ بلاغات نخفيها لين نراجعها.</p>${['كلام مسيء','سبام أو دعاية','حرق للأحداث','ما لها علاقة بالكتاب'].map(x=>`<button class="opt" data-rs="${x}"><span><b>${x}</b></span></button>`).join('')}`);
   $('sheetIn').querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{try{await SA().report(rid,b.dataset.rs);closeSheet();toast('وصلنا بلاغك، شكرًا')}catch(e){toast('ما قدرنا')}})}
 
-/* ---------- write / edit a review ---------- */
-function reviewSheet(id,preRating,mine,msg,draft){if(!needUser(()=>reviewSheet(id,preRating,mine)))return;const w=W[id],ed=edOf(w),l=L(id),priv=PROF&&PROF.is_private;
-  const d=draft||{rating:preRating??(mine&&mine.rating!=null?+mine.rating:(l.r||0)),body:mine?mine.body||'':(l.rev||''),spoiler:!!(mine&&mine.spoiler),onBook:mine?mine.on_book:true,date:(mine&&mine.read_on)||l.fin||today()};
-  openSheet(shHead(mine?'عدّل ريفيوك':'قيّمه واكتب ريفيو')+`<div class="rvs-bk"><span class="lk-cov">${face(w,ed)}</span><span><b>${esc(ed.t)}</b><small>${esc(aName(w,'ar'))}</small></span></div>
-    <form id="rf"><div class="rvs-stars" id="rst" role="slider" aria-label="تقييمك" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${d.rating}">${[1,2,3,4,5].map(i=>`<button type="button" data-s="${i}">★</button>`).join('')}<span id="rsv"></span></div>
-    <label class="field"><span>ريفيوك <small id="rvc"></small></span><textarea id="rb" rows="5" maxlength="4000" placeholder="وش رأيك في الكتاب؟ (اختياري)">${esc(d.body)}</textarea></label>
-    <label class="chk"><input type="checkbox" id="rsp" ${d.spoiler?'checked':''}><span>فيه حرق للأحداث</span></label>
-    <div class="set-h">وين ينشر</div>
+/* ---------- write / edit a review: stars, then the reader's own experience, never the plot ---------- */
+function reviewSheet(id,preRating,mine,msg,draft,spoilerWarn){if(!needUser(()=>reviewSheet(id,preRating,mine)))return;const w=W[id],ed=edOf(w),l=L(id),priv=PROF&&PROF.is_private;
+  const d=draft||{rating:preRating??(mine&&mine.rating!=null?+mine.rating:(l.r||0)),body:mine?mine.body||'':(l.rev||''),liked:(mine&&mine.liked)||'',disliked:(mine&&mine.disliked)||'',forWhom:(mine&&mine.for_whom)||'',onBook:mine?mine.on_book:true,date:(mine&&mine.read_on)||l.fin||today()};
+  openSheet(shHead(mine?'عدّل مراجعتك':'قيّمه واكتب مراجعتك')+`<div class="rvs-bk"><span class="lk-cov">${face(w,ed)}</span><span><b>${esc(ed.t)}</b><small>${esc(aName(w,'ar'))}</small></span></div>
+    <form id="rf"><div class="rvs-stars" id="rst" role="slider" aria-label="تقييمك" aria-valuemin="1" aria-valuemax="5" aria-valuenow="${d.rating}">${[1,2,3,4,5].map(i=>`<button type="button" data-s="${i}">★</button>`).join('')}<span id="rsv"></span></div>
+    <p class="rvs-rule">${SPARK}<span><b>بدون حرق.</b> احكِ تجربتك: الفكرة، والأسلوب، ووش طلعت فيه. لا تكشف أحداث أو نهاية.</span></p>
+    <label class="field"><span>انطباعك بعد ما خلّصته</span><textarea id="rb" rows="4" maxlength="4000" placeholder="وش تركه فيك الكتاب؟ (اختياري)">${esc(d.body)}</textarea></label>
+    <label class="field"><span>وش عجبك؟</span><textarea id="rl" rows="2" maxlength="1000" placeholder="اختياري">${esc(d.liked)}</textarea></label>
+    <label class="field"><span>وش ما عجبك؟</span><textarea id="rd" rows="2" maxlength="1000" placeholder="اختياري">${esc(d.disliked)}</textarea></label>
+    <label class="field"><span>لمين تنصح فيه؟</span><input id="rw" maxlength="300" value="${esc(d.forWhom)}" placeholder="مثلًا: لمن يحب الروايات السياسية (اختياري)"></label>
+    <div class="set-h">وين تنشر</div>
     <div class="seg" role="group"><button type="button" data-ob="0" aria-pressed="${!d.onBook}">صفحتي بس</button><button type="button" data-ob="1" aria-pressed="${d.onBook}" ${priv?'disabled':''}>صفحتي وتحت الكتاب</button></div>
-    <p class="sub">${priv?LOCK+' حسابك خاص: ريفيوك يشوفه متابعينك بس، وما يطلع تحت الكتاب. تقييمك يدخل في متوسط الكتاب بدون اسمك.':'تقييمك يدخل في متوسط الكتاب في الحالتين.'}</p>
+    <p class="sub">${priv?LOCK+' حسابك خاص: مراجعتك يشوفها متابعينك بس، وما تطلع تحت الكتاب. تقييمك يدخل في متوسط الكتاب بدون اسمك.':'تقييمك يدخل في متوسط الكتاب في الحالتين.'}</p>
     <label class="field"><span>قرأته في</span><input type="date" id="rdt" value="${esc(d.date)}" max="${today()}"></label>
-    ${authMsg(msg)}<button class="btn acc wide" id="rsb">انشر</button>${mine?'<button type="button" class="btn ghost-danger wide" id="rdel" style="margin-top:8px">احذف من يومياتي</button>':''}</form>`);
+    ${spoilerWarn?`<div class="rvs-warn"><b>شكل مراجعتك تكشف شي من الأحداث</b><span>${esc(spoilerWarn)}</span><span>عدّلها واحذف التفاصيل، أو إذا متأكد إنها ما فيها حرق أرسلها ونراجعها قبل ما تنزل.</span><button type="button" class="btn sm" id="rack">متأكد، أرسلها للمراجعة</button></div>`:authMsg(msg)}
+    <button class="btn acc wide" id="rsb">انشر</button>${mine?'<button type="button" class="btn ghost-danger wide" id="rdel" style="margin-top:8px">احذف من يومياتي</button>':''}</form>`);
   let rating=+d.rating||0,onBook=priv?false:d.onBook;
   const paint=()=>{$('rst').querySelectorAll('[data-s]').forEach(b=>{const i=+b.dataset.s;b.className=rating>=i?'on':rating>=i-.5?'half':''});$('rsv').textContent=rating?fmtR(rating)+' من ٥':'اضغط على النجوم';$('rst').setAttribute('aria-valuenow',rating)};paint();
   $('rst').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const r=b.getBoundingClientRect(),i=+b.dataset.s,firstHalf=getComputedStyle(b).direction==='rtl'?e.clientX>r.left+r.width/2:e.clientX<r.left+r.width/2;
-    const v=firstHalf?i-.5:i;rating=rating===v?0:v;paint()};
-  $('rst').onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();rating=Math.max(0,Math.min(5,rating+(e.key==='ArrowLeft'?.5:-.5)));paint()}};
-  const rb=$('rb'),rvc=()=>$('rvc').textContent=rb.value.length>3500?'('+num(4000-rb.value.length)+' باقي)':'';rb.oninput=rvc;rvc();
+    const v=Math.max(1,firstHalf?i-.5:i);rating=rating===v?0:v;paint()};
+  $('rst').onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();rating=Math.max(1,Math.min(5,(rating||1)+(e.key==='ArrowLeft'?.5:-.5)));paint()}};
   $('sheetIn').querySelectorAll('[data-ob]').forEach(b=>b.onclick=()=>{if(b.disabled)return;onBook=b.dataset.ob==='1';$('sheetIn').querySelectorAll('[data-ob]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   const del=$('rdel');if(del)del.onclick=async()=>{if(!confirm('تحذف هذا من يومياتك؟'))return;try{await SA().deleteReview(mine.id);closeSheet();toast('حذفناه');bookPage(id)}catch(e){toast('ما قدرنا نحذفه')}};
-  $('rf').onsubmit=async e=>{e.preventDefault();const body=rb.value.trim(),cur={rating,body,spoiler:$('rsp').checked,onBook,date:$('rdt').value||today()};
-    if(!rating&&!body)return reviewSheet(id,null,mine,'حط تقييم أو اكتب شي.',cur);busyBtn('rsb',body?'نراجع وننشر…':'نحفظ…');
+  const cur=()=>({rating,body:$('rb').value.trim(),liked:$('rl').value.trim(),disliked:$('rd').value.trim(),forWhom:$('rw').value.trim(),onBook,date:$('rdt').value||today()});
+  const submit=async ack=>{const c=cur();if(!rating)return reviewSheet(id,null,mine,'اختار عدد النجوم أول.',c);
+    const words=c.body||c.liked||c.disliked||c.forWhom;busyBtn('rsb',words?'نراجع وننشر…':'نحفظ…');
     try{const tk=await SA().token();const r=await fetch('/api/reviews',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},
-        body:JSON.stringify({work_id:id,rating:rating||null,body,spoiler:cur.spoiler,on_book:onBook,read_on:cur.date})});
+        body:JSON.stringify({work_id:id,rating,body:c.body,liked:c.liked,disliked:c.disliked,for_whom:c.forWhom,on_book:onBook,read_on:c.date,ack_spoiler:!!ack})});
       const j=await r.json().catch(()=>({}));
-      if(r.status===422)return reviewSheet(id,null,mine,'ما قدرنا ننشره: '+(j.reason||'فيه كلام مخالف')+'. عدّله وجرّب.',cur);
-      if(r.status===409)return usernameSheet(()=>reviewSheet(id,null,mine,null,cur));
-      if(r.status===429)return reviewSheet(id,null,mine,'كثرت المحاولات، جرّب بعد شوي.',cur);
-      if(!r.ok)return reviewSheet(id,null,mine,'ما قدرنا ننشره الحين. جرّب بعد شوي.',cur);
-      setL(id,{st:'read',r:rating?Math.max(1,Math.round(rating)):L(id).r,fin:cur.date,ed:L(id).ed||ed.lang,rev:null});
-      closeSheet();toast(j.spoiler&&!cur.spoiler?'نشرناه، وحطّينا عليه تنبيه حرق':'نشرناه في يومياتك');bookPage(id)}
-    catch(x){reviewSheet(id,null,mine,'ما قدرنا ننشره. تأكد من الاتصال.',cur)}}}
+      if(r.status===422&&j.error==='spoiler')return reviewSheet(id,null,mine,null,c,j.reason||'فيها تفاصيل من القصة.');
+      if(r.status===409)return usernameSheet(()=>reviewSheet(id,null,mine,null,c));
+      if(r.status===429)return reviewSheet(id,null,mine,'كثرت المحاولات، جرّب بعد شوي.',c);
+      if(!r.ok)return reviewSheet(id,null,mine,'ما قدرنا ننشرها الحين. جرّب بعد شوي.',c);
+      setL(id,{st:'read',r:Math.max(1,Math.round(rating)),fin:c.date,ed:L(id).ed||ed.lang,rev:null});
+      closeSheet();toast(j.pending?'وصلت مراجعتك، وبتنزل بعد ما نراجعها':'نشرناها في يومياتك');bookPage(id)}
+    catch(x){reviewSheet(id,null,mine,'ما قدرنا ننشرها. تأكد من الاتصال.',c)}};
+  $('rf').onsubmit=e=>{e.preventDefault();submit(false)};
+  const ack=$('rack');if(ack)ack.onclick=()=>submit(true)}
+
+/* ---------- add a review from anywhere: find the book first ---------- */
+function bookPickSheet(){if(!ACC){accountSheet('signin');return}if(!needUser(()=>bookPickSheet()))return;
+  openSheet(shHead('اكتب مراجعة')+`<p class="sub" style="margin-top:0">المراجعات تكون عن كتاب قرأته. دوّر عليه:</p><input class="search" id="bpq" dir="auto" placeholder="عنوان الكتاب أو الكاتب" autocomplete="off" style="margin:0 0 8px"><div id="bpl"></div>
+    <button class="req-l" id="bpr">ما لقيت الكتاب؟ <b>اطلب نضيفه</b></button>`);
+  const mine=Object.keys(S.lib).filter(id=>W[id]&&!W[id].custom&&L(id).st==='read');
+  const list=q=>{const n=norm(q);const ws=(n.length<2?mine.map(id=>W[id]):catalog().filter(w=>!w.custom&&norm(Object.values(w.eds).map(x=>x.t).join(' ')+' '+aName(w,'ar')+' '+aName(w,'en')).includes(n))).slice(0,20);
+    $('bpl').innerHTML=(n.length<2&&ws.length?'<div class="set-h" style="margin-top:4px">من اللي قرأتها</div>':'')+(ws.map(w=>`<button type="button" class="lk-row" data-w="${w.id}"><span class="lk-cov">${face(w,edOf(w))}</span><span><b>${esc(edOf(w).t)}</b><small>${esc(aName(w,'ar'))}</small></span></button>`).join('')||(n.length<2?'':'<p class="sub">ما لقيناه في Bookly.</p>'))};
+  list('');$('bpq').oninput=e=>list(e.target.value.trim());
+  $('bpl').onclick=e=>{const b=e.target.closest('[data-w]');if(b)reviewSheet(b.dataset.w)};
+  $('bpr').onclick=()=>requestSheet($('bpq').value.trim())}
+
+/* ---------- ask for a book that isn't in the catalogue (a person checks it before it goes in) ---------- */
+function requestSheet(title,msg,draft){if(!ACC){toast('سجّل دخول عشان تطلب كتاب');accountSheet('signin');return}if(!needUser(()=>requestSheet(title)))return;
+  const d=draft||{title:title||'',author:'',isbn:'',note:''};
+  openSheet(shHead('اطلب إضافة كتاب')+`<p class="sub" style="margin-top:0">نراجع البيانات ونتأكد منها، وإذا اعتمدناه يصير في Bookly للكل وتقدر تقيّمه.</p>
+    <form id="rqf"><label class="field"><span>اسم الكتاب</span><input id="rqt" maxlength="160" value="${esc(d.title)}" dir="auto" required></label>
+    <label class="field"><span>الكاتب</span><input id="rqa" maxlength="120" value="${esc(d.author)}" dir="auto"></label>
+    <label class="field"><span>ISBN <small>إن وجد</small></span><input id="rqi" maxlength="20" value="${esc(d.isbn)}" dir="ltr" inputmode="numeric"></label>
+    <label class="field"><span>ملاحظة <small>الناشر، الطبعة، أي شي يساعدنا</small></span><textarea id="rqn" rows="2" maxlength="500">${esc(d.note)}</textarea></label>
+    ${authMsg(msg)}<button class="btn acc wide" id="rqb">أرسل الطلب</button></form>
+    <button class="req-l" id="rqm">طلباتي السابقة</button>`);
+  $('rqm').onclick=()=>myRequestsSheet();
+  $('rqf').onsubmit=async e=>{e.preventDefault();const c={title:$('rqt').value.trim(),author:$('rqa').value.trim(),isbn:$('rqi').value.trim(),note:$('rqn').value.trim()};
+    if(c.title.length<2)return requestSheet(null,'اكتب اسم الكتاب.',c);
+    const dup=catalog().find(w=>!w.custom&&Object.values(w.eds).some(x=>norm(x.t)===norm(c.title)));
+    if(dup&&!draft)return requestSheet(null,'فيه كتاب بنفس الاسم في Bookly: «'+edOf(dup).t+'» لـ'+aName(dup,'ar')+'. إذا هو غيره اضغط أرسل مرة ثانية.',{...c,_dup:1});
+    busyBtn('rqb','نرسل…');
+    try{await SA().requestBook(c);closeSheet();toast('وصل طلبك. تلقاه في الإعدادات ← طلباتي')}
+    catch(x){requestSheet(null,/too_many/.test(x.message)?'وصلت حد الطلبات اليوم، جرّب بكرة.':'ما قدرنا نرسله. جرّب مرة ثانية.',c)}}}
+async function myRequestsSheet(){openSheet(shHead('طلباتي')+'<div class="up-load"><i></i></div>');let list=[];try{list=await SA().myRequests()}catch(e){}
+  const st={pending:['تنتظر المراجعة','p'],approved:['انضاف','a'],rejected:['ما انضاف','r']};
+  openSheet(shHead('طلباتي')+(list.length?list.map(x=>`<div class="rq-row"><span><b>${esc(x.title)}</b><small>${esc(x.author||'')}</small>${x.admin_note?`<small class="rq-n">${esc(x.admin_note)}</small>`:''}</span>${x.status==='approved'&&x.work_id&&W[x.work_id]?`<a class="rq-s a" href="#book-${x.work_id}" data-close>افتحه</a>`:`<em class="rq-s ${st[x.status][1]}">${st[x.status][0]}</em>`}</div>`).join(''):'<p class="sub">ما طلبت كتب للحين.</p>')+'<button class="btn wide" data-req style="margin-top:14px">اطلب كتاب</button>')}
+
+/* ---------- unread badges: follow requests + messages, on the «حسابي» tab ---------- */
+let BADGE={req:0,dm:0},badgeT=0;
+async function refreshBadges(){if(!ACC||!SA()||!PROF||!PROF.username){reqBadge(0);return}
+  try{const [r,d]=await Promise.all([SA().rpc('follow_requests').catch(()=>[]),SA().rpc('dm_unread').catch(()=>0)]);BADGE={req:(r||[]).length,dm:+d||0};
+    reqBadge(BADGE.req+BADGE.dm);document.querySelectorAll('[data-dmn]').forEach(e=>e.textContent=BADGE.dm?num(BADGE.dm):'')}catch(e){}}
+setInterval(()=>{if(document.visibilityState==='visible')refreshBadges()},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshBadges()});
+
+/* ---------- messages: inbox (#inbox) and a conversation (#dm-username) ---------- */
+const MSG='<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>';
+function dmTime(t){const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString('ar-SA',{hour:'numeric',minute:'2-digit'}):dShort(t)}
+async function inboxPage(){const v=$('view');if(!ACC){location.replace('#me');return}
+  const tb=topbar({back:1,title:'الرسائل',noProf:1});v.innerHTML=`<section class="scr inb">${tb}<div class="up-load"><i></i></div></section>`;
+  if(!PROF){await loadProfile();if(route.cur!=='inbox')return}
+  if(!PROF||!PROF.username){v.innerHTML=`<section class="scr inb">${tb}<div class="empty"><b>اختار يوزر أول</b><span>عشان يقدر القرّاء يراسلونك.</span><button class="btn acc" id="ibu">اختار يوزرك</button></div></section>`;$('ibu').onclick=()=>usernameSheet(()=>inboxPage());return}
+  let list=[];try{list=await SA().rpc('dm_threads')}catch(e){}if(route.cur!=='inbox')return;ucache(list);
+  v.innerHTML=`<section class="scr inb">${tb}
+    ${list.length?`<div class="grp-b">${list.map(t=>`<a class="ib-row${t.unread?' new':''}" href="#dm-${esc(t.username)}">${avatarHTML(t)}<span class="ib-t"><b>${esc(t.display_name||t.username)}</b><small>${t.from_me?'أنت: ':''}${esc(String(t.body).slice(0,80))}</small></span><span class="ib-m"><small>${dmTime(t.created_at)}</small>${t.unread?`<i>${num(t.unread)}</i>`:''}</span></a>`).join('')}</div>`
+      :`<div class="empty"><b>ما عندك رسائل</b><span>راسل قارئ من صفحته عن كتاب قرأتوه، أو انتظر أحد يراسلك.</span><button class="btn" id="ibf">ابحث عن قرّاء</button></div>`}
+    <a class="me-pv" href="#settings">${LOCK}<span>مين يقدر يراسلك؟ <b>${{everyone:'الكل',following:'اللي تتابعهم',nobody:'ولا أحد'}[PROF.dm_policy||'everyone']}</b></span><em>غيّر</em></a></section>`;
+  const f=$('ibf');if(f)f.onclick=()=>findReadersSheet();refreshBadges()}
+let dmPoll=0;
+async function dmPage(u){const v=$('view');u=String(u||'').toLowerCase();if(!ACC){location.replace('#me');return}
+  clearInterval(dmPoll);v.innerHTML=`<section class="scr dm">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(u)+'</bdi>',noProf:1})}<div class="up-load"><i></i></div></section>`;
+  let t=null;try{t=await SA().rpc('dm_thread',{p_username:u})}catch(e){}
+  if(route.cur!=='dm')return;
+  if(!t){v.innerHTML=`<section class="scr dm">${topbar({back:1,title:'الرسائل',noProf:1})}<div class="empty"><b>ما نقدر نفتح هذي المحادثة</b><a href="#inbox">الرسائل</a></div></section>`;return}
+  const o=t.user,why={blocked:t.i_blocked?'حظرت هذا الحساب. فك الحظر عشان تراسله.':'ما تقدر تراسل هذا الحساب.',closed:'هذا القارئ قفل الرسائل.',following_only:'هذا القارئ يستقبل رسائل من اللي يتابعهم بس.',no_username:'اختار يوزر عشان تراسل.'}[t.can];
+  const bubbles=ms=>ms.map(m=>`<div class="bb${m.mine?' me':''}" data-id="${m.id}"><p dir="auto">${esc(m.body)}</p><small>${dmTime(m.created_at)}</small></div>`).join('');
+  v.innerHTML=`<section class="scr dm">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(o.username)+'</bdi>',noProf:1,extra:`<button class="tb-i" id="dmMore" aria-label="خيارات">${DOTS}</button>`})}
+    <a class="dm-who" href="#u-${esc(o.username)}">${avatarHTML(o)}<span><b>${esc(o.display_name||o.username)}</b><small>شوف صفحته</small></span></a>
+    <div class="dm-list" id="dml">${t.messages.length?bubbles(t.messages):'<p class="sub dm-empty">ابدأ المحادثة عن كتاب. الرسائل نص بس.</p>'}</div>
+    ${why?`<p class="dm-no">${why}</p>`:`<form class="composer dm-c" id="dmf"><input id="dmi" dir="auto" maxlength="2000" placeholder="اكتب رسالة…" autocomplete="off" aria-label="رسالة"><button class="send" id="dms" aria-label="أرسل"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></form>`}</section>`;
+  const list=$('dml'),toEnd=()=>{scrollTo(0,document.body.scrollHeight)};toEnd();
+  let last=t.messages.length?t.messages[t.messages.length-1].id:0;
+  $('dmMore').onclick=()=>userMenu(o.username,t.i_blocked,()=>dmPage(u));
+  const f=$('dmf');if(f)f.onsubmit=async e=>{e.preventDefault();const i=$('dmi'),body=i.value.trim();if(!body)return;i.value='';
+    const tmp=document.createElement('div');tmp.className='bb me sending';tmp.innerHTML=`<p dir="auto">${esc(body)}</p><small>…</small>`;const em=list.querySelector('.dm-empty');em&&em.remove();list.appendChild(tmp);toEnd();
+    try{const m=await SA().rpc('send_message',{p_username:o.username,p_body:body});tmp.outerHTML=bubbles([m]);last=Math.max(last,m.id)}
+    catch(x){tmp.remove();i.value=body;const k=(x.message||'').match(/blocked|closed|following_only|slow_down|no_username/);toast(k?{blocked:'ما تقدر تراسله',closed:'قفل الرسائل',following_only:'يستقبل من اللي يتابعهم بس',slow_down:'شوي شوي، جرّب بعد دقيقة',no_username:'اختار يوزر أول'}[k[0]]:'ما وصلت، جرّب مرة ثانية')}};
+  dmPoll=setInterval(async()=>{if(route.cur!=='dm'||document.visibilityState!=='visible'){if(route.cur!=='dm')clearInterval(dmPoll);return}
+    let n=null;try{n=await SA().rpc('dm_thread',{p_username:u})}catch(e){}if(!n||route.cur!=='dm')return;
+    const fresh=n.messages.filter(m=>m.id>last&&!list.querySelector(`[data-id="${m.id}"]`));if(fresh.length){const em=list.querySelector('.dm-empty');em&&em.remove();list.insertAdjacentHTML('beforeend',bubbles(fresh));last=fresh[fresh.length-1].id;toEnd()}},6000);
+  refreshBadges()}
+addEventListener('hashchange',()=>{if(!location.hash.startsWith('#dm-'))clearInterval(dmPoll)});
+
+/* ---------- block / unblock, from a profile or a conversation ---------- */
+function userMenu(username,blocked,after){openSheet(shHead('@'+username)+`<button class="opt" id="umB"><span><b>${blocked?'فك الحظر':'احظر هذا الحساب'}</b><small>${blocked?'يقدر يتابعك ويراسلك مرة ثانية حسب إعداداتك.':'ما يقدر يتابعك ولا يراسلك ولا يلقى صفحتك، وتنشال المتابعة بينكم.'}</small></span></button>`);
+  $('umB').onclick=async()=>{if(!blocked&&!confirm('تحظر @'+username+'؟'))return;try{await SA().rpc('block_user',{p_username:username,p_on:!blocked});closeSheet();toast(blocked?'فكّينا الحظر':'حظرناه');after&&after()}catch(e){toast('ما قدرنا')}}}
+async function blocksSheet(){openSheet(shHead('الحسابات المحظورة')+'<div class="up-load"><i></i></div>');let list=[];try{list=await SA().rpc('my_blocks')}catch(e){}
+  openSheet(shHead('الحسابات المحظورة')+(list.length?list.map(x=>`<div class="ul-row"><span class="ul-a">${avatarHTML(x)}<span><b>${esc(x.display_name||x.username)}</b><small dir="ltr">@${esc(x.username)}</small></span></span><button class="btn sm" data-ub="${esc(x.username)}">فك الحظر</button></div>`).join(''):'<p class="sub">ما حظرت أحد.</p>'));
+  $('sheetIn').querySelectorAll('[data-ub]').forEach(b=>b.onclick=async()=>{try{await SA().rpc('block_user',{p_username:b.dataset.ub,p_on:false});b.closest('.ul-row').remove();toast('فكّينا الحظر')}catch(e){toast('ما قدرنا')}})}
+
+/* ---------- admin (#admin): book requests and the review queue. The server checks is_admin on every call. ---------- */
+async function adminPage(tab){const v=$('view');tab=tab||adminPage.tab||'req';adminPage.tab=tab;
+  const tb=topbar({back:1,title:'الإدارة',noProf:1});v.innerHTML=`<section class="scr adm">${tb}<div class="up-load"><i></i></div></section>`;
+  let q=null;try{q=await SA().rpc('admin_queue')}catch(e){}if(route.cur!=='admin')return;
+  if(!q){v.innerHTML=`<section class="scr adm">${tb}<div class="empty"><b>هذي الصفحة للإدارة بس</b><a href="#home">الرئيسية</a></div></section>`;return}
+  const rq=q.requests||[],rv=q.reviews||[];
+  const catOpts=CATS.map(([k,n,ss])=>`<optgroup label="${esc(n)}">${ss.map(x=>`<option value="${k}:${esc(x)}">${esc(x)}</option>`).join('')}</optgroup>`).join('');
+  v.innerHTML=`<section class="scr adm">${tb}
+    <div class="seg" role="group" style="margin-top:6px"><button data-at="req" aria-pressed="${tab==='req'}">طلبات الكتب ${rq.length?'('+num(rq.length)+')':''}</button><button data-at="rv" aria-pressed="${tab==='rv'}">المراجعات ${rv.length?'('+num(rv.length)+')':''}</button></div>
+    ${tab==='req'?(rq.length?rq.map(r=>`<form class="adm-c" data-rq="${r.id}">
+        <div class="adm-h"><b>${esc(r.title)}</b><small>${esc(r.author||'بدون كاتب')} · طلبه <bdi dir="ltr">@${esc(r.username)}</bdi> · ${dShort(r.created_at)}</small>${r.isbn?`<small dir="ltr">ISBN ${esc(r.isbn)}</small>`:''}${r.note?`<p>${esc(r.note)}</p>`:''}</div>
+        <p class="sub">تأكد من البيانات من مصدر موثوق قبل ما تعتمد.</p>
+        <label class="field"><span>العنوان</span><input name="t" value="${esc(r.title)}" dir="auto" required></label>
+        <div class="adm-2"><label class="field"><span>الكاتب بالعربي</span><input name="aa" value="${esc(r.author||'')}" required></label><label class="field"><span>بالإنجليزي</span><input name="ae" dir="ltr"></label></div>
+        <label class="field"><span>التصنيف</span><select name="c" required><option value="">اختار…</option>${catOpts}</select></label>
+        <div class="adm-2"><label class="field"><span>اللغة</span><select name="l"><option value="ar">عربي</option><option value="en">English</option></select></label><label class="field"><span>سنة النشر</span><input name="y" inputmode="numeric" maxlength="6"></label></div>
+        <div class="adm-2"><label class="field"><span>الناشر</span><input name="p"></label><label class="field"><span>ISBN</span><input name="i" value="${esc(r.isbn||'')}" dir="ltr"></label></div>
+        <label class="field"><span>نبذة بدون حرق</span><textarea name="d" rows="3" maxlength="1200" placeholder="الموضوع، الفترة، الأسلوب، لمين يناسب"></textarea></label>
+        <label class="field"><span>أو هو موجود أصلًا؟ اكتب رقم الكتاب في Bookly</span><input name="x" dir="ltr" placeholder="مثلًا shaqqa"></label>
+        <div class="adm-b"><button class="btn acc" data-ok>اعتمد وأضفه</button><button type="button" class="btn" data-no>ارفض</button></div></form>`).join(''):'<div class="empty"><b>ما فيه طلبات</b></div>')
+    :(rv.length?rv.map(r=>{const w=W[r.work_id];return `<div class="adm-c" data-rv="${r.id}"><div class="adm-h"><b>${w?esc(edOf(w).t):esc(r.work_id)}</b><small><bdi dir="ltr">@${esc(r.username)}</bdi> · ${{pending:'تنتظر',hidden:'مخفية',published:'منشورة'}[r.status]}${r.report_count?' · '+num(r.report_count)+' بلاغ':''}</small>${r.mod_note?`<small class="adm-why">${esc(r.mod_note)}</small>`:''}${(r.reports||[]).length?`<small class="adm-why">البلاغات: ${r.reports.map(esc).join('، ')}</small>`:''}</div>
+        ${r.rating?starsHTML(r.rating):''}<div class="rvw-b">${rvParts(r,1)}</div>
+        <div class="adm-b"><button class="btn acc sm" data-a="publish">انشرها</button><button class="btn sm" data-a="hide">أخفها</button><button class="btn sm ghost-danger" data-a="delete">احذفها</button></div></div>`}).join(''):'<div class="empty"><b>ما فيه شي ينتظرك</b></div>')}
+  </section>`;
+  v.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>adminPage(b.dataset.at));
+  v.querySelectorAll('[data-rq]').forEach(f=>{const id=f.dataset.rq,g=n=>f.elements[n].value.trim();
+    f.onsubmit=async e=>{e.preventDefault();const ex=g('x');if(!ex&&(!g('t')||!g('aa')||!g('c'))){toast('العنوان والكاتب والتصنيف لازمة');return}
+      try{const wid=await SA().rpc('admin_approve_request',{p_id:id,p_title:g('t'),p_author_ar:g('aa'),p_author_en:g('ae'),p_cat:g('c'),p_lang:g('l'),p_desc:g('d'),p_year:g('y'),p_publisher:g('p'),p_isbn:g('i'),p_existing_work:ex||null});
+        toast('اعتمدناه ('+wid+'). يطلع في الفهرس خلال ٥ دقايق');adminPage('req')}catch(x){toast((x.message||'').includes('no_such_work')?'ما فيه كتاب بهذا الرقم':'ما قدرنا: '+(x.message||''))}};
+    f.querySelector('[data-no]').onclick=async()=>{const note=prompt('سبب الرفض (يشوفه صاحب الطلب، اختياري)')||'';try{await SA().rpc('admin_reject_request',{p_id:id,p_note:note});toast('رفضناه');adminPage('req')}catch(x){toast('ما قدرنا')}}});
+  v.querySelectorAll('[data-rv]').forEach(c=>c.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;if(a==='delete'&&!confirm('تحذف المراجعة نهائيًا؟'))return;
+    try{await SA().rpc('admin_review',{p_id:c.dataset.rv,p_action:a});toast({publish:'نشرناها',hide:'أخفيناها',delete:'حذفناها'}[a]);c.remove()}catch(x){toast('ما قدرنا')}}))}

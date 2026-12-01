@@ -12,6 +12,25 @@ export default function AuthBridge() {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'bookly-auth' }
     });
     const current = async () => (await sb.auth.getSession()).data.session?.user ?? null;
+    /* «خلّني مسجّل»: the server keeps the newest refresh token in an httpOnly cookie (see /api/session) */
+    const remember = () => { try { return localStorage.getItem('bookly-remember') !== '0'; } catch { return true; } };
+    let savedRt = '', signingOut = false;
+    const sessionApi = (body: Record<string, unknown>, token?: string) => fetch('/api/session', {
+      method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body)
+    });
+    const rememberSession = async (s: { access_token: string; refresh_token: string }) => {
+      if (signingOut || !remember() || !s.refresh_token || s.refresh_token === savedRt) return;
+      savedRt = s.refresh_token;
+      try { const r = await sessionApi({ action: 'save', refresh_token: s.refresh_token }, s.access_token); if (!r.ok) savedRt = ''; } catch { savedRt = ''; }
+    };
+    const restoreSession = async () => {
+      try {
+        const r = await sessionApi({ action: 'restore' });
+        const j = await r.json();
+        if (j && j.session) { const { error } = await sb.auth.setSession(j.session); return !error; }
+      } catch { /* offline: try again next time */ }
+      return false;
+    };
     const api = {
       user: current,
       async token() {
@@ -114,10 +133,22 @@ export default function AuthBridge() {
         if (error) throw error;
       },
       async diary(userId: string) {
-        const { data, error } = await sb.from('reviews').select('id,work_id,rating,body,spoiler,likes,read_on,created_at,on_book')
-          .eq('user_id', userId).eq('status', 'published').order('read_on', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(300);
+        const u = await current();
+        const own = !!u && u.id === userId;
+        const { data, error } = await sb.from('reviews').select('id,work_id,rating,body,liked,disliked,for_whom,spoiler,likes,read_on,created_at,on_book,status')
+          .eq('user_id', userId).in('status', own ? ['published', 'pending'] : ['published']).order('read_on', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(300);
         if (error) throw error;
         return data;
+      },
+      async requestBook(req: { title: string; author?: string; isbn?: string; note?: string }) {
+        const u = await current(); if (!u) throw new Error('auth');
+        const { error } = await sb.from('book_requests').insert({ user_id: u.id, title: req.title, author: req.author || null, isbn: req.isbn || null, note: req.note || null });
+        if (error) { const e: any = new Error(error.message); e.code = error.code; throw e; }
+      },
+      async myRequests() {
+        const u = await current(); if (!u) return [];
+        const { data } = await sb.from('book_requests').select('id,title,author,status,work_id,admin_note,created_at').eq('user_id', u.id).order('created_at', { ascending: false }).limit(50);
+        return data || [];
       },
       async myReview(workId: string) {
         const u = await current(); if (!u) return null;
@@ -145,7 +176,15 @@ export default function AuthBridge() {
         if (error) throw error;
       },
       async signOut() {
+        signingOut = true;
+        try { await sessionApi({ action: 'clear' }); } catch { /* cookie expires on its own */ }
         await sb.auth.signOut();
+        signingOut = false; savedRt = '';
+      },
+      async setRemember(on: boolean) {
+        try { localStorage.setItem('bookly-remember', on ? '1' : '0'); } catch { /* private mode */ }
+        if (!on) { savedRt = ''; try { await sessionApi({ action: 'clear' }); } catch { /* ignore */ } }
+        else { const { data } = await sb.auth.getSession(); if (data.session) await rememberSession(data.session); }
       },
       async load() {
         // no session yet (token refresh still waiting for the network): fail so the app retries,
@@ -167,8 +206,16 @@ export default function AuthBridge() {
     const { data: sub } = sb.auth.onAuthStateChange((event, session) => {
       // defer: never call Supabase from inside this callback
       setTimeout(() => window.dispatchEvent(new CustomEvent('bookly-auth', { detail: { user: session?.user ?? null, event } })), 0);
+      if (session && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION')) setTimeout(() => rememberSession(session), 0);
     });
-    window.dispatchEvent(new Event('bookly-auth-ready'));
+    // no session in this browser's storage? ask the server for the remembered one before the app starts
+    (async () => {
+      try {
+        const { data } = await sb.auth.getSession();
+        if (!data.session && remember()) await restoreSession();
+      } catch { /* start signed out */ }
+      window.dispatchEvent(new Event('bookly-auth-ready'));
+    })();
     return () => sub.subscription.unsubscribe();
   }, []);
   return null;
