@@ -344,3 +344,6 @@ a,button{-webkit-tap-highlight-color:transparent}
 @keyframes vtout{to{opacity:0}}
 @keyframes vtin{from{opacity:0;transform:translateY(10px)}}
 @media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--soft);margin:0 0 14px}
+.seg2 button{min-height:40px;border:0;border-radius:9px;background:none;font:inherit;font-size:14px;color:var(--mut);cursor:pointer}
+.seg2 button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
