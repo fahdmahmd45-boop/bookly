@@ -27,4 +27,4 @@ jobs:
         run: npm i --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium && node scripts/import/probe-jarir-browser.mjs
       - if: ${{ github.event.inputs.browser != 'yes' }}
         run: |
-          if [ -n "${{ github.event.inputs.spa }}" ]; then node scripts/import/probe-spa.mjs "${{ github.event.inputs.spa }}"; elif [ -n "${{ github.event.inputs.sites }}" ]; then node scripts/import/probe-sites.mjs "${{ github.event.inputs.sites }}"; else node scripts/import/probe-jarir.mjs; fi
+          if [ "${{ github.event.inputs.sites }}" = "raff" ]; then node scripts/import/probe-raff.mjs; elif [ -n "${{ github.event.inputs.spa }}" ]; then node scripts/import/probe-spa.mjs "${{ github.event.inputs.spa }}"; elif [ -n "${{ github.event.inputs.sites }}" ]; then node scripts/import/probe-sites.mjs "${{ github.event.inputs.sites }}"; else node scripts/import/probe-jarir.mjs; fi
