@@ -105,6 +105,13 @@ const score=(w,p)=>tags(w).reduce((a,t)=>a+(p[t]||0),0)/Math.sqrt(tags(w).length
 const sim=(a,b)=>{const A=new Set(tags(a)),B=tags(b);let i=0;B.forEach(t=>A.has(t)&&i++);return i/(A.size+B.length-i)};
 const langOK=w=>S.lang==='both'||w.eds[S.lang];
 function forYou(n){const p=profile();return catalog().filter(w=>!S.lib[w.id]?.st&&!S.nope.includes(w.id)&&langOK(w)).map(w=>[w,score(w,p)+Math.random()*.3]).sort((a,b)=>b[1]-a[1]).slice(0,n).map(x=>x[0])}
+function hintOf(w){const sub=(w.s[0]||'').split(':').pop()||'';const tr=w.ol&&w.ol!=='ar'?' مترجم':'';const th=(w.th||[]).slice(0,2);const p=w.eds.ar?.pages||w.eds.en?.pages;const ln=p?(p<180?'قصير':p>420?'طويل':''):'';
+  return[sub+tr,th.length?'عن '+th.join(' و'):'',[(w.m||[])[0],ln].filter(Boolean).join(' و')].filter(Boolean).join(' · ')}
+function cleanHint(h,w){h=String(h||'').replace(/\s+/g,' ').trim().slice(0,140);const t=edOf(w).t,a=aName(w,'ar').replace(' وآخرون','');if(!h||(t&&h.includes(t))||(a&&h.includes(a)))return hintOf(w);return h}
+/* the reveal always has three wrapped books: top up a short list with the closest matches */
+function fill3(recs){const out=recs.slice(0,3);if(out.length&&out.length<3){const ex=new Set([...out.map(r=>r.id),...chat.flatMap(m=>m.recs||[]).map(r=>r.id),...S.nope]);
+    for(const x of similar(W[out[0].id],6,ex)){if(out.length>=3)break;out.push({id:x.id,why:x.d||''});ex.add(x.id)}}
+  return out.map(r=>({...r,hint:cleanHint(r.hint,W[r.id])}))}
 function similar(w,n,ex){return catalog().filter(x=>x!==w&&!done(x.id)&&!(ex&&ex.has(x.id))).map(x=>[x,sim(w,x)+Math.random()*.02]).sort((a,b)=>b[1]-a[1]).slice(0,n).map(x=>x[0])}
 function related(ak){const mine=catalog().filter(w=>w.ak===ak),cs=new Set(mine.flatMap(catOf)),ss=new Set(mine.flatMap(w=>w.s));const sc={};
   catalog().forEach(w=>{if(w.ak===ak)return;let v=0;w.s.forEach(s=>{if(ss.has(s))v+=2});catOf(w).forEach(c=>{if(cs.has(c))v+=1});if(v)sc[w.ak]=(sc[w.ak]||0)+v});
@@ -498,6 +505,7 @@ async function send(text){if(busyAI)return;if(route.cur!=='advisor'){location.ha
   let aiTried=false;if(sampleFn&&ACC){aiTried=true;try{reply=await askAI()}catch(e){reply=null}}
   if(!reply&&aiTried&&sampleFn)reply={role:'ai',text:'ما وصلني الرد كامل. جرّب ترسلها مرة ثانية، أو اكتبها بطريقة ثانية.',options:[text.slice(0,60)]};
   if(!reply)reply=localAI(text);
+  if(reply.recs&&reply.recs.length)reply.recs=fill3(reply.recs);
   chat.pop();busyAI=false;chat.push(reply);drawChat()}
 async function askAI(){const read=Object.entries(S.lib).filter(([w,l])=>l.st==='read'&&W[w]).map(([w,l])=>w+(l.r?'('+l.r+'★)':''));
   const want=Object.entries(S.lib).filter(([,l])=>l.st==='want'||l.st==='reading').map(([w])=>w);const shown=chat.flatMap(m=>m.recs||[]).map(r=>r.id);
@@ -507,7 +515,7 @@ async function askAI(){const read=Object.entries(S.lib).filter(([w,l])=>l.st==='
   if(r.status===503){sampleFn=null;return null}if(r.status===429){const j=await r.json().catch(()=>({}));if(j.error==='daily_cap')toast('وصلت حدك اليومي من شريك القراءة الذكي، نكمل بالنسخة المبسّطة');return null}if(!r.ok)return null;const res=await r.json();let j=res&&res.reply;
   if(!j){const txt=(res&&res.text)||'';const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a)return null;try{j=JSON.parse(txt.slice(a,b+1))}catch(e){return null}}
   const bad=new Set([...read.map(x=>x.replace(/\(.*$/,'')),...S.nope,...shown]);
-  const recs=(Array.isArray(j.recs)?j.recs:[]).filter(r=>r&&W[r.id]&&!W[r.id].custom&&!bad.has(r.id)).slice(0,3).map(r=>({id:r.id,why:String(r.why||'').slice(0,240)}));
+  const recs=(Array.isArray(j.recs)?j.recs:[]).filter(r=>r&&W[r.id]&&!W[r.id].custom&&!bad.has(r.id)).slice(0,3).map(r=>({id:r.id,why:String(r.why||'').slice(0,240),hint:String(r.hint||'').slice(0,160)}));
   const opts=(Array.isArray(j.options)?j.options:[]).map(x=>String(x).slice(0,60)).filter(Boolean).slice(0,6);
   if(!recs.length&&opts.length&&!opts.some(o=>/رشّح|رشح/.test(o)))opts.unshift('رشّح لي على طول');
   return {role:'ai',text:String(j.say||'').slice(0,800)||(recs.length?'جهّزت لك كتبك. افتحها واكشفها بنفسك.':'وضّح لي أكثر؟'),options:recs.length?[]:opts.slice(0,6),recs,summary:String(j.summary||'').slice(0,60)}}
@@ -553,7 +561,7 @@ function localAI(text){const t=norm(text),f=LS_;
 
 /* ================= REVEAL PAGE ================= */
 let REV=null,REVCTL=null;
-function openReveal(m){try{window.__booklyAC=window.__booklyAC||new(window.AudioContext||window.webkitAudioContext)();window.__booklyAC.resume()}catch(e){}REV=m;loadReveal().catch(()=>{});location.hash='#reveal'}
+function openReveal(m){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}if(m.recs)m.recs=m.recs.map(r=>r.hint?r:{...r,hint:hintOf(W[r.id])});try{window.__booklyAC=window.__booklyAC||new(window.AudioContext||window.webkitAudioContext)();window.__booklyAC.resume()}catch(e){}REV=m;loadReveal().catch(()=>{});location.hash='#reveal'}
 function loadReveal(){if(window.BooklyReveal)return Promise.resolve();return loadReveal.p||(loadReveal.p=new Promise((ok,no)=>{const s=document.createElement('script');s.src='/reveal.js?v='+((window.BOOKLY_V||{}).reveal||'1');s.async=true;s.onload=ok;s.onerror=()=>{loadReveal.p=null;no()};document.head.appendChild(s)}))}
 function revealPage(){const v=$('view');const m=REV;if(!m||!m.recs){location.hash='#advisor';return}
   if(m.chosen){const w=W[m.chosen],ed=edOf(w);
