@@ -38,4 +38,4 @@ jobs:
       - name: Image tools
         run: npm i --no-save --no-audit --no-fund sharp@0.34
       - name: Import
-        run: node scripts/import/run.mjs ${{ github.event.inputs.cmd || 'all' }} --dedupe --source "${{ github.event.inputs.source || 'raff,dbj,ol,gb' }}" --limit "${{ github.event.inputs.limit || '200' }}"
+        run: node scripts/import/run.mjs ${{ github.event.inputs.cmd || 'all' }} --source "${{ github.event.inputs.source || 'raff,dbj,ol,gb' }}" --limit "${{ github.event.inputs.limit || '200' }}"
