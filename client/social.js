@@ -257,7 +257,7 @@ function shareUrl(url,title){if(navigator.share)navigator.share({title,url}).cat
 
 async function followListSheet(p,kind){openSheet(shHead(kind==='followers'?'المتابِعون':'يتابع')+'<div class="up-load"><i></i></div>');
   let list=[];try{list=await SA().rpc('follow_list',{p_username:p.username,p_kind:kind})}catch(e){}ucache(list);
-  openSheet(shHead(kind==='followers'?'المتابِعون':'يتابع')+(list.length?list.map(x=>`<div class="ul-row"><a href="#u-${esc(x.username)}" data-close>${avatarHTML(x)}<span><b>${esc(x.display_name||x.username)}</b><small dir="ltr">@${esc(x.username)}</small></span></a>${p.me&&kind==='followers'?`<button class="linkb" data-rm="${x.id}">شيله</button>`:''}</div>`).join(''):'<p class="sub">ما فيه أحد للحين.</p>'));
+  openSheet(shHead(kind==='followers'?'المتابِعون':'يتابع')+(list.length?list.map(x=>`<div class="ul-row"><a href="#u-${esc(x.username)}" data-close>${avatarHTML(x)}<span><b>${esc(x.display_name||x.username)}</b><small dir="ltr">@${esc(x.username)}</small></span></a>${ACC&&!(PROF&&PROF.username===x.username)?`<a class="linkb" href="#dm-${esc(x.username)}" data-close>${MSG} راسله</a>`:''}</div>`).join(''):'<p class="sub">ما فيه أحد للحين.</p>'));
   $('sheetIn').querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{try{await SA().removeFollower(b.dataset.rm);b.closest('.ul-row').remove();toast('شلناه من متابعينك')}catch(e){toast('ما قدرنا')}})}
 
 async function requestsSheet(){openSheet(shHead('طلبات المتابعة')+'<div class="up-load"><i></i></div>');let list=[];try{list=await SA().rpc('follow_requests')}catch(e){}
