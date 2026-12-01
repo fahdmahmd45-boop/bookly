@@ -21,6 +21,7 @@ const RULES = `أنت «شريك القراءة» في Bookly، مستشار ك�
 10) إذا سأل عن كتاب معيّن أو كاتب («وش الكتاب»، «احكي لي عن»)، اشرح في say وش هو فعلًا: فكرته وعن وش يتكلم، أسلوبه، ولمين يناسب، في ٣ إلى ٥ جمل بدون حرق للأحداث. استخدم وصف الفهرس ومعرفتك العامة الأكيدة فقط. وبعدها اعرض خيارات مثل: كتب قريبة منه، أو ضيفه لمكتبتي. هنا مسموح تذكر اسم الكتاب.
 11) إذا كتب القارئ كلام مو مفهوم أو خارج الموضوع، رد بلطف وبجملة قصيرة، وارجع اسأله عن وش حاب يقرا.
 12) لا تكرر نفس السؤال اللي سألته قبل بنفس الصياغة.
+13) خلّ say قصير وواضح: جملتين أو ثلاث (إلا لما يسأل عن كتاب). وخلّ كل why جملة وحدة.
 أجب بـ JSON فقط، بدون أي نص قبله أو بعده:
 {"say":"ردك","options":["..."],"recs":[{"id":"...","why":"..."}],"summary":"..."}`;
 
@@ -46,8 +47,13 @@ function parseReply(text: string) {
       const o = JSON.parse(text.slice(a, b + 1));
       if (o && typeof o === 'object') return { say: String(o.say || ''), options: Array.isArray(o.options) ? o.options : [], recs: Array.isArray(o.recs) ? o.recs : [], summary: String(o.summary || '') };
     } catch {}
+  }
+  if (a >= 0) {
+    // reply was cut off or malformed: keep whatever finished cleanly (say, options)
+    const opts = text.slice(a).match(/"options"\s*:\s*\[((?:\s*"(?:[^"\\]|\\.)*"\s*,?)*)/);
+    const options = opts ? [...opts[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse('"' + m[1] + '"')) : [];
     const say = text.slice(a).match(/"say"\s*:\s*"((?:[^"\\]|\\.)*)"/);
-    if (say) return { say: JSON.parse('"' + say[1] + '"'), options: [], recs: [], summary: '' };
+    if (say) return { say: JSON.parse('"' + say[1] + '"'), options, recs: [], summary: '' };
   }
   const plain = text.replace(/```[a-z]*|```/g, '').trim();
   return plain && !plain.startsWith('{') ? { say: plain.slice(0, 800), options: [], recs: [], summary: '' } : null;
@@ -110,12 +116,14 @@ ${transcript}
 رد المستشار (JSON):`;
 
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
+    const call = (extra: Record<string, unknown>) => fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 1200, system, messages: [{ role: 'user', content: user }] }),
-      signal: AbortSignal.timeout(25_000)
+      body: JSON.stringify({ model: MODEL, max_tokens: 3000, system, messages: [{ role: 'user', content: user }], ...extra }),
+      signal: AbortSignal.timeout(28_000)
     });
+    let r = await call({ thinking: { type: 'disabled' } });
+    if (r.status === 400) r = await call({}); // model that doesn't accept the thinking switch
     if (!r.ok) {
       console.error('anthropic error', r.status, (await r.text()).slice(0, 500));
       return NextResponse.json({ error: 'upstream' }, { status: 502 });
