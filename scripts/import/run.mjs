@@ -211,8 +211,9 @@ ${lines}
       const done = async (status, note, work_id) => db(`import_items?id=eq.${it.id}`, { method: 'PATCH', prefer: 'return=minimal', body: { status, note, work_id: work_id || null, lang: r.lang || null, updated_at: new Date().toISOString() } });
       try {
         if (!r.is_book) { await done('skipped', 'not a book'); continue; }
-        const lang = r.lang === 'en' ? 'en' : 'ar';
         const title = String(r.title || it.title).trim();
+        // an Arabic title is an Arabic edition, whatever the store's category said
+        const lang = /[\u0600-\u06FF]/.test(title) && !/[A-Za-z]{4}/.test(title) ? 'ar' : r.lang === 'en' ? 'en' : 'ar';
         // author
         let ak = byName(r.author_ar) || byName(r.author_en) || byName(it.author);
         if (!ak) {
