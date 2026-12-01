@@ -1,5 +1,5 @@
 {
-const {AU,CATS,W:WL,FEATURED}=window.BOOKLY_DATA;
+const {AU,CATS,W:WL,FEATURED,PICKS}=window.BOOKLY_DATA;
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const AD=new Intl.NumberFormat('ar-SA',{useGrouping:false});
@@ -150,7 +150,8 @@ const shHead=t=>`<div class="sh-h"><h3>${t}</h3><button class="x" data-close ari
 /* Bookly picks: a fresh set every week (weeks start Sunday, Riyadh time), always one Ghazi book */
 function weekNo(){return Math.floor((Date.now()+3*36e5+4*864e5)/(7*864e5))}
 function seeded(n){let a=n>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
-function weekPicks(){const wk=weekNo(),r=seeded(wk*2654435761),pool=catalog().filter(w=>!w.custom&&edOf(w).img&&(w.d||'').length>30);
+function weekPicks(){if(PICKS&&PICKS.ids&&PICKS.ids.length){const p=PICKS.ids.map(id=>W[id]).filter(w=>w&&edOf(w).img);if(p.length>=3)return p}
+  const wk=weekNo(),r=seeded(wk*2654435761),pool=catalog().filter(w=>!w.custom&&edOf(w).img&&(w.d||'').length>30);
   const shuf=a=>a.map(x=>[r(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
   const gos=pool.filter(w=>w.ak==='gos').sort((a,b)=>a.id<b.id?-1:1),g=gos.length?gos[wk%gos.length]:null;
   const out=[],seen=new Set(['gos']);for(const w of shuf(pool.filter(w=>w.ak!=='gos'))){if(out.length>=5)break;if(seen.has(w.ak))continue;seen.add(w.ak);out.push(w)}
@@ -172,10 +173,10 @@ function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0
   <h1 class="hero-t">وش ودّك تقرأ؟</h1>
   <a class="search big" href="#browse" id="hs" style="text-decoration:none"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>ابحث بالعنوان، الكاتب، الموضوع أو ISBN</a>
   <div class="adv">${advWall()}<h2>شريك القراءة</h2><p>قل له وش في بالك، يسألك كم سؤال لين يفهمك، وبعدها يحط لك ٣ كتب ملفوفة على رف، وتقشّرها بنفسك.</p>
-   <div class="chips">${['أبي كتاب عن السياسة','أبي أقرأ شعر','مبتدئ في الذكاء الاصطناعي','رواية غامضة وقصيرة'].map(q=>`<button class="chip" data-ask="${esc(q)}">${q}</button>`).join('')}</div></div>
+   <div class="chips"><button class="chip pri" data-ask="${ABOUT_Q}">${ABOUT_Q}</button>${['أبي كتاب عن السياسة','أبي أقرأ شعر','مبتدئ في الذكاء الاصطناعي','رواية غامضة وقصيرة'].map(q=>`<button class="chip" data-ask="${esc(q)}">${q}</button>`).join('')}</div></div>
   ${reading.length?`<div class="sec"><h2>تقرأه الحين</h2><a href="#library">مكتبتي</a></div><div class="hrow">${reading.map(card).join('')}</div>`:''}
   ${goal?`<div class="sec"><h2>هدف ${MONTHS[+m.slice(5)-1]}</h2><a href="#library-lists">القوائم</a></div><div class="goal"><b>${num(readM)} من ${num(goal)} كتب</b><div class="bar"><i style="width:${Math.min(100,readM/goal*100)}%"></i></div></div>`:''}
-  <div class="sec"><h2>مختارات Bookly</h2><span class="sec-n">تتجدد كل أحد</span></div><div class="hrow">${feat.map(wide).join('')}</div>
+  <div class="sec"><h2>${PICKS&&PICKS.community?'مختارات القرّاء':'مختارات الأسبوع'}</h2><span class="sec-n">${PICKS&&PICKS.community?'من تفاعلكم · ':''}تتجدد كل أحد</span></div><div class="hrow">${feat.map(wide).join('')}</div>
   <div class="sec"><h2>${hasP?'لك، على ذوقك':'ابدأ من هنا'}</h2></div><div class="hrow">${fy.map(card).join('')}</div>
   <div class="sec"><h2>التصنيفات</h2><a href="#browse">الكل</a></div>
   <div class="tiles">${CATS.slice(0,8).map(([k,n],i)=>`<a class="tile" href="#cat-${k}" style="background:${PAL[i*3%PAL.length]}">${catIcon(k)}<span>${n}<small style="display:block">${num(catalog().filter(w=>catOf(w).includes(k)).length)} كتاب</small></span></a>`).join('')}</div>
@@ -560,7 +561,17 @@ function customForm(is,title,g,editId){openSheet(shHead(g?'لقينا الكتا
 
 /* ================= ADVISOR ================= */
 let chat=[],busyAI=false,sampleFn=undefined,LS_={};
-const START={role:'ai',text:'هلا! عن وش حاب تقرا؟ قل لي موضوع يشغلك، أو كتاب عجبك، أو حتى مزاجك الحين. أسألك كم سؤال، وبعدها أحط لك ٣ كتب ملفوفة على الرف تقشّرها بنفسك.',options:['رواية تاخذني لعالم ثاني','أبي أفهم السياسة','شي خفيف وممتع','كتاب يغيّر طريقة تفكيري','فاجئني']};
+/* «وش فكرة Bookly؟» is answered from this fixed text, so the idea always comes across right and costs no AI call */
+const ABOUT_Q='وش فكرة Bookly؟';
+const ABOUT_A=`Bookly مكان تلقى فيه كتابك الجاي، وترتّب فيه قراءتك. وما نبيع كتب.
+
+• شريك القراءة (أنا): قل لي وش في بالك، موضوع أو مزاج أو كتاب عجبك. أسألك كم سؤال لين أفهم ذوقك، وبعدها أحط لك ٣ كتب ملفوفة على رف.
+• الكتب الملفوفة: على كل كتاب تلميحات بدون العنوان. تختار من الإحساس، وبعدها تقشّره بنفسك وتعرف وش هو. وتقدر تسألني عنه وهو ملفوف.
+• مكتبتي: رفوف لكتبك (أبي أقرأه، أقرأه الحين، قرأته)، وقوائمك وهدفك السنوي.
+• القرّاء: مراجعات بدون حرق، تتابع ناس ذوقهم يشبهك، وتشوف وش يقرون.
+
+أرشّح بس من كتب موجودة فعلًا في فهرس Bookly، عربية وإنجليزية. نبدأ؟`;
+const START={role:'ai',text:'هلا! عن وش حاب تقرا؟ قل لي موضوع يشغلك، أو كتاب عجبك، أو حتى مزاجك الحين. أسألك كم سؤال، وبعدها أحط لك ٣ كتب ملفوفة على الرف تقشّرها بنفسك.',options:[ABOUT_Q,'رواية تاخذني لعالم ثاني','أبي أفهم السياسة','شي خفيف وممتع','كتاب يغيّر طريقة تفكيري','فاجئني']};
 function advisor(){const v=$('view');if(!chat.length)chat=[{...START}];
   v.innerHTML=`<section class="scr"><div class="chatwrap">${topbar({title:'شريك القراءة',ic:'advisor',extra:'<button class="tb-i" id="newChat" aria-label="محادثة جديدة" title="محادثة جديدة"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>'})}
   <div class="chat" id="chat"></div><form class="composer" id="cmp"><input id="cin" placeholder="مثلًا: أبي أفهم سياسة الخليج" aria-label="اكتب لشريك القراءة" autocomplete="off"><button aria-label="أرسل"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
@@ -577,6 +588,8 @@ function drawChat(){const c=$('chat');if(!c)return;c.innerHTML='';
     if(m.options&&m.options.length&&i===chat.length-1&&!busyAI){const o=document.createElement('div');o.className='opts';m.options.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>send(t);o.appendChild(b)});c.appendChild(o)}});
   const last=c.lastElementChild;if(last)last.scrollIntoView({behavior:'smooth',block:'nearest'})}
 async function send(text,o){o=o||{};if(busyAI)return;if(route.cur!=='advisor'){location.hash='#advisor';await new Promise(r=>setTimeout(r,30))}if(!chat.length)chat=[{...START}];
+  if(text===ABOUT_Q){chat.push({role:'me',text});chat.push({role:'ai',text:ABOUT_A,options:['يلا رشّح لي','فاجئني','رواية تاخذني لعالم ثاني']});drawChat();
+    setTimeout(()=>{const m=[...document.querySelectorAll('#chat .msg.ai')].pop();if(m)scrollTo({top:m.getBoundingClientRect().top+scrollY-96,behavior:'smooth'})},60);return}
   chat.push({role:'me',text,focus:o.focus,wrapped:o.wrapped});busyAI=true;chat.push({role:'ai',text:'يفكّر…',typing:true});drawChat();
   let reply=null;if(sampleFn===undefined)await getSample();
   let aiTried=false;if(sampleFn&&ACC){aiTried=true;try{reply=await askAI()}catch(e){reply=null}}

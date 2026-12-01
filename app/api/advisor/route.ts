@@ -86,14 +86,23 @@ async function takeQuota(token: string): Promise<'ok' | 'auth' | 'cap'> {
   return (await r.json()) === true ? 'ok' : 'cap';
 }
 
+// The site owner has no limits (private.admins); everyone else keeps the per-IP and daily caps.
+async function isAdmin(token: string): Promise<boolean> {
+  if (!SB_URL || !SB_KEY || !token) return false;
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/is_admin`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: '{}', cache: 'no-store' });
+    return r.ok && (await r.json()) === true;
+  } catch { return false; }
+}
+
 export async function POST(req: Request) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return NextResponse.json({ error: 'not_configured' }, { status: 503 });
   const origin = req.headers.get('origin');
   if (origin && new URL(origin).host !== req.headers.get('host')) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'anon';
-  if (limited(ip)) return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (limited(ip) && !(await isAdmin(token))) return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
   const q = await takeQuota(token);
   if (q === 'auth') return NextResponse.json({ error: 'login_required' }, { status: 401 });
   if (q === 'cap') return NextResponse.json({ error: 'daily_cap' }, { status: 429 });

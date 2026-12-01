@@ -752,3 +752,5 @@ html.kb .toast{bottom:16px}
 .opt.danger b{color:#e5484d}
 .dm-pv{margin:0 0 12px;padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
 .dm-list .bb.me[data-id]{cursor:pointer}
+.chip.pri{background:var(--acc);color:#fff;border-color:transparent;font-weight:600}
+.adv .chips button.pri{background:var(--acc);border-color:transparent;color:#fff;font-weight:600}

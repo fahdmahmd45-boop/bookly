@@ -2,7 +2,7 @@ import seed from './seed-data.json';
 
 export type Edition = { t: string; tr?: string; pub?: string; pages?: number; bind?: string; ed?: string; isbn?: string; isbnNote?: string; v?: number; img?: string | null; th?: string; rare?: number; rareNote?: string };
 export type Work = { id: string; ak: string; co?: string; s: string[]; m: string[]; th: string[]; y?: number | string; yNote?: string; ol?: string; dif?: string; len?: string; d?: string; ar?: Edition; en?: Edition };
-export type Catalog = { AU: Record<string, string[]>; CATS: [string, string, string[]][]; W: Work[]; FEATURED: string[]; source: string };
+export type Catalog = { AU: Record<string, string[]>; CATS: [string, string, string[]][]; W: Work[]; FEATURED: string[]; PICKS?: { week: string; ids: string[]; community: number }; source: string };
 
 import { SB_URL, SB_KEY, sbHeaders } from './supabase';
 
@@ -37,6 +37,16 @@ const clean = (o: Record<string, any>) => {
   return o;
 };
 
+// This week's readers' picks: fixed for the whole week (Sunday to Saturday), see get_weekly_picks in the database.
+async function weeklyPicks(): Promise<Catalog['PICKS']> {
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/get_weekly_picks`, { method: 'POST', headers: { ...sbHeaders(), 'content-type': 'application/json' }, body: '{}', next: { revalidate: 300, tags: ['catalog'] } });
+    if (!r.ok) return undefined;
+    const j = await r.json();
+    return j && Array.isArray(j.ids) ? { week: String(j.week), ids: j.ids.map(String), community: Number(j.community) || 0 } : undefined;
+  } catch { return undefined; }
+}
+
 export async function getCatalog(): Promise<Catalog> {
   if (!SB_URL || !SB_KEY) return fromSeed();
   try {
@@ -68,7 +78,8 @@ export async function getCatalog(): Promise<Catalog> {
         }) as Work;
       });
     const FEATURED = works.filter((w) => w.featured_rank != null).sort((a, b) => a.featured_rank - b.featured_rank).map((w) => w.id);
-    return { AU, CATS: cats.map((c) => [c.key, c.name_ar, c.subs || []]), W, FEATURED, source: 'db' };
+    const PICKS = await weeklyPicks();
+    return { AU, CATS: cats.map((c) => [c.key, c.name_ar, c.subs || []]), W, FEATURED, PICKS, source: 'db' };
   } catch (e) {
     console.error('catalog fetch failed, using seed', e);
     return fromSeed();
