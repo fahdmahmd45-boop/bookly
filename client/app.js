@@ -34,13 +34,17 @@ let ACC=null,busy=false,again=false,tm=null;
 function persisted(){for(const id in S.custom){const c=S.custom[id];if(c.pending&&S.lib[id]&&Object.keys(S.lib[id]).some(k=>k!=='ed'&&S.lib[id][k]))delete c.pending}
   return {...S,custom:Object.fromEntries(Object.entries(S.custom).filter(([,c])=>!c.pending))}}
 function save(){try{localStorage.setItem(LS,JSON.stringify(persisted()))}catch(e){}if(ACC){clearTimeout(tm);tm=setTimeout(push,700)}}
-async function push(){if(!ACC||!window.BooklyAuth)return;if(busy){again=true;return}busy=true;try{await window.BooklyAuth.save(JSON.parse(JSON.stringify(persisted())))}catch(e){toast('ما قدرنا نحفظ في حسابك، نحاول مرة ثانية')}busy=false;if(again){again=false;push()}}
+async function push(){if(!ACC||!ACC.synced||!window.BooklyAuth)return;if(busy){again=true;return}busy=true;try{await window.BooklyAuth.save(JSON.parse(JSON.stringify(persisted())))}catch(e){toast('ما قدرنا نحفظ في حسابك، نحاول مرة ثانية')}busy=false;if(again){again=false;push()}}
 function mergeState(d){const c=clean(d);c.lib={...S.lib,...c.lib};c.custom={...S.custom,...c.custom};c.nope=[...new Set([...c.nope,...S.nope])];c.seen=[...new Set([...c.seen,...S.seen])].slice(-400);
   c.lists=[...c.lists,...S.lists.filter(l=>!c.lists.some(x=>x.id===l.id))];c.goals={...S.goals,...c.goals};c.likes=[...new Set([...c.likes,...S.likes])];return c}
-async function setAccount(u){const id=u&&u.id;if((ACC&&ACC.id)===id)return;
+/* signed in = signed in, even if the library download fails on a weak connection: keep the account,
+   retry the download quietly, and never upload until the cloud copy has been merged in */
+async function syncIn(n){n=n||0;if(!ACC||ACC.synced||!window.BooklyAuth)return;const me=ACC.id;
+  try{const d=await window.BooklyAuth.load();if(!ACC||ACC.id!==me)return;if(d&&d.v===2){S=mergeState(d);build()}ACC.synced=true;save();render(true)}
+  catch(e){setTimeout(()=>syncIn(n+1),Math.min(2000*2**n,30000))}}
+async function setAccount(u){const id=u&&u.id;if((ACC&&ACC.id)===id){if(ACC&&!ACC.synced)syncIn();return}
   if(!u){const was=!!ACC;ACC=null;if(was){S={v:2,lang:'both',likes:[],lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}};try{localStorage.removeItem(LS)}catch(e){}build();render(true)}return}
-  try{const d=await window.BooklyAuth.load();if(d&&d.v===2){S=mergeState(d);build()}}catch(e){toast('ما قدرنا نجيب مكتبتك من حسابك');return}
-  ACC={id,email:u.email||'',name:(u.user_metadata||{}).name||''};save();render(true);note()}
+  ACC={id,email:u.email||'',name:(u.user_metadata||{}).name||'',synced:false};render(true);note();syncIn()}
 /* Only an explicit sign-out logs you out. A missing session while a saved one still exists means the token
    refresh hit a network blip (common on phones waking up): keep the account and retry quietly. */
 const hasSaved=()=>{try{return!!localStorage.getItem('bookly-auth')}catch(e){return false}};
