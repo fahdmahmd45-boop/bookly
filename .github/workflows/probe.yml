@@ -1,8 +1,12 @@
-name: Probe Jarir
+name: Probe sites
 
-# Read-only diagnostic for the Jarir importer: prints how the sitemap and a few book pages look.
+# Read-only diagnostics for the importers: how a site's catalogue can be read (platform, feeds, sitemaps).
 on:
   workflow_dispatch:
+    inputs:
+      sites:
+        description: 'Comma separated domains (empty = Jarir probe)'
+        default: ''
 
 jobs:
   probe:
@@ -13,4 +17,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/import/probe-jarir.mjs
+      - run: |
+          if [ -n "${{ github.event.inputs.sites }}" ]; then node scripts/import/probe-sites.mjs "${{ github.event.inputs.sites }}"; else node scripts/import/probe-jarir.mjs; fi
