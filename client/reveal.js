@@ -289,13 +289,13 @@ function shelf(host, api) {
     function panel() {
       if (!OV.el) return; const p = OV.panel, w = api.W[id], ed = api.edOf(w);
       if (!st.opened[id]) {
-        p.innerHTML = `<p class="sb-say">قشّر الورق بإصبعك</p><div class="sb-acts"><button class="sb-btn" data-a="all">افتحه مرة وحدة</button><button class="sb-btn" data-a="back">رجّعه للرف</button></div>`;
+        p.innerHTML = `<p class="sb-say">قشّر الورق بإصبعك</p><div class="sb-acts"><button class="sb-btn" data-a="all">افتحه مرة وحدة</button><button class="sb-btn" data-a="ask">اسأل عنه وهو ملفوف</button></div><button class="sb-lnk" data-a="back">رجّعه للرف</button>`;
       } else {
         const lib = api.L(id);
         p.innerHTML = `<a class="sb-t" href="#book-${id}"${ed.lang === 'en' ? ' dir="ltr"' : ''}>${api.esc(ed.t)}</a><span class="sb-a">${api.esc(api.aName(w, 'ar'))}</span>
           ${rec.why ? `<p class="sb-why">${api.esc(rec.why)}</p>` : ''}
           <div class="sb-acts"><button class="sb-btn pri" data-a="ok">${api.chosen === id ? 'اعتمدته' : 'أعتمده'}</button><button class="sb-btn" data-a="read"${lib.st === 'read' ? ' disabled' : ''}>${lib.st === 'read' ? 'قرأته من قبل' : 'قرأته'}</button><button class="sb-btn" data-a="nope">مو لي</button></div>
-          <button class="sb-lnk" data-a="back">رجّعه للرف</button>`;
+          <div class="sb-acts sb-2"><button class="sb-lnk" data-a="ask">اسأل شريك القراءة عنه</button><button class="sb-lnk" data-a="back">رجّعه للرف</button></div>`;
       }
       p.classList.add('on');
       p.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
@@ -305,6 +305,7 @@ function shelf(host, api) {
         else if (a === 'ok') { Snd.pop(760); setTimeout(() => Snd.pop(980), 90); buzz([10, 40, 10]); api.onChoose(id); api.chosen = id; back(true); }
         else if (a === 'read') { api.onRead(id); panel(); }
         else if (a === 'nope') { api.onNope(id); back(); }
+        else if (a === 'ask') { const open = !!st.opened[id]; back(); api.onAsk && setTimeout(() => api.onAsk(id, num, open), 780 * T); }
       }));
     }
     function back(done) {

@@ -651,3 +651,6 @@ img.av{object-fit:cover;background:var(--soft);padding:0}
 .sb-spt span{max-height:calc(100% - 40px)}
 /* typing on a phone: the keyboard needs the room, so the tab bar steps aside */
 @media (max-width:899px){.kb .tabbar{display:none}.kb .composer{bottom:0}.kb .ed-save{bottom:10px}}
+.ask-b{display:inline-flex;align-items:center;gap:8px;margin-top:12px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));background:var(--acc2);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.ask-b svg{width:17px;height:17px;fill:none;stroke:var(--acc);stroke-width:1.9;stroke-linejoin:round}
+.sb-2{gap:18px;margin-top:4px}

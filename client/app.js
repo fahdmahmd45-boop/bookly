@@ -192,6 +192,7 @@ function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<secti
    <h1 ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</h1>
    <div class="au">${w.ak?`<a href="#author-${w.ak}">${esc(aName(w,'ar'))}</a>`:esc(aName(w))}${w.co?` <span dir="ltr">(+ ${esc(w.co)})</span>`:''}${yTxt(w)?' · '+esc(yTxt(w)):''}</div>
    <div class="badges">${w.s.map(s=>{const[c,sb]=s.split(':');return `<a class="bdg" href="#cat-${c}-${CATBY[c][2].indexOf(sb)}">${esc(sb)}</a>`}).join('')}${w.m.map(m=>`<span class="bdg">${esc(m)}</span>`).join('')}</div>
+   <button class="ask-b" id="askB"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg>اسأل شريك القراءة عنه قبل تقرأه</button>
    ${other.length?`<div class="seg ed-switch" role="group" aria-label="النسخة">${Object.values(w.eds).map(x=>`<button data-ed="${x.lang}" aria-pressed="${x===ed}">${x.lang==='en'?'English':'العربية'}</button>`).join('')}</div>`:''}
    <div class="panel" style="margin-top:14px">
     <div class="status" role="group" aria-label="حالة القراءة">${[['want','أبي أقرأه'],['reading','أقرأه الحين'],['read','قرأته']].map(([k,t])=>`<button data-st="${k}" aria-pressed="${l.st===k}">${t}</button>`).join('')}</div>
@@ -210,6 +211,7 @@ function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<secti
    ${w.custom?'':`<div class="sec"><h2>كتب تشبهه</h2></div><div class="hrow">${similar(w,10).map(card).join('')}</div>`}
   </div></div></section>`;
   v.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{setL(id,{ed:b.dataset.ed});bookPage(id)});
+  $('askB').onclick=()=>{if(!ACC){toast('سجّل دخول عشان تسأل شريك القراءة');accountSheet('signin');return}send('وش رأيك في «'+ed.t+'» لـ'+aName(w,'ar')+'؟ عن وش هو، وأسلوبه، ويناسبني ولا لا؟',{focus:id})};
   v.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const st=b.dataset.st,cur=L(id).st;if(cur===st){setL(id,{st:null,fin:null,start:null});toast('شلنا الحالة')}else{
     const patch={st,ed:ed.lang};if(st==='read'){patch.fin=L(id).fin||today();patch.start=L(id).start||null}if(st==='reading')patch.start=L(id).start||today();if(st!=='read')patch.fin=null;setL(id,patch);
     toast(st==='read'?'مبروك، انضاف لقائمة «قرأته»':st==='reading'?'بالتوفيق في القراءة':'انضاف لـ«أبي أقرأه»')}bookPage(id,force)});
@@ -567,8 +569,8 @@ function drawChat(){const c=$('chat');if(!c)return;c.innerHTML='';
     if(m.recs&&m.recs.length){const r=document.createElement('div');r.className='sb-host';c.appendChild(r);mountShelf(r,m)}
     if(m.options&&m.options.length&&i===chat.length-1&&!busyAI){const o=document.createElement('div');o.className='opts';m.options.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>send(t);o.appendChild(b)});c.appendChild(o)}});
   const last=c.lastElementChild;if(last)last.scrollIntoView({behavior:'smooth',block:'nearest'})}
-async function send(text){if(busyAI)return;if(route.cur!=='advisor'){location.hash='#advisor';await new Promise(r=>setTimeout(r,30))}if(!chat.length)chat=[{...START}];
-  chat.push({role:'me',text});busyAI=true;chat.push({role:'ai',text:'يفكّر…',typing:true});drawChat();
+async function send(text,o){o=o||{};if(busyAI)return;if(route.cur!=='advisor'){location.hash='#advisor';await new Promise(r=>setTimeout(r,30))}if(!chat.length)chat=[{...START}];
+  chat.push({role:'me',text,focus:o.focus,wrapped:o.wrapped});busyAI=true;chat.push({role:'ai',text:'يفكّر…',typing:true});drawChat();
   let reply=null;if(sampleFn===undefined)await getSample();
   let aiTried=false;if(sampleFn&&ACC){aiTried=true;try{reply=await askAI()}catch(e){reply=null}}
   if(!reply&&aiTried&&sampleFn)reply={role:'ai',text:'ما وصلني الرد كامل. جرّب ترسلها مرة ثانية، أو اكتبها بطريقة ثانية.',options:[text.slice(0,60)]};
@@ -578,15 +580,17 @@ async function send(text){if(busyAI)return;if(route.cur!=='advisor'){location.ha
 async function askAI(){const read=Object.entries(S.lib).filter(([w,l])=>l.st==='read'&&W[w]).map(([w,l])=>w+(l.r?'('+l.r+'★)':''));
   const want=Object.entries(S.lib).filter(([,l])=>l.st==='want'||l.st==='reading').map(([w])=>w);const shown=chat.flatMap(m=>m.recs||[]).map(r=>r.id);
   const transcript=chat.filter(m=>!m.typing).map(m=>(m.role==='me'?'القارئ: ':'المستشار: ')+m.text+(m.recs?' [رشّحت: '+m.recs.map(r=>r.id).join(', ')+']':'')).join('\n');
+  const lastRec=[...chat].reverse().find(m=>m.recs&&m.recs.length),lastMe=[...chat].reverse().find(m=>m.role==='me');
+  const shelf=lastRec?lastRec.recs.filter(r=>W[r.id]).map(r=>({id:r.id,open:!!(lastRec.chosen===r.id||(lastRec.rv&&lastRec.rv.opened&&lastRec.rv.opened[r.id]))})):[];
   const tk=window.BooklyAuth&&await window.BooklyAuth.token();if(!tk)return null;
-  const r=await fetch('/api/advisor',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({transcript,read,want,nope:S.nope,likes:S.likes,shown,lang:S.lang})});
+  const r=await fetch('/api/advisor',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({transcript,read,want,nope:S.nope,likes:S.likes,shown,lang:S.lang,shelf,focus:lastMe&&lastMe.focus,wrapped:lastMe&&lastMe.wrapped})});
   if(r.status===503){sampleFn=null;return null}if(r.status===429){const j=await r.json().catch(()=>({}));if(j.error==='daily_cap')toast('وصلت حدك اليومي من شريك القراءة الذكي، نكمل بالنسخة المبسّطة');return null}if(!r.ok)return null;const res=await r.json();let j=res&&res.reply;
   if(!j){const txt=(res&&res.text)||'';const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a)return null;try{j=JSON.parse(txt.slice(a,b+1))}catch(e){return null}}
   const bad=new Set([...read.map(x=>x.replace(/\(.*$/,'')),...S.nope,...shown]);
   const recs=(Array.isArray(j.recs)?j.recs:[]).filter(r=>r&&W[r.id]&&!W[r.id].custom&&!bad.has(r.id)).slice(0,3).map(r=>({id:r.id,why:String(r.why||'').slice(0,240),hint:String(r.hint||'').slice(0,160)}));
   const opts=(Array.isArray(j.options)?j.options:[]).map(x=>String(x).slice(0,60)).filter(Boolean).slice(0,6);
   if(!recs.length&&opts.length&&!opts.some(o=>/رشّح|رشح/.test(o)))opts.unshift('رشّح لي على طول');
-  return {role:'ai',text:String(j.say||'').slice(0,800)||(recs.length?'جهّزت لك كتبك. افتحها واكشفها بنفسك.':'وضّح لي أكثر؟'),options:recs.length?[]:opts.slice(0,6),recs,summary:String(j.summary||'').slice(0,60)}}
+  return {role:'ai',text:String(j.say||'').slice(0,1800)||(recs.length?'جهّزت لك كتبك. افتحها واكشفها بنفسك.':'وضّح لي أكثر؟'),options:recs.length?[]:opts.slice(0,6),recs,summary:String(j.summary||'').slice(0,60)}}
 /* local fallback advisor: keyword → category → sub → depth → 3 picks */
 const KW={pol:['سياس','حكم','دول','علاقات','خليج','شرق اوسط','politic'],phil:['فلسف','وجود','philos'],psy:['نفس','سلوك','عادات','قرار','psych'],ai:['ذكاء','اصطناعي','تعلم الاله','تعلم الآلة','machine','ai ','deep','شبكات'],cs:['برمج','كود','software','code'],algo:['خوارزم','هياكل','algorithm'],math:['رياضي','math'],sci:['علوم','تقني','علم ','science'],hist:['تاريخ','history'],econ:['اقتصاد','economic'],biz:['اعمال','ريادة','شركة','ناشئ','business','startup'],lit:['روايه','رواية','ادب','قصص','novel'],poet:['شعر','قصيد','poem','poetry'],rel:['دين','تصوف','روحان','اسلام','ثقاف'],bio:['سيره','سيرة','حياة','biograph'],fic:['خيال','فانتاز','جريم','رعب','غموض','غامض','fantasy','crime','horror']};
 function pickLocal(f){const p=profile();const ex=new Set(chat.flatMap(m=>m.recs||[]).map(r=>r.id));
@@ -644,6 +648,7 @@ function mountShelf(host,m){if(!m.chosen&&!m.rv)m.recs=fill3(m.recs.filter(r=>W[
       onNope:id=>{if(!S.nope.includes(id))S.nope.push(id);save();toast('ما بنرشّحه لك مرة ثانية')},
       onChoose:id=>{const ed=edOf(W[id]);setL(id,{st:L(id).st==='read'?'read':'want',ed:ed.lang});m.chosen=id;toast('انضاف لـ«أبي أقرأه» في مكتبتك')},
       onDone:()=>{if(route.cur==='advisor')drawChat()},
+      onAsk:(id,n,open)=>send(open?'احكي لي أكثر عن «'+edOf(W[id]).t+'»: وش فكرته، وأسلوبه، ويناسبني ولا لا؟':'احكي لي عن الكتاب الملفوف رقم '+num(n)+' بدون ما تكشف اسمه: عن وش، وأسلوبه، ويناسبني ولا لا؟',{focus:id,wrapped:!open}),
       onNotThese:()=>{const names=recs.map(r=>edOf(W[r.id]).t).join('، ');send(m.chosen?'رشّح لي كتب ثانية':'الكتب اللي جهّزتها ما ناسبتني: '+names)}})}).catch(()=>{host.querySelector('.sb-h').textContent='ما قدرنا نحمّل الرف. تأكد من الاتصال وجرّب مرة ثانية.'})}
 function openReveal(){location.hash='#advisor'}
 
