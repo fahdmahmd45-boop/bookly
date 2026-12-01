@@ -10,7 +10,7 @@ on:
         description: 'Max new products per source per run'
         default: '150'
   schedule:
-    - cron: '23 1,13 * * *'   # twice a day (keeps within the free GitHub Actions minutes)
+    - cron: '17 */3 * * *'   # every 3 hours (public repo: Actions minutes are free)
 
 concurrency:
   group: import

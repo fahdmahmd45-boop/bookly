@@ -89,19 +89,26 @@ async function enrich() {
 
 // ---------------- promote: Claude classification → catalogue ----------------
 async function claude(prompt) {
+  // The answer comes back through a tool call, so it is always valid JSON. Asking for a JSON array in plain text
+  // broke on Arabic text with stray quotes, and every batch of a run could fail on that.
   const key = need('ANTHROPIC_API_KEY', process.env.ANTHROPIC_API_KEY);
-  for (let i = 0; i < 3; i++) {
+  const tool = {
+    name: 'save_books',
+    description: 'Save the classification of every product in the list, one entry per product, in the given order.',
+    input_schema: { type: 'object', properties: { books: { type: 'array', items: { type: 'object', additionalProperties: true, properties: { i: { type: 'integer' } }, required: ['i'] } } }, required: ['books'] }
+  };
+  for (let i = 0; i < 4; i++) {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5', max_tokens: 6000, messages: [{ role: 'user', content: prompt }] })
+      body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5', max_tokens: 8000, tools: [tool], tool_choice: { type: 'tool', name: 'save_books' }, messages: [{ role: 'user', content: prompt }] })
     });
     if (r.status === 429 || r.status >= 500) { await sleep(8000 * (i + 1)); continue; }
     if (!r.ok) throw new Error(`anthropic ${r.status}: ${(await r.text()).slice(0, 300)}`);
     const j = await r.json();
-    const t = j.content.map((c) => c.text || '').join('');
-    const a = t.indexOf('['), b = t.lastIndexOf(']');
-    return JSON.parse(t.slice(a, b + 1));
+    const use = (j.content || []).find((c) => c.type === 'tool_use');
+    if (use && Array.isArray(use.input?.books)) return use.input.books;
+    if (j.stop_reason === 'max_tokens') throw new Error('anthropic: answer cut off (max_tokens)');
   }
   throw new Error('anthropic: retries exhausted');
 }
@@ -141,7 +148,7 @@ ${catList}
 المنتجات:
 ${lines}
 
-أرجع مصفوفة JSON فقط.`;
+سجّل النتيجة عبر الأداة save_books: عنصر لكل منتج بنفس الحقول.`;
     let out;
     try { out = await claude(prompt); } catch (e) { log('claude batch failed', e.message); continue; }
     for (const r of out) {
