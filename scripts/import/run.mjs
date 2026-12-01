@@ -120,7 +120,9 @@ async function promote() {
   const byIsbn = new Map(eds.filter((e) => e.isbn13).map((e) => [e.isbn13, e.work_id]));
   const authorOf = new Map(works.map((w) => [w.id, w.author_key]));
   const byTitleAuthor = new Map(eds.map((e) => [`${norm(e.title)}|${authorOf.get(e.work_id)}`, e.work_id]));
-  const authorByName = new Map(authors.flatMap((a) => [[norm(a.name_ar), a.key], [norm(a.name_en), a.key]]));
+  // never index or look up an empty name: an author with no English name once swallowed every book whose author_en was blank
+  const authorByName = new Map(authors.flatMap((a) => [[norm(a.name_ar), a.key], [norm(a.name_en), a.key]]).filter(([k]) => k && k.length > 2));
+  const byName = (n) => { const k = norm(n); return k && k.length > 2 ? authorByName.get(k) : undefined; };
   const workIds = new Set(works.map((w) => w.id));
   const authorKeys = new Set(authors.map((a) => a.key));
   const catList = cats.map((c) => `${c.key} (${c.name_ar}): ${c.subs.join('، ')}`).join('\n');
@@ -151,13 +153,13 @@ ${lines}
         const lang = r.lang === 'en' ? 'en' : 'ar';
         const title = String(r.title || it.title).trim();
         // author
-        let ak = authorByName.get(norm(r.author_ar)) || authorByName.get(norm(r.author_en)) || authorByName.get(norm(it.author));
+        let ak = byName(r.author_ar) || byName(r.author_en) || byName(it.author);
         if (!ak) {
           if (!r.author_ar && !r.author_en && !it.author) { await done('review', 'no author'); continue; }
           ak = slug(r.author_en, 24) || 'a' + hash(r.author_ar || it.author);
           while (authorKeys.has(ak)) ak = ak + '-' + hash(ak + Math.random()).slice(0, 3);
           await db('authors', { method: 'POST', prefer: 'return=minimal', body: { key: ak, name_ar: r.author_ar || it.author || r.author_en, name_en: r.author_en || null, country: r.author_country || null } });
-          authorKeys.add(ak); authorByName.set(norm(r.author_ar), ak); if (r.author_en) authorByName.set(norm(r.author_en), ak);
+          authorKeys.add(ak); for (const n of [r.author_ar, r.author_en, it.author]) { const k = norm(n); if (k && k.length > 2 && !authorByName.has(k)) authorByName.set(k, ak); }
         }
         // existing work?
         let wid = (it.isbn13 && byIsbn.get(it.isbn13)) || byTitleAuthor.get(`${norm(title)}|${ak}`) || (r.title_en && byTitleAuthor.get(`${norm(r.title_en)}|${ak}`));

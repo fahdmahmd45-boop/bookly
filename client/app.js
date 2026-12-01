@@ -41,8 +41,16 @@ async function setAccount(u){const id=u&&u.id;if((ACC&&ACC.id)===id)return;
   if(!u){const was=!!ACC;ACC=null;if(was){S={v:2,lang:'both',likes:[],lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}};try{localStorage.removeItem(LS)}catch(e){}build();render(true)}return}
   try{const d=await window.BooklyAuth.load();if(d&&d.v===2){S=mergeState(d);build()}}catch(e){toast('ما قدرنا نجيب مكتبتك من حسابك');return}
   ACC={id,email:u.email||'',name:(u.user_metadata||{}).name||''};save();render(true);note()}
-function authBoot(){const A=window.BooklyAuth;if(!A)return;A.user().then(setAccount).catch(()=>{})}
-addEventListener('bookly-auth-ready',authBoot);addEventListener('bookly-auth',e=>setAccount(e.detail&&e.detail.user));
+/* Only an explicit sign-out logs you out. A missing session while a saved one still exists means the token
+   refresh hit a network blip (common on phones waking up): keep the account and retry quietly. */
+const hasSaved=()=>{try{return!!localStorage.getItem('bookly-auth')}catch(e){return false}};
+let rcT=0,rcN=0;function recheck(){clearTimeout(rcT);if(!hasSaved()){setAccount(null);return}if(rcN>5)return;
+  rcT=setTimeout(()=>{rcN++;const A=window.BooklyAuth;if(!A)return;A.user().then(u=>{if(u){rcN=0;setAccount(u)}else recheck()}).catch(recheck)},Math.min(1500*2**rcN,20000))}
+function authBoot(){const A=window.BooklyAuth;if(!A)return;A.user().then(u=>u?setAccount(u):recheck()).catch(recheck)}
+addEventListener('bookly-auth-ready',authBoot);
+addEventListener('bookly-auth',e=>{const d=e.detail||{};if(d.user){rcN=0;setAccount(d.user)}else if(d.event==='SIGNED_OUT')setAccount(null);else recheck()});
+addEventListener('online',()=>{rcN=0;if(!ACC&&hasSaved())authBoot()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!ACC&&hasSaved()){rcN=0;authBoot()}});
 const L=w=>S.lib[w]||{};
 const setL=(w,patch)=>{const e={...L(w),...patch};Object.keys(e).forEach(k=>{if(e[k]===null||e[k]===undefined||e[k]===''||e[k]===0)delete e[k]});if(Object.keys(e).length)S.lib[w]=e;else delete S.lib[w];save()};
 
@@ -561,7 +569,7 @@ function localAI(text){const t=norm(text),f=LS_;
 
 /* ================= REVEAL PAGE ================= */
 let REV=null,REVCTL=null;
-function openReveal(m){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}if(m.recs)m.recs=m.recs.map(r=>r.hint?r:{...r,hint:hintOf(W[r.id])});try{window.__booklyAC=window.__booklyAC||new(window.AudioContext||window.webkitAudioContext)();window.__booklyAC.resume()}catch(e){}REV=m;loadReveal().catch(()=>{});location.hash='#reveal'}
+function openReveal(m){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}if(m.recs&&!m.chosen&&!m.rv)m.recs=fill3(m.recs.filter(r=>W[r.id]));try{window.__booklyAC=window.__booklyAC||new(window.AudioContext||window.webkitAudioContext)();window.__booklyAC.resume()}catch(e){}REV=m;loadReveal().catch(()=>{});location.hash='#reveal'}
 function loadReveal(){if(window.BooklyReveal)return Promise.resolve();return loadReveal.p||(loadReveal.p=new Promise((ok,no)=>{const s=document.createElement('script');s.src='/reveal.js?v='+((window.BOOKLY_V||{}).reveal||'1');s.async=true;s.onload=ok;s.onerror=()=>{loadReveal.p=null;no()};document.head.appendChild(s)}))}
 function revealPage(){const v=$('view');const m=REV;if(!m||!m.recs){location.hash='#advisor';return}
   if(m.chosen){const w=W[m.chosen],ed=edOf(w);
