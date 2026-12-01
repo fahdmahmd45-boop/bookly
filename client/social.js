@@ -410,12 +410,17 @@ async function dmPage(u){const v=$('view');u=String(u||'').toLowerCase();if(!ACC
   const list=$('dml'),toEnd=()=>{scrollTo(0,document.body.scrollHeight)};toEnd();
   let last=t.messages.length?t.messages[t.messages.length-1].id:0;
   $('dmMore').onclick=()=>userMenu(o.username,t.i_blocked,()=>dmPage(u));
+  /* tap one of your own messages to delete it (it goes for both of you) */
+  list.onclick=e=>{const b=e.target.closest('.bb.me[data-id]');if(!b||b.classList.contains('sending'))return;const id=+b.dataset.id,txt=b.querySelector('p').textContent;
+    openSheet(shHead('رسالتك')+`<p class="dm-pv" dir="auto">${esc(txt.length>160?txt.slice(0,160)+'…':txt)}</p><button class="opt danger" id="dmDel"><span><b>احذف الرسالة</b><small>تنحذف عندك وعند <bdi dir="ltr">@${esc(o.username)}</bdi></small></span></button>`);
+    $('dmDel').onclick=async()=>{try{const ok=await SA().rpc('delete_message',{p_id:id});closeSheet();if(ok){b.remove();if(!list.querySelector('.bb'))list.innerHTML='<p class="sub dm-empty">ابدأ المحادثة عن كتاب. الرسائل نص بس.</p>';toast('انحذفت الرسالة')}else toast('ما قدرنا نحذفها')}catch(x){toast('ما قدرنا نحذفها')}}};
   const f=$('dmf');if(f)f.onsubmit=async e=>{e.preventDefault();const i=$('dmi'),body=i.value.trim();if(!body)return;i.value='';
     const tmp=document.createElement('div');tmp.className='bb me sending';tmp.innerHTML=`<p dir="auto">${esc(body)}</p><small>…</small>`;const em=list.querySelector('.dm-empty');em&&em.remove();list.appendChild(tmp);toEnd();
     try{const m=await SA().rpc('send_message',{p_username:o.username,p_body:body});tmp.outerHTML=bubbles([m]);last=Math.max(last,m.id)}
     catch(x){tmp.remove();i.value=body;const k=(x.message||'').match(/blocked|closed|following_only|slow_down|no_username/);toast(k?{blocked:'ما تقدر تراسله',closed:'قفل الرسائل',following_only:'يستقبل من اللي يتابعهم بس',slow_down:'شوي شوي، جرّب بعد دقيقة',no_username:'اختار يوزر أول'}[k[0]]:'ما وصلت، جرّب مرة ثانية')}};
   dmPoll=setInterval(async()=>{if(route.cur!=='dm'||document.visibilityState!=='visible'){if(route.cur!=='dm')clearInterval(dmPoll);return}
     let n=null;try{n=await SA().rpc('dm_thread',{p_username:u})}catch(e){}if(!n||route.cur!=='dm')return;
+    {const have=new Set(n.messages.map(m=>m.id)),lo=n.messages.length?n.messages[0].id:Infinity;list.querySelectorAll('.bb[data-id]').forEach(b=>{const id=+b.dataset.id;if((id>=lo||!n.messages.length)&&!have.has(id))b.remove()})}
     const fresh=n.messages.filter(m=>m.id>last&&!list.querySelector(`[data-id="${m.id}"]`));if(fresh.length){const em=list.querySelector('.dm-empty');em&&em.remove();list.insertAdjacentHTML('beforeend',bubbles(fresh));last=fresh[fresh.length-1].id;toEnd()}},6000);
   refreshBadges()}
 addEventListener('hashchange',()=>{if(!location.hash.startsWith('#dm-'))clearInterval(dmPoll)});

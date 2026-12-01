@@ -1,6 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // one address only: the old domain sends people to readbookly, so they don't end up signed out on a second site
+  async redirects() {
+    return [{ source: '/:path*', has: [{ type: 'host', value: 'bookly-jet-theta.vercel.app' }], destination: 'https://readbookly.vercel.app/:path*', permanent: true }];
+  },
   async headers() {
     return [
       { source: '/covers/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
