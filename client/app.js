@@ -49,7 +49,7 @@ let W={},WORKS=[];
 function build(){W={};WORKS=[];
   WL.forEach(w=>{const o={...w,eds:{}};if(w.ar)o.eds.ar={...w.ar,lang:'ar',img:w.ar.img||null};if(w.en)o.eds.en={...w.en,lang:'en',img:w.en.img||null};W[w.id]=o;WORKS.push(o)});
   Object.entries(S.custom).forEach(([id,c])=>{const o={id,custom:1,aName:c.a,ak:null,s:[],m:[],th:[],y:null,ol:c.lang,dif:null,d:'كتاب أضفته بنفسك إلى مكتبتك.',eds:{}};
-    o.eds[c.lang]={t:c.t,lang:c.lang,isbn:c.isbn||null,img:null};W[id]=o;WORKS.push(o)})}
+    o.eds[c.lang]={t:c.t,lang:c.lang,isbn:c.isbn||null,img:c.img||null,pub:c.pub||undefined,pages:c.pages||undefined};W[id]=o;WORKS.push(o)})}
 build();
 const catalog=()=>WORKS.filter(w=>!w.custom);
 const isbn13=s=>{s=String(s||'').replace(/[^0-9Xx]/g,'');if(s.length===13)return s;if(s.length!==10)return null;const b='978'+s.slice(0,9);let t=0;for(let i=0;i<12;i++)t+=(+b[i])*(i%2?3:1);return b+((10-t%10)%10)};
@@ -341,7 +341,7 @@ function settings(){openSheet(shHead('الإعدادات')+`<div class="sub" sty
   $('wipe').onclick=e=>{const b=e.currentTarget;if(b.dataset.armed){S={v:2,lang:S.lang,likes:[],lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}};build();save();closeSheet();render();toast('بدأنا من جديد')}else{b.dataset.armed=1;b.querySelector('small').textContent='اضغط مرة ثانية للتأكيد'}}}
 
 /* ================= SCANNER ================= */
-document.addEventListener('click',e=>{if(e.target.closest('[data-scan]')){e.preventDefault();scanSheet()}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-scan]')){e.preventDefault();liveScan()}});
 function scanSheet(msg){openSheet(shHead('أضف كتابًا عندك')+`<p class="sub" style="margin:0 0 14px">صوّر الباركود اللي ورا الكتاب، ونطلع لك بياناته.</p>
   <div class="acts5"><button class="btn acc" id="cam">${IC.scan}صوّر الباركود</button><button class="btn" id="pic">اختر صورة</button></div>
   ${msg?`<p class="sub" style="color:var(--acc);margin-top:12px">${esc(msg)}</p>`:''}
@@ -354,32 +354,40 @@ function manual(q){const d=q.replace(/\D/g,'');if(d.length===10||d.length===13){
   $('mr').innerHTML=r.length?r.map(w=>{const ed=edOf(w);return `<button class="hrowi" style="width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:start" data-pick="${w.id}">${face(w,ed)}<span><b>${esc(ed.t)}</b><small>${esc(aName(w,'ar'))}</small></span><span>←</span></button>`}).join('')
    :`<div class="empty" style="padding:14px"><b>مو موجود في Bookly</b><button class="btn sm" id="addC" style="margin-top:8px">أضفه بنفسك</button></div>`;
   $('mr').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>found(W[b.dataset.pick]));const a=$('addC');if(a)a.onclick=()=>customForm('',q)}
-/* ================= LIVE SCANNER (camera stream) ================= */
+/* ================= LIVE SCANNER (full-screen camera, square frame) ================= */
 let SC=null;
-function stopScan(){if(!SC)return;const c=SC;SC=null;c.stop=true;try{c.stream&&c.stream.getTracks().forEach(t=>t.stop())}catch(e){}clearTimeout(c.t)}
+function stopScan(){const c=SC;SC=null;if(c){c.stop=true;try{c.stream&&c.stream.getTracks().forEach(t=>t.stop())}catch(e){}clearTimeout(c.t)}const o=$('scanx');if(o){o.classList.add('out');setTimeout(()=>o.remove(),220)}}
+function beep(){try{const a=window.__booklyAC||(window.__booklyAC=new(window.AudioContext||window.webkitAudioContext)());a.resume();const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.frequency.value=1250;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.16)}catch(e){}}
 async function liveScan(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('camIn').click();return}
-  openSheet(shHead('وجّه الكاميرا على الباركود')+`<div class="live"><video id="lv" playsinline muted></video><div class="live-frame"><i></i></div><button class="live-torch" id="lt" hidden aria-label="الفلاش">${'⚡'}</button></div>
-   <p class="sub" id="ls" style="margin:12px 0 0;text-align:center">نجهّز الكاميرا…</p>
-   <div class="acts5" style="margin-top:14px"><button class="btn" id="lp">صوّر بدالها</button><button class="btn" id="lm">اكتب الرقم</button></div>`);
-  $('lp').onclick=()=>{stopScan();$('camIn').click()};$('lm').onclick=()=>scanSheet();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){scanSheet('المتصفح ما يدعم الكاميرا المباشرة. صوّر الباركود أو اكتب الرقم.');return}
+  stopScan();closeSheet();
+  const o=document.createElement('div');o.className='scanx';o.id='scanx';o.setAttribute('role','dialog');o.setAttribute('aria-label','امسح باركود الكتاب');
+  o.innerHTML=`<video id="lv" playsinline muted></video><div class="scanx-shade"><div class="scanx-box" id="sbox"><i></i><i></i><i></i><i></i><b></b></div></div>
+   <div class="scanx-top"><button class="scanx-b" id="sx" aria-label="إغلاق">×</button><span>امسح الباركود اللي ورا الكتاب</span><button class="scanx-b" id="lt" hidden aria-label="الفلاش">⚡</button></div>
+   <div class="scanx-bot"><p id="ls">نفتح الكاميرا…</p><div class="scanx-acts"><button id="lm">اكتب الرقم</button><button id="lp">صوّر بدالها</button></div></div>`;
+  document.body.appendChild(o);requestAnimationFrame(()=>o.classList.add('in'));
   const c=SC={stop:false};const v=$('lv'),st=$('ls');
-  const hit=code=>{if(c.stop)return;const is=isbn13(code);if(!is||!/^97[89]/.test(is)){st.textContent='هذا مو باركود كتاب، جرّب الباركود اللي فيه ISBN.';return}
-    c.stop=true;try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}stopScan();lookup(is)};
-  const fail=e=>{if(c.stop)return;stopScan();scanSheet(e&&e.name==='NotAllowedError'?'ما سمحت للكاميرا. فعّلها من إعدادات المتصفح، أو صوّر الباركود.':'ما قدرنا نفتح الكاميرا. صوّر الباركود بدالها.')};
-  const cons={audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}};
-  let det=null;if('BarcodeDetector'in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes('ean_13')){const bd=new BarcodeDetector({formats:['ean_13','ean_8','upc_a']});det=async v=>{const r=await bd.detect(v);return r&&r[0]?r[0].rawValue:null}}}catch(e){}}
-  if(!det){try{await zx()}catch(e){fail(e);return}const H=new Map();H.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A]);H.set(ZXing.DecodeHintType.TRY_HARDER,true);
+  $('sx').onclick=()=>stopScan();$('lm').onclick=()=>{stopScan();scanSheet()};$('lp').onclick=()=>{stopScan();$('camIn').click()};
+  const fail=e=>{if(c.stop)return;stopScan();scanSheet(e&&e.name==='NotAllowedError'?'ما سمحت للكاميرا. من إعدادات Safari ← الكاميرا ← اسمح، أو صوّر الباركود.':'ما قدرنا نفتح الكاميرا. صوّر الباركود أو اكتب الرقم.')};
+  const hit=code=>{if(c.stop)return;const is=isbn13(code);if(!is||!/^97[89]/.test(is)){st.textContent='هذا مو باركود كتاب. دوّر على الباركود اللي فوقه ISBN.';return}
+    c.stop=true;$('sbox').classList.add('ok');st.textContent='لقيناه: '+is;beep();try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}
+    setTimeout(()=>{stopScan();lookup(is)},320)};
+  // open the camera first (fast, keeps the tap gesture), set up the decoder meanwhile
+  const cons={audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}};
+  const camP=navigator.mediaDevices.getUserMedia(cons);
+  const detP=(async()=>{if('BarcodeDetector'in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes('ean_13')){const bd=new BarcodeDetector({formats:['ean_13','ean_8','upc_a']});return async v=>{const r=await bd.detect(v);return r&&r[0]?r[0].rawValue:null}}}catch(e){}}
+    await zx();const H=new Map();H.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A]);H.set(ZXing.DecodeHintType.TRY_HARDER,true);
     const mr=new ZXing.MultiFormatReader();mr.setHints(H);const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});let flip=0;
-    det=async v=>{const vw=v.videoWidth,vh=v.videoHeight;if(!vw)return null;flip^=1;
-      // alternate: centre band (fast, matches the on-screen frame) and full frame (barcode held off-centre)
-      const sw=flip?vw:Math.round(vw*.8),sh=flip?vh:Math.round(vh*.5),sx=(vw-sw)/2,sy=(vh-sh)/2,k=Math.min(1,960/sw);
+    return async v=>{const vw=v.videoWidth,vh=v.videoHeight;if(!vw)return null;flip=(flip+1)%3;
+      // centre square (matches the frame on screen), a wider band, and the full frame
+      const m=Math.min(vw,vh),sw=flip===0?m*.8:flip===1?vw*.9:vw,sh=flip===0?m*.8:flip===1?m*.5:vh,sx=(vw-sw)/2,sy=(vh-sh)/2,k=Math.min(1,1000/sw);
       cv.width=Math.round(sw*k);cv.height=Math.round(sh*k);cx.drawImage(v,sx,sy,sw,sh,0,0,cv.width,cv.height);
-      try{const bm=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)));return mr.decode(bm).getText()}catch(e){return null}finally{mr.reset()}}}
-  if(c.stop)return;
-  try{c.stream=await navigator.mediaDevices.getUserMedia(cons)}catch(e){fail(e);return}if(c.stop){stopScan();return}
-  v.srcObject=c.stream;try{await v.play()}catch(e){}st.textContent='خلّ الباركود داخل الإطار.';torch(c);
-  const loop=async()=>{if(c.stop)return;try{if(v.readyState>=2){const code=await det(v);if(code){hit(code);return}}}catch(e){}c.t=setTimeout(loop,140)};loop()}
+      try{const bm=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)));return mr.decode(bm).getText()}catch(e){return null}finally{mr.reset()}}})();
+  try{c.stream=await camP}catch(e){fail(e);return}if(c.stop){c.stream.getTracks().forEach(t=>t.stop());return}
+  v.srcObject=c.stream;try{await v.play()}catch(e){}st.textContent='خلّ الباركود داخل المربع';torch(c);
+  let det;try{det=await detP}catch(e){fail(e);return}
+  const loop=async()=>{if(c.stop)return;try{if(v.readyState>=2){const code=await det(v);if(code){hit(code);return}}}catch(e){}c.t=setTimeout(loop,110)};loop()}
+addEventListener('hashchange',()=>{if(SC||$('scanx'))stopScan()});
 function torch(c){try{const tr=c.stream&&c.stream.getVideoTracks()[0];const cap=tr&&tr.getCapabilities&&tr.getCapabilities();if(!cap||!cap.torch)return;const b=$('lt');if(!b)return;b.hidden=false;let on=false;
   b.onclick=async()=>{on=!on;try{await tr.applyConstraints({advanced:[{torch:on}]});b.classList.toggle('on',on)}catch(e){}}}catch(e){}}
 async function decodeFile(f){if(!f)return;scanSheet('نقرأ الباركود…');try{let code=null;
@@ -397,10 +405,10 @@ const acts5=id=>{const l=L(id);return `<div class="acts5">${[['st','read','قر�
 function wire5(id,lang){$('sheetIn').querySelectorAll('[data-a5]').forEach(b=>b.onclick=()=>{const k=b.dataset.a5,v=b.dataset.v,l=L(id);
   if(k==='st'){const st=l.st===v?null:v;setL(id,{st,ed:l.ed||lang,fin:st==='read'?(l.fin||today()):null,start:st==='reading'?(l.start||today()):l.start})}else setL(id,{[k]:l[k]?null:1,ed:l.ed||lang});
   const box=b.closest('.acts5');box.outerHTML=acts5(id);wire5(id,lang);render(true)})}
-function customForm(is,title,g){openSheet(shHead('مو موجود في Bookly للحين')+`<p class="sub" style="margin-top:0">${g?'لقينا بياناته الأساسية، راجعها وأضفه لمكتبتك. ':is?'ISBN '+is+' ما عندنا بياناته. أضفه بنفسك. ':''}نضيف بياناته الكاملة لما يدخل الفهرس.</p>
+function customForm(is,title,g){openSheet(shHead(g?'لقينا الكتاب':'مو موجود في Bookly للحين')+`${g&&g.cover?`<div class="cf-cov"><img src="${esc(g.cover)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></div>`:''}<p class="sub" style="margin-top:0">${g?'لقينا بياناته الأساسية، راجعها وأضفه لمكتبتك. ':is?'ISBN '+is+' ما عندنا بياناته. أضفه بنفسك. ':''}نضيف بياناته الكاملة لما يدخل الفهرس.</p>
   <form id="cf"><label class="field"><span>العنوان</span><input id="ct" required maxlength="120" value="${esc(title)}"></label><label class="field"><span>الكاتب</span><input id="ca" maxlength="80" value="${esc(g&&g.author||'')}"></label>
   <label class="field"><span>اللغة</span><select id="cl"><option value="ar">العربية</option><option value="en"${g&&g.lang==='en'?' selected':''}>English</option></select></label><button class="btn acc" style="width:100%;margin-top:14px">أضفه</button></form>`);
-  $('cf').onsubmit=e=>{e.preventDefault();const t=$('ct').value.trim();if(!t)return;const id='u'+Date.now().toString(36);S.custom[id]={t,a:$('ca').value.trim(),isbn:is||'',lang:$('cl').value};S.lib[id]={own:1,ed:$('cl').value};build();save();found(W[id],null,is);render(true)}}
+  $('cf').onsubmit=e=>{e.preventDefault();const t=$('ct').value.trim();if(!t)return;const id='u'+Date.now().toString(36);S.custom[id]={t,a:$('ca').value.trim(),isbn:is||'',lang:$('cl').value,img:g&&/^https:\/\//.test(g.cover||'')?g.cover:'',pub:g&&g.publisher||'',pages:g&&+g.pages||0};S.lib[id]={own:1,ed:$('cl').value};build();save();found(W[id],null,is);render(true)}}
 
 
 /* ================= ADVISOR ================= */

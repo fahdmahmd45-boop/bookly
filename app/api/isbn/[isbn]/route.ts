@@ -22,7 +22,8 @@ async function fromGoogle(is: string) {
   if (!r.ok) return null;
   const v = (await r.json()).items?.[0]?.volumeInfo;
   if (!v) return null;
-  return { title: v.title + (v.subtitle ? ': ' + v.subtitle : ''), author: (v.authors || []).join('، '), lang: v.language === 'ar' ? 'ar' : 'en', publisher: v.publisher, pages: v.pageCount, source: 'google' };
+  const img = v.imageLinks?.thumbnail || v.imageLinks?.smallThumbnail;
+  return { title: v.title + (v.subtitle ? ': ' + v.subtitle : ''), author: (v.authors || []).join('، '), lang: v.language === 'ar' ? 'ar' : 'en', publisher: v.publisher, pages: v.pageCount, cover: img ? img.replace(/^http:/, 'https:').replace('&edge=curl', '').replace('zoom=1', 'zoom=2') : null, source: 'google' };
 }
 
 async function fromOpenLibrary(is: string) {
@@ -30,7 +31,7 @@ async function fromOpenLibrary(is: string) {
   if (!r.ok) return null;
   const v = (await r.json())[`ISBN:${is}`];
   if (!v) return null;
-  return { title: v.title + (v.subtitle ? ': ' + v.subtitle : ''), author: (v.authors || []).map((a: any) => a.name).join('، '), lang: /[؀-ۿ]/.test(v.title) ? 'ar' : 'en', publisher: v.publishers?.[0]?.name, pages: v.number_of_pages, source: 'openlibrary' };
+  return { title: v.title + (v.subtitle ? ': ' + v.subtitle : ''), author: (v.authors || []).map((a: any) => a.name).join('، '), lang: /[؀-ۿ]/.test(v.title) ? 'ar' : 'en', publisher: v.publishers?.[0]?.name, pages: v.number_of_pages, cover: v.cover?.large || v.cover?.medium || null, source: 'openlibrary' };
 }
 
 export async function GET(_req: Request, ctx: { params: Promise<{ isbn: string }> }) {
