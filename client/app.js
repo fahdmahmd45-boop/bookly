@@ -283,29 +283,29 @@ function sampleSpines(ws){ws.forEach(w=>{const u=edOf(w).img;if(!u||u in SPC)ret
     const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,dd=mx-mn;let h=0,s=dd?dd/(1-Math.abs(2*l-1)):0;
     if(dd){h=mx===r?((g-b)/dd)%6:mx===g?(b-r)/dd+2:(r-g)/dd+4;h=Math.round(h*60+360)%360}
     const v=`hsl(${h} ${Math.round(Math.min(.62,s)*100)}% ${Math.round(Math.max(.2,Math.min(.44,l*.8))*100)}%)`;SPC[u]=v;
-    document.querySelectorAll('.bc-b[data-spu]').forEach(e=>{if(e.dataset.spu===u)e.style.setProperty('--c',v)});
+    document.querySelectorAll('.shf-b[data-spu]').forEach(e=>{if(e.dataset.spu===u)e.style.setProperty('--c',v)});
     clearTimeout(spcT);spcT=setTimeout(()=>{try{localStorage.setItem('bookly-spc',JSON.stringify(SPC))}catch(e){}},400)}catch(e){}};
   im.src=u})}
 function spineHTML(w,lean){const ed=edOf(w),hs=hash(w.id),wd=(.84+(hs%9)*.045).toFixed(3),ht=79+(hs>>>4)%19,sty=(hs>>>9)%4;
-  return `<button class="bc-b s${sty}${lean?' lean':''}" data-bk="${w.id}" style="--w:${wd};--h:${ht}%;--c:${spineCol(w)}"${ed.img?` data-spu="${esc(ed.img)}"`:''} aria-label="${esc(ed.t)}"><span${ed.lang==='en'?' dir="ltr"':''}>${esc(ed.t)}</span></button>`}
-function bookcase(items){const per=10,n=Math.floor(items.length/per)+1;let h='<div class="bc"><div class="bc-top"></div>';
+  return `<button class="shf-b s${sty}${lean?' lean':''}" data-bk="${w.id}" style="--w:${wd};--h:${ht}%;--c:${spineCol(w)}"${ed.img?` data-spu="${esc(ed.img)}"`:''} aria-label="${esc(ed.t)}"><span${ed.lang==='en'?' dir="ltr"':''}>${esc(ed.t)}</span></button>`}
+function bookcase(items){const per=10,n=Math.floor(items.length/per)+1;let h='<div class="shf"><div class="shf-top"></div>';
   for(let s=0;s<n;s++){const row=items.slice(s*per,s*per+per);
-    h+=`<div class="bc-sh"><div class="bc-row">${row.map((w,i)=>spineHTML(w,i===row.length-1&&row.length>1&&row.length<per)).join('')}${row.length?'':`<span class="bc-empty">${items.length?'رف جديد لكتبك الجاية':'رفّك ينتظر أول كتاب'}</span>`}</div><div class="bc-pl"></div></div>`}
-  return h+'<div class="bc-base"></div></div>'}
+    h+=`<div class="shf-sh"><div class="shf-row">${row.map((w,i)=>spineHTML(w,i===row.length-1&&row.length>1&&row.length<per)).join('')}${row.length?'':`<span class="shf-empty">${items.length?'رف جديد لكتبك الجاية':'رفّك ينتظر أول كتاب'}</span>`}</div><div class="shf-pl"></div></div>`}
+  return h+'<div class="shf-base"></div></div>'}
 const ST_L={read:'قرأته',reading:'أقرأه الحين',want:'أبي أقرأه'};
-function pullBook(el){const id=el.dataset.bk,w=W[id];if(!w||document.querySelector('.bc-ov'))return;const ed=edOf(w),l=L(id),r=el.getBoundingClientRect();
-  const ov=document.createElement('div');ov.className='bc-ov';
-  ov.innerHTML=`<div class="bc-dim"></div><div class="bc-pop" role="dialog" aria-label="${esc(ed.t)}"><div class="bc-cov">${face(w,ed)}</div>
-    <div class="bc-info"><b>${esc(ed.t)}</b><span>${esc(aName(w,ed.lang))}</span>${l.r?starsHTML(l.r):''}<small>${[ST_L[l.st],l.fav?'من المفضّلة':'',l.own?'عندك نسخة ورقية':''].filter(Boolean).join(' · ')}</small>
-    <div class="bc-btns"><a class="btn acc" href="#book-${id}">صفحة الكتاب</a><button class="btn" data-bcx>رجّعه للرف</button></div></div></div>`;
+function pullBook(el){const id=el.dataset.bk,w=W[id];if(!w||document.querySelector('.shf-ov'))return;const ed=edOf(w),l=L(id),r=el.getBoundingClientRect();
+  const ov=document.createElement('div');ov.className='shf-ov';
+  ov.innerHTML=`<div class="shf-dim"></div><div class="shf-pop" role="dialog" aria-label="${esc(ed.t)}"><div class="shf-cov">${face(w,ed)}</div>
+    <div class="shf-info"><b>${esc(ed.t)}</b><span>${esc(aName(w,ed.lang))}</span>${l.r?starsHTML(l.r):''}<small>${[ST_L[l.st],l.fav?'من المفضّلة':'',l.own?'عندك نسخة ورقية':''].filter(Boolean).join(' · ')}</small>
+    <div class="shf-btns"><a class="btn acc" href="#book-${id}">صفحة الكتاب</a><button class="btn" data-bcx>رجّعه للرف</button></div></div></div>`;
   document.body.appendChild(ov);el.classList.add('out');
-  const cov=ov.querySelector('.bc-cov'),cr=cov.getBoundingClientRect(),dx=r.left+r.width/2-(cr.left+cr.width/2),dy=r.top+r.height/2-(cr.top+cr.height/2),k=r.height/cr.height;
+  const cov=ov.querySelector('.shf-cov'),cr=cov.getBoundingClientRect(),dx=r.left+r.width/2-(cr.left+cr.width/2),dy=r.top+r.height/2-(cr.top+cr.height/2),k=r.height/cr.height;
   const from=`translate(${dx}px,${dy}px) scale(${k}) rotateY(${ed.lang==='en'?-84:84}deg)`;
   if(!RMQ.matches){cov.style.transition='none';cov.style.transform=from;cov.getBoundingClientRect();cov.style.transition='';requestAnimationFrame(()=>{cov.style.transform='';ov.classList.add('on')})}else ov.classList.add('on');
   const close=go=>{if(ov._c)return;ov._c=1;ov.classList.remove('on');if(go||RMQ.matches){ov.remove();el.classList.remove('out');return}
     const r2=el.getBoundingClientRect(),c2=cov.getBoundingClientRect();cov.style.transform=`translate(${r2.left+r2.width/2-(c2.left+c2.width/2)}px,${r2.top+r2.height/2-(c2.top+c2.height/2)}px) scale(${r2.height/c2.height}) rotateY(${ed.lang==='en'?-84:84}deg)`;
     setTimeout(()=>{ov.remove();el.classList.remove('out')},430)};
-  ov.querySelector('.bc-dim').onclick=()=>close();ov.querySelector('[data-bcx]').onclick=()=>close();ov.querySelector('a').onclick=()=>close(1);
+  ov.querySelector('.shf-dim').onclick=()=>close();ov.querySelector('[data-bcx]').onclick=()=>close();ov.querySelector('a').onclick=()=>close(1);
   addEventListener('hashchange',()=>close(1),{once:true})}
 function library(tab){if(tab)ltab=tab;const v=$('view');const ent=Object.entries(S.lib).filter(([w])=>W[w]);
   const cnt=k=>ent.filter(([,l])=>k==='fav'?l.fav:k==='own'?l.own:l.st===k).length;
@@ -322,7 +322,7 @@ function library(tab){if(tab)ltab=tab;const v=$('view');const ent=Object.entries
     lb.innerHTML=`<div class="chips scroll">${F.map(([k,t])=>`<button class="chip" data-f="${k}" aria-pressed="${lfilter===k}">${t} <small>${num(cnt(k))}</small></button>`).join('')}</div>
     ${bookcase(items)}${items.length?'':`<div class="empty"><b>الرف فاضي</b>${lfilter==='own'?'امسح باركود كتاب عندك، أو افتح أي كتاب واضغط «عندي نسخة ورقية».':'افتح أي كتاب واختر حالته، أو اسأل شريك القراءة.'}</div>`}`;
     lb.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{lfilter=b.dataset.f;library()});
-    lb.querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>pullBook(b));sampleSpines(items)}
+    lb.querySelectorAll('.shf [data-bk]').forEach(b=>b.onclick=()=>pullBook(b));sampleSpines(items)}
   if(ltab==='lists'){const m=ym(today()),goal=S.goals[m]||0,readM=ent.filter(([,l])=>l.st==='read'&&l.fin&&ym(l.fin)===m).map(([w])=>W[w]);
     lb.innerHTML=`<div class="goal"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b>هدف ${MONTHS[+m.slice(5)-1]}</b><div class="sub">${goal?`قرأت ${num(readM.length)} من ${num(goal)}`:'حدد كم كتاب تبي تقرأ هالشهر'}</div></div>
      <div class="step"><button id="gm" aria-label="أقل">−</button><b style="min-width:2ch;text-align:center">${num(goal)}</b><button id="gp" aria-label="أكثر">+</button></div></div>
