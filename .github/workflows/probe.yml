@@ -4,13 +4,14 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Inspect Jarir product sitemap and a book page
+      - name: Jarir book pages
         run: |
           UA='BooklyBot/1.0 (+https://bookly-jet-theta.vercel.app; book discovery, not a store)'
-          curl -s -A "$UA" https://www.jarir.com/sitemap_sa_ar.xml | grep -o '<loc>[^<]*' | sed 's/<loc>//' > maps.txt; echo "maps: $(wc -l < maps.txt)"; cat maps.txt
-          curl -s -A "$UA" "$(head -1 maps.txt)" > m1.xml; echo "urls in map1: $(grep -c '<loc>' m1.xml)"; head -c 1500 m1.xml; echo
-          grep -o '<loc>[^<]*' m1.xml | sed 's/<loc>//' | grep -iE 'كتاب|رواية|book|novel|%D9%83%D8%AA%D8%A7%D8%A8|%D8%B1%D9%88%D8%A7%D9%8A%D8%A9' | head -5 > books.txt; echo "book-like:"; cat books.txt
-          U=$(head -1 books.txt); echo "PAGE $U"; curl -s -A "$UA" -L "$U" > p.html; echo "size $(wc -c < p.html)"
-          grep -oE '<meta[^>]+(og:|product:|name="description")[^>]*>' p.html | head -20
-          grep -oE '.{60}(ISBN|isbn|ردمك|المؤلف|الناشر|author|publisher)[^<]{0,120}' p.html | head -15
-          grep -o '<script type="application/ld+json">[^<]*' p.html | head -c 1500
+          curl -s -A "$UA" https://www.jarir.com/sitemap_sa_ar.xml | grep -o '<loc>[^<]*' | sed 's/<loc>//' > maps.txt
+          echo "maps: $(wc -l < maps.txt)"
+          : > all.txt; while read m; do curl -s -A "$UA" "$m" | grep -o '<loc>[^<]*' | sed 's/<loc>//' >> all.txt; sleep 1; done < maps.txt
+          echo "total urls: $(wc -l < all.txt)"
+          sed -E 's#.*/##; s#-[0-9]+\.html$##' all.txt | grep -oE '(arabic|english)?-?[a-z]*-?(novels?|books?|literature|stories|poetry|biograph[a-z]*|self-help|religio[a-z]*|histor[a-z]*|philosoph[a-z]*|psycholog[a-z]*)[a-z-]*' | sort | uniq -c | sort -rn | head -40
+          U=$(grep -E 'arabic-novels|novels' all.txt | head -1); echo "PAGE $U"; curl -s -A "$UA" -L "$U" > p.html; echo "size $(wc -c < p.html)"
+          grep -oE '<meta[^>]+(og:title|og:image|name="description")[^>]*>' p.html
+          grep -oiE '.{80}(isbn|"author|المؤلف|ردمك|publisher|الناشر|عدد الصفحات|pages)[^<]{0,160}' p.html | head -12
