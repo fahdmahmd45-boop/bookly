@@ -37,7 +37,7 @@ let ok = 0, bad = 0, bytes = 0, i = 0;
 async function worker() {
   while (i < rows.length) {
     const e = rows[i++];
-    try { bytes += await one(e); ok++; } catch (err) { bad++; log('skip', e.work_id, e.lang, String(err.message || err).slice(0, 120)); }
+    try { const n = await one(e); bytes += n; ok++; } catch (err) { bad++; log('skip', e.work_id, e.lang, String(err.message || err).slice(0, 120)); }
   }
 }
 await Promise.all(Array.from({ length: 6 }, worker));
