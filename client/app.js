@@ -660,13 +660,28 @@ function openReveal(){location.hash='#advisor'}
 /*@SOCIAL@*/
 /* ================= ROUTER ================= */
 function route(keep){const h=location.hash.slice(1)||'home';if(!keep)closeSheet();let v=h.split('-')[0];if(v==='reveal'){location.replace('#advisor');return}route.cur=v;document.querySelector('.sb-ov')?.remove();document.documentElement.classList.remove('sb-lock');
-  document.querySelectorAll('.tabbar a[data-v]').forEach(a=>{const on=a.dataset.v===v||(v==='book'&&false)||(v==='author'&&a.dataset.v==='browse')||(v==='cat'&&a.dataset.v==='browse')||((v==='settings'||v==='edit'||v==='inbox'||v==='dm'||v==='admin')&&a.dataset.v==='me');on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+  const TAB={home:'home',advisor:'advisor',browse:'browse',cat:'browse',author:'browse',scan:'browse',library:'library',me:'me',settings:'me',edit:'me',inbox:'me',dm:'me',admin:'me'};
+  /* a book or a reader's page belongs to the tab you opened it from (your own page belongs to «حسابي») */
+  let tab=TAB[v]||(v==='u'&&PROF&&PROF.username&&h.slice(2).toLowerCase()===PROF.username?'me':route.tab||'home');route.tab=tab;
+  document.querySelectorAll('.tabbar a[data-v]').forEach(a=>{a.dataset.v===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
   if(v==='home')home();else if(v==='advisor')advisor();else if(v==='browse')browse();else if(v==='library')library(h.split('-')[1]||'shelf');
   else if(v==='book')bookPage(h.slice(5));else if(v==='u')userPage(decodeURIComponent(h.slice(2)));else if(v==='me')mePage();else if(v==='settings')settingsPage();else if(v==='edit')editPage();else if(v==='inbox')inboxPage();else if(v==='admin')adminPage();else if(v==='dm')dmPage(decodeURIComponent(h.slice(3)));else if(v==='author')authorPage(h.slice(7));else if(v==='cat'){const[,k,i]=h.split('-');catPage(k,i!=null?+i:null)}else{location.hash='#home';return}
   if(!keep)scrollTo(0,0)}
 function render(keep){const y=scrollY;route(!!keep);if(keep)scrollTo(0,y)}
 const RMQ=matchMedia('(prefers-reduced-motion: reduce)');
 addEventListener('hashchange',()=>{const imm=document.body.classList.contains('immersive')||location.hash.startsWith('#reveal');if(document.startViewTransition&&!RMQ.matches&&!imm)document.startViewTransition(()=>route());else route()});
+/* phone keyboard: while a text field is focused the tab bar steps aside so the field sits right on the keyboard;
+   when the keyboard closes everything returns and Safari is nudged to settle its viewport (no gap, no detached bar) */
+const KB_SEL='input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=date]):not([type=range]),textarea';
+const TOUCH=matchMedia('(pointer:coarse)'),HTML=document.documentElement;
+const typing=()=>{const a=document.activeElement;return !!(a&&a.matches&&a.matches(KB_SEL))};
+function kbOff(){if(!HTML.classList.contains('kb'))return;HTML.classList.remove('kb');requestAnimationFrame(()=>scrollTo(scrollX,scrollY))}
+document.addEventListener('focusin',e=>{if(TOUCH.matches&&e.target.matches&&e.target.matches(KB_SEL))HTML.classList.add('kb')});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!typing())kbOff()},120));
+if(window.visualViewport){let full=visualViewport.height;visualViewport.addEventListener('resize',()=>{const h=visualViewport.height;
+  if(!HTML.classList.contains('kb')&&!typing())full=Math.max(h,innerHeight*.9);
+  if(h>=full-60&&HTML.classList.contains('kb')&&!typing())kbOff();
+  else if(h>=full-60&&HTML.classList.contains('kb'))requestAnimationFrame(()=>scrollTo(scrollX,scrollY))})}
 route();
 authBoot();
 

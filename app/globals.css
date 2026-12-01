@@ -17,7 +17,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
 input,textarea,select{font-size:16px}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--bg);position:relative;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .scr{padding:calc(8px + env(safe-area-inset-top)) 18px 28px}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px}
 .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:22px;direction:ltr;text-decoration:none;color:inherit}
@@ -709,3 +709,15 @@ img.av{object-fit:cover;background:var(--soft);padding:0}
 .adm-c select{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:0 10px;margin-top:6px}
 .adm-b{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .chk.rem{margin-top:12px}
+
+/* ===== phone keyboard: one background colour everywhere, tab bar steps aside while typing ===== */
+/* on a phone the app is the whole screen, so the page behind it takes the app's own colour: no darker strip can show */
+html,body{background:var(--bg)}
+@media (min-width:481px){html{background:var(--page)}body{background:transparent}}
+.tabbar{transition:transform .2s ease,opacity .2s ease}
+html.kb .tabbar{transform:translate(-50%,110%);opacity:0;pointer-events:none}
+html.kb .app{padding-bottom:0}
+html.kb .composer,html.kb .dm-c{bottom:0;padding-bottom:6px}
+html.kb #aiNote{display:none}
+html.kb .ed-save{bottom:8px}
+html.kb .toast{bottom:16px}

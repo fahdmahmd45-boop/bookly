@@ -404,7 +404,7 @@ async function dmPage(u){const v=$('view');u=String(u||'').toLowerCase();if(!ACC
   v.innerHTML=`<section class="scr dm">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(o.username)+'</bdi>',noProf:1,extra:`<button class="tb-i" id="dmMore" aria-label="خيارات">${DOTS}</button>`})}
     <a class="dm-who" href="#u-${esc(o.username)}">${avatarHTML(o)}<span><b>${esc(o.display_name||o.username)}</b><small>شوف صفحته</small></span></a>
     <div class="dm-list" id="dml">${t.messages.length?bubbles(t.messages):'<p class="sub dm-empty">ابدأ المحادثة عن كتاب. الرسائل نص بس.</p>'}</div>
-    ${why?`<p class="dm-no">${why}</p>`:`<form class="composer dm-c" id="dmf"><input id="dmi" dir="auto" maxlength="2000" placeholder="اكتب رسالة…" autocomplete="off" aria-label="رسالة"><button class="send" id="dms" aria-label="أرسل"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></form>`}</section>`;
+    ${why?`<p class="dm-no">${why}</p>`:`<form class="composer dm-c" id="dmf"><input id="dmi" dir="auto" maxlength="2000" placeholder="اكتب رسالة…" autocomplete="off" aria-label="رسالة"><button class="send" id="dms" aria-label="أرسل"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>`}</section>`;
   const list=$('dml'),toEnd=()=>{scrollTo(0,document.body.scrollHeight)};toEnd();
   let last=t.messages.length?t.messages[t.messages.length-1].id:0;
   $('dmMore').onclick=()=>userMenu(o.username,t.i_blocked,()=>dmPage(u));
