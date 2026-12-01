@@ -254,14 +254,14 @@ function results(){const r=$('res'),q=norm(bq.trim());
   const auth=Object.keys(AU).filter(k=>norm(AU[k][0]+' '+AU[k][1]).includes(q));
   const subs=CATS.flatMap(([k,n,ss])=>[...(norm(n).includes(q)?[[k,null,n]]:[]),...ss.map((s,i)=>[k,i,s]).filter(x=>norm(x[2]).includes(q))]);
   r.innerHTML=(auth.length?`<div class="sec"><h2>كتّاب</h2></div>${auth.map(authorRow).join('')}`:'')+
-   (subs.length?`<div class="sec"><h2>تصنيفات</h2></div><div class="chips">${subs.map(([k,i,n])=>`<a class="chip" style="text-decoration:none;color:inherit" href="#cat-${k}${i!=null?'-'+i:''}">${esc(n)}</a>`).join('')}</div>`:'')+
+   (subs.length?`<div class="sec"><h2>تصنيفات</h2></div><div class="chips">${subs.map(([k,i,n])=>`<a class="chip" href="#cat-${k}${i!=null?'-'+i:''}">${esc(n)}</a>`).join('')}</div>`:'')+
    (books.length?`<div class="sec"><h2>كتب</h2><span class="sub">${num(books.length)}</span></div><div class="grid">${books.map(card).join('')}</div>`:'')+
    (!books.length&&!auth.length&&!subs.length?`<div class="empty"><b>ما لقينا شي</b>${is?'هذا الـ ISBN مو موجود في Bookly للحين. <button class="btn sm" data-scan style="margin-top:10px">أضفه لمكتبتك</button>':'جرّب كلمة أقصر، أو اسأل شريك القراءة.'}</div>`:'')}
 const authorRow=k=>{const c=catalog().filter(w=>w.ak===k).length;return `<a class="arow" href="#author-${k}"><span class="av" style="background:${PAL[hash(k)%PAL.length]}">${esc(AU[k][0].replace(/^ال/,'')[0])}</span><span><b>${esc(AU[k][0])}</b><small><span dir="ltr">${esc(AU[k][1])}</span> · ${esc(AU[k][2])}</small></span><span class="c">${num(c)}</span></a>`};
 function catPage(k,si){const c=CATBY[k],v=$('view');if(!c){location.hash='#browse';return}
   const all=catalog().filter(w=>catOf(w).includes(k));const sub=si!=null?c[2][si]:null;const list=sub?all.filter(w=>w.s.includes(k+':'+sub)):all;
   v.innerHTML=`<section class="scr">${topbar({back:1,title:esc(c[1])})}<p class="sub">${num(all.length)} كتاب في ${num(c[2].length)} تصنيفات فرعية</p>
-  <div class="chips" style="margin:14px 0"><a class="chip" style="text-decoration:none;color:inherit" href="#cat-${k}" aria-pressed="${sub==null}">الكل <small>${num(all.length)}</small></a>${c[2].map((s,i)=>{const n=all.filter(w=>w.s.includes(k+':'+s)).length;return `<a class="chip" style="text-decoration:none;color:inherit" href="#cat-${k}-${i}" aria-pressed="${sub===s}">${esc(s)} <small>${num(n)}</small></a>`}).join('')}</div>
+  <div class="chips" style="margin:14px 0"><a class="chip" href="#cat-${k}" aria-pressed="${sub==null}">الكل <small>${num(all.length)}</small></a>${c[2].map((s,i)=>{const n=all.filter(w=>w.s.includes(k+':'+s)).length;return `<a class="chip" href="#cat-${k}-${i}" aria-pressed="${sub===s}">${esc(s)} <small>${num(n)}</small></a>`}).join('')}</div>
   <button class="btn acc" id="askC" style="width:100%">اسأل شريك القراءة عن ${esc(sub||c[1])}</button>
   ${list.length?`<div class="grid" style="margin-top:16px">${list.map(card).join('')}</div>`:`<div class="empty"><b>ما فيه كتب هنا للحين</b>نضيفها قريب. اسأل شريك القراءة عن الأقرب.</div>`}</section>`;
   $('askC').onclick=()=>{location.hash='#advisor';setTimeout(()=>send('أبي كتاب في '+(sub||c[1])),50)}}
