@@ -38,3 +38,13 @@ for (const sid of ids.slice(0, 3)) {
 }
 const smx = (await get(base + '/sitemap-2.xml')).t;
 console.log('sitemap-2 sample', [...smx.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].slice(0, 5).map((m) => decodeURIComponent(m[1])));
+{
+  const r = await get(`https://api.salla.dev/store/v1/products?source=categories&source_value[]=${cat}&per_page=50`, { 'Store-Identifier': '1991402881', Accept: 'application/json' });
+  const j = JSON.parse(r.t);
+  console.log('KEYS top', Object.keys(j), 'cursor', JSON.stringify(j.cursor || j.pagination || j.meta || null));
+  console.log('COUNT', j.data.length);
+  const p = j.data[0];
+  console.log('PRODUCT keys', Object.keys(p));
+  console.log('PRODUCT sample', JSON.stringify({ id: p.id, name: p.name, url: p.url, subtitle: p.subtitle, sku: p.sku, mpn: p.mpn, gtin: p.gtin, brand: p.brand, image: p.image, type: p.type, status: p.status, is_available: p.is_available, description: String(p.description || '').slice(0, 200) }).slice(0, 1500));
+  console.log('NAMES', j.data.slice(0, 15).map((x) => x.name));
+}
