@@ -27,7 +27,8 @@ const page = (await get(catUrl)).t;
 for (const k of ['store', 'Store-Identifier', 'twilight', 'salla.init', 'api.salla.dev', 'storeId', 'merchant']) {
   const i = page.indexOf(k); if (i >= 0) console.log('ctx', k, JSON.stringify(page.slice(Math.max(0, i - 120), i + 260)));
 }
-const ids = [...new Set([...page.matchAll(/(?:store|merchant)[^{}]{0,40}?["']?id["']?\s*[:=]\s*["']?(\d{6,12})/gi)].map((m) => m[1]))];
+for (const m of page.matchAll(/"store"\s*:\s*\{/g)) console.log('storejson', JSON.stringify(page.slice(m.index, m.index + 220)));
+const ids = [...new Set([...page.matchAll(/"store"\s*:\s*\{[^{}]{0,200}?"id"\s*:\s*"?(\d{4,12})/g)].map((m) => m[1]))];
 console.log('store id candidates', ids);
 for (const sid of ids.slice(0, 3)) {
   for (const u of [`https://api.salla.dev/store/v1/products?source=categories&source_value[]=${cat}&per_page=50`, `https://api.salla.dev/store/v1/products?category_id=${cat}&per_page=50`]) {
