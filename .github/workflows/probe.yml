@@ -1,0 +1,20 @@
+name: Probe sources
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check which book sources answer
+        run: |
+          UA='BooklyBot/1.0 (+https://bookly-jet-theta.vercel.app; book discovery, not a store)'
+          for u in \
+            https://www.jarir.com/sitemap_sa_ar.xml \
+            https://www.jarir.com/sa-ar/books.html \
+            https://www.jarir.com/sa-en/sitemap_sa_en.xml \
+            https://bookscouter.com/ \
+            https://bookscouter.com/book/9780141036144 \
+            https://raffbook.com/sitemap.xml \
+            https://openlibrary.org/search.json?q=subject_key:fiction\&limit=1 ; do
+            code=$(curl -s -o /tmp/b -w '%{http_code} %{size_download} %{content_type}' -A "$UA" -L --max-time 25 "$u")
+            echo "$code  $u"; head -c 300 /tmp/b | tr '\n' ' '; echo; echo
+          done
