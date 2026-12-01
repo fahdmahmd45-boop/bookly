@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: 'Sources (comma separated): raff,dbj,ol'
-        default: 'raff,dbj'
+        description: 'Sources (comma separated): raff,dbj,ol,jarir'
+        default: 'raff,dbj,ol,jarir'
       limit:
         description: 'Max new products per source per run'
         default: '150'
   schedule:
-    - cron: '23 */6 * * *'   # every 6 hours, gently
+    - cron: '23 1,13 * * *'   # twice a day (keeps within the free GitHub Actions minutes)
 
 concurrency:
   group: import
@@ -35,4 +35,4 @@ jobs:
       - name: Image tools
         run: npm i --no-save --no-audit --no-fund sharp@0.34
       - name: Import
-        run: node scripts/import/run.mjs all --source "${{ github.event.inputs.source || 'raff,dbj,ol' }}" --limit "${{ github.event.inputs.limit || '150' }}"
+        run: node scripts/import/run.mjs all --source "${{ github.event.inputs.source || 'raff,dbj,ol,jarir' }}" --limit "${{ github.event.inputs.limit || '200' }}"
