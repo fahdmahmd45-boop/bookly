@@ -449,7 +449,8 @@ async function askAI(){const read=Object.entries(S.lib).filter(([w,l])=>l.st==='
   const bad=new Set([...read.map(x=>x.replace(/\(.*$/,'')),...S.nope,...shown]);
   const recs=(Array.isArray(j.recs)?j.recs:[]).filter(r=>r&&W[r.id]&&!W[r.id].custom&&!bad.has(r.id)).slice(0,3).map(r=>({id:r.id,why:String(r.why||'').slice(0,240)}));
   const opts=(Array.isArray(j.options)?j.options:[]).map(x=>String(x).slice(0,60)).filter(Boolean).slice(0,6);
-  return {role:'ai',text:String(j.say||'').slice(0,800)||(recs.length?'جهّزت لك كتبك. افتحها واكشفها بنفسك.':'وضّح لي أكثر؟'),options:recs.length?[]:opts,recs,summary:String(j.summary||'').slice(0,60)}}
+  if(!recs.length&&opts.length&&!opts.some(o=>/رشّح|رشح/.test(o)))opts.unshift('رشّح لي على طول');
+  return {role:'ai',text:String(j.say||'').slice(0,800)||(recs.length?'جهّزت لك كتبك. افتحها واكشفها بنفسك.':'وضّح لي أكثر؟'),options:recs.length?[]:opts.slice(0,6),recs,summary:String(j.summary||'').slice(0,60)}}
 /* local fallback advisor: keyword → category → sub → depth → 3 picks */
 const KW={pol:['سياس','حكم','دول','علاقات','خليج','شرق اوسط','politic'],phil:['فلسف','وجود','philos'],psy:['نفس','سلوك','عادات','قرار','psych'],ai:['ذكاء','اصطناعي','تعلم الاله','تعلم الآلة','machine','ai ','deep','شبكات'],cs:['برمج','كود','software','code'],algo:['خوارزم','هياكل','algorithm'],math:['رياضي','math'],sci:['علوم','تقني','علم ','science'],hist:['تاريخ','history'],econ:['اقتصاد','economic'],biz:['اعمال','ريادة','شركة','ناشئ','business','startup'],lit:['روايه','رواية','ادب','قصص','novel'],poet:['شعر','قصيد','poem','poetry'],rel:['دين','تصوف','روحان','اسلام','ثقاف'],bio:['سيره','سيرة','حياة','biograph'],fic:['خيال','فانتاز','جريم','رعب','غموض','غامض','fantasy','crime','horror']};
 function pickLocal(f){const p=profile();const ex=new Set(chat.flatMap(m=>m.recs||[]).map(r=>r.id));
@@ -460,7 +461,7 @@ function localAI(text){const t=norm(text),f=LS_;
   if(f.wait==='cat'&&f.map&&f.map[text]){f.cat=f.map[text];f.sub=null;f.depth=null}
   else if(f.wait==='sub'&&f.map&&text in f.map){f.sub=f.map[text]}
   else if(f.wait==='depth'&&f.map&&f.map[text]){f.depth=f.map[text]}
-  else if(/فاجئ|اي شي|أي شي|surprise/.test(t)){f.cat=null;f.sub=null;f.depth='any'}
+  else if(/فاجئ|اي شي|أي شي|اي شيء|أي شيء|ما ادري|ما أدري|اختار لي|رشح لي|رشّح لي|surprise/.test(t)){f.cat=null;f.sub=null;f.depth='any'}
   else if(f.wait==='book'&&f.map&&f.map[text]){const w=W[f.like];f.wait=null;
     if(f.map[text]==='same'&&w){const r=similar(w,3).map(x=>({id:x.id,why:'قريب من «'+edOf(w).t+'» في '+(tags(x).filter(g=>tags(w).includes(g)).slice(0,2).map(g=>g.split(':').pop()).join(' و')||'روحه')+'. '+x.d}));
       if(r.length)return{role:'ai',text:'جهّزت لك كتب قريبة منه.',recs:r,summary:'قريب من «'+edOf(w).t+'»'}}
@@ -478,7 +479,8 @@ function localAI(text){const t=norm(text),f=LS_;
     return{role:'ai',text:bits.join(' ')+' وش تبي نسوي؟',options:l.st?['جهّز لي كتب قريبة منه','أبي شي ثاني']:['جهّز لي كتب قريبة منه','ضيفه لمكتبتي','أبي شي ثاني']}}
   else{let hit=null;for(const[k,ws]of Object.entries(KW))if(ws.some(x=>t.includes(norm(x)))){hit=k;break}
     for(const[k,,subs]of CATS)for(const s of subs)if(t.includes(norm(s))){hit=k;f.sub=s}
-    const ak=Object.keys(AU).find(k=>t.includes(norm(AU[k][0]).replace(/^ال/,''))||t.includes(norm(AU[k][1])));
+    const words=t.split(/\s+/).map(x=>x.replace(/^(و|ل|ب|لل)(?=..)/,''));const nameHit=k=>{const full=norm(AU[k][0]);if(t.includes(full)||t.includes(norm(AU[k][1])))return true;return norm(AU[k][0]).split(/\s+/).filter(p=>p.length>=4&&!/^(عبد|ابن|ابو)/.test(p)).some(p=>words.includes(p)||words.includes(p.replace(/^ال/,'')))};
+    const ak=Object.keys(AU).find(nameHit);
     if(ak){const r=catalog().filter(w=>w.ak===ak&&!done(w.id)).slice(0,3).map(w=>({id:w.id,why:'من كتب '+AU[ak][0]+'. '+w.d}));if(r.length)return{role:'ai',text:'جهّزت لك من كتب '+AU[ak][0]+' اللي ما قرأتها.',recs:r,summary:'كتب '+AU[ak][0]}}
     if(hit){f.cat=hit;if(!f.sub)f.sub=null;f.depth=null}else{f.cat=null}}
   if(!f.cat&&f.depth!=='any'){const cs=CATS.filter(c=>catalog().some(w=>catOf(w).includes(c[0])));f.wait='cat';f.map=Object.fromEntries(cs.map(c=>[c[1],c[0]]));return{role:'ai',text:'تمام. وش المجال اللي يشدّك؟',options:cs.slice(0,8).map(c=>c[1])}}
