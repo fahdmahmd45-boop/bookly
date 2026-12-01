@@ -15,6 +15,7 @@ const GEAR='<svg viewBox="0 0 24 24"><path d="M10.3 3.3a1.8 1.8 0 0 1 3.4 0l.3.9
 const CHEV='<svg class="chev" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg>';
 const CAM='<svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const SHARE='<svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+const BELL='<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>';
 const ADDP='<svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>';
 const PEOPLE='<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg>';
 const GLOBE='<svg viewBox="0 0 24 24" class="lock"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"/></svg>';
@@ -120,7 +121,7 @@ function myWall(){let imgs=[...new Set(Object.keys(S.lib).map(id=>W[id]).filter(
   return `<div class="adv-wall me-wall" aria-hidden="true">${imgs.slice(0,35).map(u=>`<img src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`).join('')}</div><div class="me-shade" aria-hidden="true"></div>`}
 
 /* ---------- my page: #me ---------- */
-async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',noProf:1,extra:(ACC?`<a class="tb-i tb-msg" href="#inbox" aria-label="الرسائل">${MSG}<i data-dmn>${BADGE.dm?num(BADGE.dm):''}</i></a>`:'')+`<a class="tb-i" href="#settings" aria-label="الإعدادات">${GEAR}</a>`});
+async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',noProf:1,extra:(ACC?`<a class="tb-i tb-msg" href="#notifs" aria-label="التنبيهات">${BELL}<i data-ntn>${BADGE.nt?num(BADGE.nt):''}</i></a><a class="tb-i tb-msg" href="#inbox" aria-label="الرسائل">${MSG}<i data-dmn>${BADGE.dm?num(BADGE.dm):''}</i></a>`:'')+`<a class="tb-i" href="#settings" aria-label="الإعدادات">${GEAR}</a>`});
   if(!ACC){v.innerHTML=`<section class="scr me">${tb}<div class="me-hero guest">${myWall()}<div class="me-in"><span class="me-ring"><span class="av xl me-ghost">${ICO.user}</span></span>
       <h1>صفحتك في Bookly</h1><p class="me-bio">يومياتك، تقييماتك، أفضل ٤ كتب عندك، وأصحابك اللي يقرون. ومكتبتك محفوظة في أي جهاز.</p>
       <div class="me-cta"><button class="btn acc" id="meUp">سوِّ حساب</button><button class="btn glass" id="meIn">عندي حساب</button></div></div></div>
@@ -156,6 +157,7 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
   const [p,reqs]=await Promise.all([SA().rpc('profile_page',{p_username:PROF.username}).catch(()=>null),SA().rpc('follow_requests').catch(()=>[])]);
   const diary=p&&p.diary?p.diary:await SA().diary(PROF.id).catch(()=>[]);
   if(route.cur!=='me')return;mePage.c=p&&p.counts;mePage.r=reqs||[];mePage.d=diary||[];draw({...base,...(p||{}),me:true},mePage.r,mePage.d);refreshBadges()}
+function paintBadges(){reqBadge(BADGE.req+BADGE.dm+(BADGE.nt||0));document.querySelectorAll('[data-dmn]').forEach(e=>e.textContent=BADGE.dm?num(BADGE.dm):'');document.querySelectorAll('[data-ntn]').forEach(e=>e.textContent=BADGE.nt?num(BADGE.nt):'')}
 function reqBadge(n){const t=document.querySelector('.tabbar [data-v=me]');if(t)t.dataset.n=n?num(n):''}
 
 /* ---------- settings: #settings ---------- */
@@ -373,10 +375,9 @@ async function myRequestsSheet(){openSheet(shHead('طلباتي')+'<div class="u
   openSheet(shHead('طلباتي')+(list.length?list.map(x=>`<div class="rq-row"><span><b>${esc(x.title)}</b><small>${esc(x.author||'')}</small>${x.admin_note?`<small class="rq-n">${esc(x.admin_note)}</small>`:''}</span>${x.status==='approved'&&x.work_id&&W[x.work_id]?`<a class="rq-s a" href="#book-${x.work_id}" data-close>افتحه</a>`:`<em class="rq-s ${st[x.status][1]}">${st[x.status][0]}</em>`}</div>`).join(''):'<p class="sub">ما طلبت كتب للحين.</p>')+'<button class="btn wide" data-req style="margin-top:14px">اطلب كتاب</button>')}
 
 /* ---------- unread badges: follow requests + messages, on the «حسابي» tab ---------- */
-let BADGE={req:0,dm:0},badgeT=0;
+let BADGE={req:0,dm:0,nt:0},badgeT=0;
 async function refreshBadges(){if(!ACC||!SA()||!PROF||!PROF.username){reqBadge(0);return}
-  try{const [r,d]=await Promise.all([SA().rpc('follow_requests').catch(()=>[]),SA().rpc('dm_unread').catch(()=>0)]);BADGE={req:(r||[]).length,dm:+d||0};
-    reqBadge(BADGE.req+BADGE.dm);document.querySelectorAll('[data-dmn]').forEach(e=>e.textContent=BADGE.dm?num(BADGE.dm):'')}catch(e){}}
+  try{const [r,d,n]=await Promise.all([SA().rpc('follow_requests').catch(()=>[]),SA().rpc('dm_unread').catch(()=>0),route.cur==='notifs'?0:SA().rpc('notif_unread').catch(()=>0)]);BADGE={req:(r||[]).length,dm:+d||0,nt:+n||0};paintBadges()}catch(e){}}
 setInterval(()=>{if(document.visibilityState==='visible')refreshBadges()},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshBadges()});
 
@@ -425,6 +426,38 @@ function userMenu(username,blocked,after,rmId){openSheet(shHead('<bdi dir="ltr">
 async function blocksSheet(){openSheet(shHead('الحسابات المحظورة')+'<div class="up-load"><i></i></div>');let list=[];try{list=await SA().rpc('my_blocks')}catch(e){}
   openSheet(shHead('الحسابات المحظورة')+(list.length?list.map(x=>`<div class="ul-row"><span class="ul-a">${avatarHTML(x)}<span><b>${esc(x.display_name||x.username)}</b><small dir="ltr">@${esc(x.username)}</small></span></span><button class="btn sm" data-ub="${esc(x.username)}">فك الحظر</button></div>`).join(''):'<p class="sub">ما حظرت أحد.</p>'));
   $('sheetIn').querySelectorAll('[data-ub]').forEach(b=>b.onclick=async()=>{try{await SA().rpc('block_user',{p_username:b.dataset.ub,p_on:false});b.closest('.ul-row').remove();toast('فكّينا الحظر')}catch(e){toast('ما قدرنا')}})}
+
+/* ---------- notifications (#notifs): new followers, likes on your reviews, follow requests ---------- */
+function ago(t){const s=(Date.now()-new Date(t))/1e3;return s<60?'الحين':s<3600?num(Math.floor(s/60))+' د':s<86400?num(Math.floor(s/3600))+' س':s<604800?num(Math.floor(s/86400))+' ي':dShort(t)}
+function ntFollowBtn(x){return x.my_follow==='accepted'?`<button class="btn sm nt-b" data-nf="${x.user_id}" data-st="accepted">تتابعه</button>`:x.my_follow==='pending'?`<button class="btn sm nt-b" data-nf="${x.user_id}" data-st="pending">طلبت</button>`:`<button class="btn sm acc nt-b" data-nf="${x.user_id}" data-st="">${ADDP}تابِعه</button>`}
+async function notifsPage(){const v=$('view');const tb=topbar({back:1,title:'التنبيهات',noProf:1});
+  if(!ACC){v.innerHTML=`<section class="scr">${tb}<div class="empty"><b>سجّل دخولك</b><span>عشان تشوف مين تابعك وعجبته مراجعاتك.</span></div></section>`;return}
+  v.innerHTML=`<section class="scr ntf">${tb}<div class="up-load"><i></i></div></section>`;
+  if(!SA()){addEventListener('bookly-auth-ready',()=>{if(route.cur==='notifs')notifsPage()},{once:true});return}
+  let list=[],reqs=[];try{[list,reqs]=await Promise.all([SA().rpc('my_notifications',{p_limit:60}),SA().rpc('follow_requests').catch(()=>[])])}catch(e){}
+  if(route.cur!=='notifs')return;list=list||[];reqs=reqs||[];ucache(list);
+  const who=x=>`<a class="nt-a" href="#u-${esc(x.username)}">${avatarHTML(x)}</a>`,nm=x=>`<a href="#u-${esc(x.username)}"><b>${esc(x.display_name||x.username)}</b></a>`;
+  const row=x=>{const w=x.work_id&&W[x.work_id],ed=w&&edOf(w);
+    const txt=x.kind==='like'?`${nm(x)} عجبته مراجعتك${w?` لـ «${esc(ed.t)}»`:''}`:`${nm(x)} بدأ يتابعك`;
+    const side=x.kind==='like'&&x.my_follow==='accepted'&&w?`<a class="nt-c" href="#book-${w.id}">${face(w,ed)}</a>`:ntFollowBtn(x);
+    return `<div class="nt-r${x.new?' new':''}">${who(x)}<p class="nt-t">${txt} <small>${ago(x.at)}</small></p>${side}</div>`};
+  const today=list.filter(x=>Date.now()-new Date(x.at)<864e5),older=list.filter(x=>Date.now()-new Date(x.at)>=864e5);
+  v.innerHTML=`<section class="scr ntf">${tb}
+    ${reqs.length?`<div class="sec"><h2>طلبات المتابعة <span class="sec-n">${num(reqs.length)}</span></h2></div><div class="grp-b">${reqs.map(x=>`<div class="nt-r">${who(x)}<p class="nt-t">${nm(x)} يبي يتابعك</p><span class="ul-act"><button class="btn sm acc" data-ok="${x.id}">وافق</button><button class="btn sm" data-no="${x.id}">لا</button></span></div>`).join('')}</div>`:''}
+    ${today.length?`<div class="sec"><h2>اليوم</h2></div><div class="grp-b">${today.map(row).join('')}</div>`:''}
+    ${older.length?`<div class="sec"><h2>قبل</h2></div><div class="grp-b">${older.map(row).join('')}</div>`:''}
+    ${list.length||reqs.length?'':`<div class="empty"><b>ما فيه تنبيهات للحين</b><span>لما أحد يتابعك أو تعجبه مراجعتك، يطلع هنا.</span><a href="#me" id="ntFind">ادعُ أصدقاءك</a></div>`}
+  </section>`;
+  const nf=$('ntFind');if(nf)nf.onclick=e=>{e.preventDefault();findReadersSheet()};
+  v.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().acceptFollower(b.dataset.ok);toast('وافقت');notifsPage();refreshBadges()}catch(e){b.disabled=false;toast('ما قدرنا')}});
+  v.querySelectorAll('[data-no]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().removeFollower(b.dataset.no);b.closest('.nt-r').remove();refreshBadges()}catch(e){b.disabled=false;toast('ما قدرنا')}});
+  const bindNF=b=>b.onclick=async()=>{if(!needUser(()=>notifsPage()))return;const id=b.dataset.nf,st=b.dataset.st;
+    if(st&&!confirm(st==='pending'?'تلغي طلب المتابعة؟':'تلغي متابعته؟'))return;b.disabled=true;
+    try{let ns='';if(st)await SA().unfollow(id);else ns=await SA().follow(id);mePage.at=0;
+      v.querySelectorAll(`[data-nf="${id}"]`).forEach(x=>{x.insertAdjacentHTML('afterend',ntFollowBtn({user_id:id,my_follow:ns}));const n=x.nextElementSibling;x.remove();bindNF(n)});
+      toast(ns==='pending'?'أرسلنا طلب المتابعة':ns?'صرت تتابعه':'ألغينا')}catch(e){b.disabled=false;toast('ما قدرنا')}};
+  v.querySelectorAll('[data-nf]').forEach(bindNF);
+  if(list.some(x=>x.new)||BADGE.nt){try{await SA().rpc('notif_seen')}catch(e){}BADGE.nt=0;paintBadges()}}
 
 /* ---------- admin (#admin): book requests and the review queue. The server checks is_admin on every call. ---------- */
 async function adminPage(tab){const v=$('view');tab=tab||adminPage.tab||'req';adminPage.tab=tab;

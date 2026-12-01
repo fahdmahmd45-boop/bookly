@@ -723,3 +723,25 @@ html.kb #aiNote{display:none}
 html.kb .ed-save{bottom:8px}
 html.kb .toast{bottom:16px}
 .ul-row .linkb{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:600;font-size:14px;flex:none}.ul-row .linkb svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+/* layout fixes: profile action row fills the width; iOS date field stays inside its card */
+.me-act .btn:not(.sq){flex:1 1 0;min-width:0}
+.field input[type=date]{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;min-width:0;max-width:100%;width:100%;text-align:start;line-height:22px}
+.field input[type=date]::-webkit-date-and-time-value{text-align:start}
+.field input[type=date]::-webkit-datetime-edit{padding:0}
+/* notifications */
+.ntf .grp-b{padding:2px 14px}
+.nt-r{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.nt-r:last-child{border-bottom:0}
+.nt-r.new{position:relative}
+.nt-r.new::before{content:"";position:absolute;inset-inline-start:-9px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--acc)}
+.nt-a{flex:none;display:block}
+.nt-t{flex:1;min-width:0;margin:0;font-size:14px;line-height:1.55}
+.nt-t a{color:inherit}
+.nt-t b{font-weight:600}
+.nt-t small{color:var(--mut);font-size:12px;white-space:nowrap}
+.nt-b{flex:none;display:inline-flex;align-items:center;gap:5px}
+.nt-b svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.nt-c{flex:none;width:38px}
+.nt-c .bk{width:38px;height:56px;border-radius:5px}
+.ntf .ul-act{flex:none}
+.nt-t a{text-decoration:none}
