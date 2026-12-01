@@ -181,6 +181,21 @@ export default function AuthBridge() {
         await sb.auth.signOut();
         signingOut = false; savedRt = '';
       },
+      // Deletes the member's account for good: their photo files first (storage), then the login,
+      // which removes profile, reviews, likes, follows, messages, requests, blocks and saved library (cascades).
+      async deleteAccount() {
+        const u = await current(); if (!u) throw new Error('auth');
+        try {
+          const { data: files } = await sb.storage.from('avatars').list(u.id, { limit: 100 });
+          if (files && files.length) await sb.storage.from('avatars').remove(files.map((f) => `${u.id}/${f.name}`));
+        } catch { /* photos are removed best-effort; the account delete below is what matters */ }
+        const { error } = await sb.rpc('delete_my_account');
+        if (error) throw error;
+        signingOut = true;
+        try { await sessionApi({ action: 'clear' }); } catch {}
+        try { await sb.auth.signOut({ scope: 'local' }); } catch {}
+        signingOut = false; savedRt = '';
+      },
       async setRemember(on: boolean) {
         try { localStorage.setItem('bookly-remember', on ? '1' : '0'); } catch { /* private mode */ }
         if (!on) { savedRt = ''; try { await sessionApi({ action: 'clear' }); } catch { /* ignore */ } }

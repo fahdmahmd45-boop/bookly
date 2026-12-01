@@ -12,14 +12,14 @@ const mail = (title, line) => `<div dir="rtl" style="font-family:-apple-system,'
 <h2 style="font-size:18px;margin:22px 0 8px">${title}</h2>
 <p style="margin:0 0 18px;color:#555;line-height:1.7">${line}</p>
 <div style="font-size:36px;font-weight:700;letter-spacing:10px;direction:ltr;text-align:center;background:#f4f1ea;border-radius:14px;padding:18px 8px">{{ .Token }}</div>
-<p style="color:#8a8a8a;font-size:13px;margin-top:18px;line-height:1.7">الرمز يشتغل لمدة ساعة. إذا ما طلبته، تجاهل هذي الرسالة وحسابك بأمان.</p>
+<p style="color:#8a8a8a;font-size:13px;margin-top:18px;line-height:1.7">الرمز يشتغل لمدة ١٥ دقيقة. إذا ما طلبته، تجاهل هذي الرسالة وحسابك بأمان.</p>
 </div>`;
 
 const body = {
   site_url: SITE,
   uri_allow_list: `${SITE}/**,${OLD}/**,https://*-kfupm1.vercel.app/**,http://localhost:3000/**`,
   mailer_otp_length: 6,
-  mailer_otp_exp: 3600,
+  mailer_otp_exp: 900,
   password_min_length: 8,
   mailer_subjects_confirmation: 'رمز تفعيل حسابك في Bookly',
   mailer_templates_confirmation_content: mail('فعّل حسابك', 'اكتب هذا الرمز في Bookly عشان نفعّل حسابك:'),

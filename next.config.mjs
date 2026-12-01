@@ -9,6 +9,9 @@ const nextConfig = {
       { source: '/(.*)', headers: [
         { key: 'Permissions-Policy', value: 'camera=(self)' },
         { key: 'X-Content-Type-Options', value: 'nosniff' },
+        // nobody may load the site inside their own page (stops click-tricking through an invisible frame)
+        { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }
       ] }
     ];

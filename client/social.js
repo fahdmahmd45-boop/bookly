@@ -188,7 +188,7 @@ function settingsPage(){const v=$('view'),t=theme(),A=SA(),p=PROF;
      <div class="row"><span class="row-i">${MAIL}</span><span class="row-t">الإيميل</span><span class="row-v" dir="ltr">${esc(ACC.email)}</span></div>
      <label class="row sw-row"><span class="row-i">${KEY}</span><span class="row-t">خلّني مسجّل في هذا الجهاز<small>ما نسألك عن الدخول مرة ثانية لين تسجّل خروج بنفسك.</small></span><input type="checkbox" class="sw" id="swRem" ${(()=>{try{return localStorage.getItem('bookly-remember')!=='0'}catch(e){return true}})()?'checked':''}></label>
      ${row('sPw',KEY,'غيّر كلمة المرور')}
-     ${row('sOut',OUT,'تسجيل خروج','','','danger')}</div>`:''}
+     ${row('sOut',OUT,'تسجيل خروج','','','danger')}${row('sDel',TRASH,'احذف حسابي','حسابك وكل بياناته تنحذف نهائيًا','','danger')}</div>`:''}
    <div class="grp-h">هذا الجهاز</div><div class="grp-b">${row('wipe',TRASH,'امسح بياناتي من هذا الجهاز',ACC?'حسابك وما فيه يبقى محفوظ':'مكتبتك وقوائمك تنمسح','','danger')}</div>
    <p class="st-foot">Bookly · نكتشف الكتب، ما نبيعها</p></section>`;
   const q=s=>v.querySelectorAll(s);
@@ -200,6 +200,7 @@ function settingsPage(){const v=$('view'),t=theme(),A=SA(),p=PROF;
   $('sPw').onclick=()=>accountSheet('newpass');
   $('swRem').onchange=e=>{A.setRemember&&A.setRemember(e.target.checked);toast(e.target.checked?'بنخليك مسجّل في هذا الجهاز':'بنطلب منك الدخول إذا انمسحت بيانات المتصفح')};
   $('sOut').onclick=async()=>{await push();await A.signOut();toast('سجّلت خروج');location.hash='#home'};
+  const sd=$('sDel');if(sd)sd.onclick=()=>deleteAccountSheet();
   if(!p){loadProfile().then(()=>{if(route.cur==='settings'&&PROF)settingsPage()});return}
   if(!p.username)return;
   const pvn=on=>$('pvn').textContent=on?'يومياتك وريفيوهاتك يشوفها بس اللي توافق على متابعتهم، وتقييمك يدخل في متوسط الكتاب بدون اسمك.':'أي أحد يشوف صفحتك ويومياتك، والريفيو اللي تختار له «تحت الكتاب» يطلع لكل القرّاء.';pvn(p.is_private);
@@ -426,6 +427,18 @@ function userMenu(username,blocked,after,rmId){openSheet(shHead('<bdi dir="ltr">
 async function blocksSheet(){openSheet(shHead('الحسابات المحظورة')+'<div class="up-load"><i></i></div>');let list=[];try{list=await SA().rpc('my_blocks')}catch(e){}
   openSheet(shHead('الحسابات المحظورة')+(list.length?list.map(x=>`<div class="ul-row"><span class="ul-a">${avatarHTML(x)}<span><b>${esc(x.display_name||x.username)}</b><small dir="ltr">@${esc(x.username)}</small></span></span><button class="btn sm" data-ub="${esc(x.username)}">فك الحظر</button></div>`).join(''):'<p class="sub">ما حظرت أحد.</p>'));
   $('sheetIn').querySelectorAll('[data-ub]').forEach(b=>b.onclick=async()=>{try{await SA().rpc('block_user',{p_username:b.dataset.ub,p_on:false});b.closest('.ul-row').remove();toast('فكّينا الحظر')}catch(e){toast('ما قدرنا')}})}
+
+/* ---------- delete account: explains what goes, asks the member to type their username, then deletes for good ---------- */
+function deleteAccountSheet(){const u=(PROF&&PROF.username)||'';const word=u||'احذف';
+  openSheet(shHead('حذف الحساب')+`<div class="del-acc"><p>لو حذفت حسابك ينحذف نهائيًا ومن غير رجعة:</p>
+    <ul><li>ملفك وصورتك ويوزرك</li><li>مراجعاتك وتقييماتك ولايكاتك</li><li>متابعاتك ومتابعينك</li><li>رسايلك (عندك وعند اللي راسلتهم)</li><li>مكتبتك وقوائمك المحفوظة في الحساب</li><li>طلبات الكتب والحظر</li></ul>
+    <label class="field"><span>اكتب <b dir="ltr">${esc(word)}</b> عشان نتأكد</span><input id="delW" autocomplete="off" autocapitalize="off" dir="auto"></label>
+    <button class="btn wide danger" id="delGo" disabled>احذف حسابي نهائيًا</button></div>`);
+  const i=$('delW'),g=$('delGo');i.oninput=()=>{g.disabled=i.value.trim().replace(/^@/,'').toLowerCase()!==word.toLowerCase()};
+  g.onclick=async()=>{g.disabled=true;g.textContent='جاري الحذف…';
+    try{await SA().deleteAccount();try{localStorage.removeItem('bookly-v2');localStorage.removeItem('bookly-auth')}catch(e){}
+      closeSheet();toast('انحذف حسابك. نتمنى نشوفك مرة ثانية');setTimeout(()=>{location.hash='#home';location.reload()},900)}
+    catch(e){g.disabled=false;g.textContent='احذف حسابي نهائيًا';toast('ما قدرنا نحذف الحساب، جرّب مرة ثانية')}}}
 
 /* ---------- notifications (#notifs): new followers, likes on your reviews, follow requests ---------- */
 function ago(t){const s=(Date.now()-new Date(t))/1e3;return s<60?'الحين':s<3600?num(Math.floor(s/60))+' د':s<86400?num(Math.floor(s/3600))+' س':s<604800?num(Math.floor(s/86400))+' ي':dShort(t)}
