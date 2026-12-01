@@ -115,6 +115,51 @@ async function claude(prompt) {
   throw new Error('anthropic: retries exhausted');
 }
 
+// ---------------- dedupe: one work per book, whatever language or spelling it came in ----------------
+async function askGroups(prompt) {
+  const key = need('ANTHROPIC_API_KEY', process.env.ANTHROPIC_API_KEY);
+  const tool = { name: 'save_groups', description: 'Groups of work ids that are the same book.', input_schema: { type: 'object', properties: { groups: { type: 'array', items: { type: 'array', items: { type: 'string' } } } }, required: ['groups'] } };
+  for (let i = 0; i < 4; i++) {
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5', max_tokens: 4000, tools: [tool], tool_choice: { type: 'tool', name: 'save_groups' }, messages: [{ role: 'user', content: prompt }] }) });
+    if (r.status === 429 || r.status >= 500) { await sleep(8000 * (i + 1)); continue; }
+    if (!r.ok) throw new Error(`anthropic ${r.status}`);
+    const j = await r.json();
+    const use = (j.content || []).find((c) => c.type === 'tool_use');
+    return Array.isArray(use?.input?.groups) ? use.input.groups : [];
+  }
+  return [];
+}
+async function dedupe() {
+  const works = await db('works?select=id,author_key,description&limit=100000');
+  const eds = await db('editions?select=work_id,lang,title,cover_url&limit=200000');
+  const authors = await db('authors?select=key,name_ar,name_en&limit=100000');
+  const name = new Map(authors.map((a) => [a.key, a.name_ar || a.name_en]));
+  const edsOf = new Map(); for (const e of eds) (edsOf.get(e.work_id) || edsOf.set(e.work_id, []).get(e.work_id)).push(e);
+  const byAuthor = new Map(); for (const w of works) (byAuthor.get(w.author_key) || byAuthor.set(w.author_key, []).get(w.author_key)).push(w);
+  const groups = [...byAuthor.entries()].filter(([, ws]) => ws.length > 1 && ws.length <= 40);
+  log(`dedupe: ${groups.length} authors with more than one book`);
+  const score = (w) => (w.description ? 2 : 0) + (edsOf.get(w.id) || []).length + ((edsOf.get(w.id) || []).some((e) => e.cover_url) ? 1 : 0);
+  let merged = 0;
+  for (let i = 0; i < groups.length; i += 12) {
+    const batch = groups.slice(i, i + 12);
+    const text = batch.map(([ak, ws]) => `الكاتب: ${name.get(ak) || ak}\n` + ws.map((w) => `- ${w.id}: ${(edsOf.get(w.id) || []).map((e) => `[${e.lang}] ${e.title}`).join(' / ')}`).join('\n')).join('\n\n');
+    const prompt = `هذي كتب من فهرس Bookly مقسومة حسب الكاتب. بعضها ممكن يكون نفس الكتاب مكرر: ترجمة عربية لكتاب إنجليزي، أو نفس العنوان بكتابة مختلفة، أو نفس الكتاب بجزء من العنوان.\nأرجع مجموعات المعرّفات (id) اللي هي فعلًا نفس الكتاب بالضبط. لا تجمع أجزاء سلسلة مختلفة (الجزء الأول والثاني كتابين مختلفين)، ولا كتابين مختلفين لنفس الكاتب. إذا مو متأكد لا تجمعها.\n\n${text}\n\nسجّل النتيجة عبر الأداة save_groups.`;
+    let out = [];
+    try { out = await askGroups(prompt); } catch (e) { log('dedupe batch failed', e.message); continue; }
+    for (const g of out) {
+      const ws = [...new Set(g)].map((id) => works.find((w) => w.id === id)).filter(Boolean);
+      if (ws.length < 2 || new Set(ws.map((w) => w.author_key)).size > 1) continue;
+      ws.sort((a, b) => score(b) - score(a) || a.id.length - b.id.length);
+      for (const d of ws.slice(1)) {
+        await db('rpc/merge_works', { method: 'POST', body: { p_keep: ws[0].id, p_drop: d.id } });
+        log(`merged ${d.id} -> ${ws[0].id}`); merged++;
+      }
+    }
+  }
+  log(`dedupe: merged ${merged} duplicates`);
+}
+
 const MOODS = ['حزين', 'غامض', 'ملهم', 'عميق', 'خفيف', 'فلسفي'];
 
 async function promote() {
@@ -124,11 +169,18 @@ async function promote() {
   const cats = await db('categories?select=key,name_ar,subs&order=sort');
   const validCat = new Set(cats.flatMap((c) => c.subs.map((s) => `${c.key}:${s}`)));
   const authors = await db('authors?select=key,name_ar,name_en&limit=100000');
-  const works = await db('works?select=id,author_key&limit=100000');
+  const works = await db('works?select=id,author_key,alt_titles&limit=100000');
   const eds = await db('editions?select=work_id,lang,title,isbn13&limit=200000');
   const byIsbn = new Map(eds.filter((e) => e.isbn13).map((e) => [e.isbn13, e.work_id]));
   const authorOf = new Map(works.map((w) => [w.id, w.author_key]));
   const byTitleAuthor = new Map(eds.map((e) => [`${norm(e.title)}|${authorOf.get(e.work_id)}`, e.work_id]));
+  // also the English/original titles we know for each work, so a book imported in the other language joins the same work
+  for (const w of works) for (const t of w.alt_titles || []) { const k = `${norm(t)}|${w.author_key}`; if (norm(t) && !byTitleAuthor.has(k)) byTitleAuthor.set(k, w.id); }
+  // same title under a differently spelled author name (هوفستاتر / هوفستادر): match when the two names share a word
+  const byTitle = new Map();
+  for (const [k, wid] of byTitleAuthor) { const t = k.split('|')[0]; if (t.length > 3) (byTitle.get(t) || byTitle.set(t, []).get(t)).push(wid); }
+  const authorWords = (key) => { const a = authors.find((x) => x.key === key); return new Set(norm(`${a?.name_ar || ''} ${a?.name_en || ''}`).split(' ').filter((w) => w.length > 2)); };
+  const sameAuthorish = (wid, names) => { const ws = authorWords(authorOf.get(wid)); return names.some((n) => norm(n).split(' ').some((w) => w.length > 2 && ws.has(w))); };
   // never index or look up an empty name: an author with no English name once swallowed every book whose author_en was blank
   const authorByName = new Map(authors.flatMap((a) => [[norm(a.name_ar), a.key], [norm(a.name_en), a.key]]).filter(([k]) => k && k.length > 2));
   const byName = (n) => { const k = norm(n); return k && k.length > 2 ? authorByName.get(k) : undefined; };
@@ -172,6 +224,10 @@ ${lines}
         }
         // existing work?
         let wid = (it.isbn13 && byIsbn.get(it.isbn13)) || byTitleAuthor.get(`${norm(title)}|${ak}`) || (r.title_en && byTitleAuthor.get(`${norm(r.title_en)}|${ak}`));
+        if (!wid) {
+          const names = [r.author_ar, r.author_en, it.author].filter(Boolean);
+          for (const t of [title, r.title_en].filter(Boolean)) { const hit = (byTitle.get(norm(t)) || []).find((w) => sameAuthorish(w, names)); if (hit) { wid = hit; break; } }
+        }
         const cats = (r.cats || []).filter((c) => validCat.has(c)).slice(0, 2);
         if (!wid) {
           if (!cats.length) { await done('review', 'no valid category'); continue; }
@@ -180,9 +236,11 @@ ${lines}
           await db('works', { method: 'POST', prefer: 'return=minimal', body: {
             id: wid, author_key: ak, cats, moods: (r.moods || []).filter((m) => MOODS.includes(m)).slice(0, 3), topics: (r.topics || []).slice(0, 3).map(String),
             year: r.year ? String(r.year) : it.raw?.year ? String(it.raw.year) : null, orig_lang: r.orig_lang || null, difficulty: r.dif || null, length: r.len || null,
-            description: r.known && r.d ? String(r.d).slice(0, 400) : null, desc_source: r.known && r.d ? 'ai' : null, source: it.source
+            description: r.known && r.d ? String(r.d).slice(0, 400) : null, desc_source: r.known && r.d ? 'ai' : null, source: it.source,
+            alt_titles: [...new Set([title, r.title_en].filter(Boolean).map(String))]
           } });
-          workIds.add(wid);
+          workIds.add(wid); authorOf.set(wid, ak);
+          for (const t of [title, r.title_en].filter(Boolean)) { byTitleAuthor.set(`${norm(t)}|${ak}`, wid); if (norm(t).length > 3) (byTitle.get(norm(t)) || byTitle.set(norm(t), []).get(norm(t))).push(wid); }
         }
         const hasLang = eds.some((e) => e.work_id === wid && e.lang === lang);
         if (!hasLang) {
@@ -225,6 +283,7 @@ try {
   if (cmd === 'crawl') for (const s of sources) await crawl(s);
   else if (cmd === 'enrich') await enrich();
   else if (cmd === 'promote') await promote();
-  else if (cmd === 'all') { for (const s of sources) { try { await crawl(s); } catch (e) { log(`crawl ${s} failed: ${e.message}`); } } await enrich(); if (process.env.ANTHROPIC_API_KEY) await promote(); else log('ANTHROPIC_API_KEY missing: skipped promote'); }
+  else if (cmd === 'dedupe') await dedupe();
+  else if (cmd === 'all') { for (const s of sources) { try { await crawl(s); } catch (e) { log(`crawl ${s} failed: ${e.message}`); } } await enrich(); if (process.env.ANTHROPIC_API_KEY) { await promote(); if (args.dedupe) await dedupe(); } else log('ANTHROPIC_API_KEY missing: skipped promote'); }
   else { console.log('commands: crawl | enrich | promote | all'); process.exit(1); }
 } catch (e) { console.error(e); process.exit(1); }
