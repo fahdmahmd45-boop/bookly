@@ -2,7 +2,8 @@
 // code-only Arabic emails, site URL, redirect allow-list, 6-digit codes, password rules.
 // Needs SUPABASE_ACCESS_TOKEN (a personal access token) — stored as a GitHub secret only.
 const REF = 'zreeujxmqdlelgqjgzhu';
-const SITE = 'https://bookly-jet-theta.vercel.app';
+const SITE = 'https://readbookly.vercel.app';
+const OLD = 'https://bookly-jet-theta.vercel.app';
 const token = process.env.SUPABASE_ACCESS_TOKEN;
 if (!token) { console.error('Missing SUPABASE_ACCESS_TOKEN'); process.exit(1); }
 
@@ -16,7 +17,7 @@ const mail = (title, line) => `<div dir="rtl" style="font-family:-apple-system,'
 
 const body = {
   site_url: SITE,
-  uri_allow_list: `${SITE}/**,https://*-kfupm1.vercel.app/**,http://localhost:3000/**`,
+  uri_allow_list: `${SITE}/**,${OLD}/**,https://*-kfupm1.vercel.app/**,http://localhost:3000/**`,
   mailer_otp_length: 6,
   mailer_otp_exp: 3600,
   password_min_length: 8,

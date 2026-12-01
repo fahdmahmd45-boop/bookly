@@ -1,7 +1,7 @@
 // Shared helpers for the Bookly importer. Runs in Node 22 (GitHub Actions). No dependencies.
 export const SB_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SB_KEY_RAW = () => process.env.SUPABASE_SERVICE_ROLE_KEY;
-export const UA = 'BooklyBot/1.0 (+https://bookly-jet-theta.vercel.app; book discovery, not a store)';
+export const UA = 'BooklyBot/1.0 (+https://readbookly.vercel.app; book discovery, not a store)';
 
 export function need(name, v) { if (!v) { console.error(`Missing ${name}`); process.exit(1); } return v; }
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
