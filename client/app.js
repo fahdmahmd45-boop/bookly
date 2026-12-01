@@ -143,7 +143,7 @@ function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0
   ${topbar({brand:1})}
   <h1 class="hero-t">وش تقرأ بعدين؟</h1>
   <a class="search big" href="#browse" id="hs" style="text-decoration:none"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>ابحث بالعنوان، الكاتب، الموضوع أو ISBN</a>
-  <div class="adv"><h2>شريك القراءة</h2><p>قل له وش في بالك، يسألك كم سؤال لين يفهمك، وبعدها يجهّز لك ٣ كتب ملفوفة تكشفها في صفحة خاصة.</p>
+  <div class="adv"><h2>شريك القراءة</h2><p>قل له وش في بالك، يسألك كم سؤال لين يفهمك، وبعدها يحط لك ٣ كتب ملفوفة على رف، وتقشّرها بنفسك.</p>
    <div class="chips">${['أبي كتاب عن السياسة','أبي أقرأ شعر','مبتدئ في الذكاء الاصطناعي','رواية غامضة وقصيرة'].map(q=>`<button class="chip" data-ask="${esc(q)}">${q}</button>`).join('')}</div></div>
   ${reading.length?`<div class="sec"><h2>تقرأه الحين</h2><a href="#library">مكتبتي</a></div><div class="hrow">${reading.map(card).join('')}</div>`:''}
   ${goal?`<div class="sec"><h2>هدف ${MONTHS[+m.slice(5)-1]}</h2><a href="#library-lists">القوائم</a></div><div class="goal"><b>${num(readM)} من ${num(goal)} كتب</b><div class="bar"><i style="width:${Math.min(100,readM/goal*100)}%"></i></div></div>`:''}
@@ -488,7 +488,7 @@ function customForm(is,title,g,editId){openSheet(shHead(g?'لقينا الكتا
 
 /* ================= ADVISOR ================= */
 let chat=[],busyAI=false,sampleFn=undefined,LS_={};
-const START={role:'ai',text:'هلا! عن وش حاب تقرا؟ قل لي موضوع يشغلك، أو كتاب عجبك، أو حتى مزاجك الحين. أسألك كم سؤال، وبعدها أجهّز لك ٣ كتب ملفوفة تكشفها بنفسك.',options:['رواية تاخذني لعالم ثاني','أبي أفهم السياسة','شي خفيف وممتع','كتاب يغيّر طريقة تفكيري','فاجئني']};
+const START={role:'ai',text:'هلا! عن وش حاب تقرا؟ قل لي موضوع يشغلك، أو كتاب عجبك، أو حتى مزاجك الحين. أسألك كم سؤال، وبعدها أحط لك ٣ كتب ملفوفة على الرف تقشّرها بنفسك.',options:['رواية تاخذني لعالم ثاني','أبي أفهم السياسة','شي خفيف وممتع','كتاب يغيّر طريقة تفكيري','فاجئني']};
 function advisor(){const v=$('view');if(!chat.length)chat=[{...START}];
   v.innerHTML=`<section class="scr"><div class="chatwrap">${topbar({title:'شريك القراءة',extra:'<button class="tb-txt" id="newChat">محادثة جديدة</button>'})}
   <div class="chat" id="chat"></div><form class="composer" id="cmp"><input id="cin" placeholder="مثلًا: أبي أفهم سياسة الخليج" aria-label="اكتب لشريك القراءة" autocomplete="off"><button aria-label="أرسل"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
@@ -501,10 +501,7 @@ function note(){const n=$('aiNote');if(!n)return;if(sampleFn&&ACC){n.textContent
   n.textContent='المستشار الذكي غير متاح الحين، فنستخدم مستشار Bookly المبسّط.'}
 function drawChat(){const c=$('chat');if(!c)return;c.innerHTML='';
   chat.forEach((m,i)=>{const d=document.createElement('div');d.className='msg '+(m.role==='me'?'me':'ai')+(m.typing?' typing':'');d.textContent=m.text;c.appendChild(d);
-    if(m.recs&&m.recs.length){const r=document.createElement('div');r.className='ready';const ch=m.chosen&&W[m.chosen];
-      r.innerHTML=ch?`<div class="ready-ic done">✓</div><div><b>اخترت «${esc(edOf(ch).t)}»</b><span>من ${num(m.recs.length)} كتب جهّزتها لك</span></div><a class="btn sm" href="#book-${ch.id}">صفحته</a>`
-       :`<div class="ready-ic"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="14" rx="1"/><path d="M12 7v14M4 12h16M12 7c-2-4-6-4-6-1s4 1 6 1c2 0 6 1 6-1s-4-3-6 1"/></svg></div><div><b>${num(m.recs.length)} كتب ملفوفة جاهزة لك</b><span>${esc(m.summary||'على حسب كلامك')}</span></div><button class="btn acc sm">افتح الكتب</button>`;
-      if(!ch){r.querySelector('button').onclick=()=>openReveal(m);loadReveal().catch(()=>{})}c.appendChild(r)}
+    if(m.recs&&m.recs.length){const r=document.createElement('div');r.className='sb-host';c.appendChild(r);mountShelf(r,m)}
     if(m.options&&m.options.length&&i===chat.length-1&&!busyAI){const o=document.createElement('div');o.className='opts';m.options.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>send(t);o.appendChild(b)});c.appendChild(o)}});
   const last=c.lastElementChild;if(last)last.scrollIntoView({behavior:'smooth',block:'nearest'})}
 async function send(text){if(busyAI)return;if(route.cur!=='advisor'){location.hash='#advisor';await new Promise(r=>setTimeout(r,30))}if(!chat.length)chat=[{...START}];
@@ -567,31 +564,31 @@ function localAI(text){const t=norm(text),f=LS_;
   const dl={light:'خفيف وسهل',deep:'عميق',short:'قصير',any:''}[f.depth]||'';const summ=[f.sub||(f.cat?CATBY[f.cat][1]:'مفاجأة'),dl].filter(Boolean).join('، ');
   return{role:'ai',text:'تمام، فهمت عليك. جهّزت لك كتبك، افتحها واكشفها بنفسك.',recs,summary:summ}}
 
-/* ================= REVEAL PAGE ================= */
-let REV=null,REVCTL=null;
-function openReveal(m){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}if(m.recs&&!m.chosen&&!m.rv)m.recs=fill3(m.recs.filter(r=>W[r.id]));try{window.__booklyAC=window.__booklyAC||new(window.AudioContext||window.webkitAudioContext)();window.__booklyAC.resume()}catch(e){}REV=m;loadReveal().catch(()=>{});location.hash='#reveal'}
-function loadReveal(){if(window.BooklyReveal)return Promise.resolve();return loadReveal.p||(loadReveal.p=new Promise((ok,no)=>{const s=document.createElement('script');s.src='/reveal.js?v='+((window.BOOKLY_V||{}).reveal||'1');s.async=true;s.onload=ok;s.onerror=()=>{loadReveal.p=null;no()};document.head.appendChild(s)}))}
-function revealPage(){const v=$('view');const m=REV;if(!m||!m.recs){location.hash='#advisor';return}
-  if(m.chosen){const w=W[m.chosen],ed=edOf(w);
-    v.innerHTML=`<section class="rv"><div class="rv-top"><a class="rv-x" href="#advisor" aria-label="رجوع لشريك القراءة">×</a><span>الكشف</span><span></span></div>
-    <div class="rv-done"><div class="rv-cov">${face(w,ed)}</div><h1>اعتمدت «${esc(ed.t)}»</h1><p>انضاف لقائمة «أبي أقرأه» في مكتبتك. بالتوفيق في القراءة.</p>
-    <div class="rv-acts"><a class="btn acc" href="#book-${w.id}">افتح صفحة الكتاب</a><a class="btn" href="#advisor">ارجع لشريك القراءة</a></div></div></section>`;return}
-  v.innerHTML='<div id="rvHost" class="rv2-host"><div class="rv2-load"><i></i></div></div>';
-  loadReveal().then(()=>{if(route.cur!=='reveal'||REV!==m)return;REVCTL&&REVCTL.destroy();
-    REVCTL=BooklyReveal.mount($('rvHost'),{recs:m.recs,W,edOf,face,esc,num,aName,L,summary:m.summary,state:m.rv||(m.rv={}),
+/* ================= SHELF REVEAL (inside the chat) ================= */
+function loadReveal(){if(window.BooklyReveal&&window.BooklyReveal.shelf)return Promise.resolve();return loadReveal.p||(loadReveal.p=new Promise((ok,no)=>{const s=document.createElement('script');s.src='/reveal.js?v='+((window.BOOKLY_V||{}).reveal||'1');s.async=true;s.onload=ok;s.onerror=()=>{loadReveal.p=null;no()};document.head.appendChild(s)}))}
+function shelfFill(m){if(m.shelf&&m.shelf.every(id=>W[id]))return m.shelf;const ex=new Set(m.recs.map(r=>r.id)),out=[];
+  const mine=Object.keys(S.lib).filter(id=>W[id]&&!W[id].custom&&!ex.has(id));for(const id of mine.sort(()=>Math.random()-.5)){if(out.length>=8)break;out.push(id);ex.add(id)}
+  for(const r of m.recs)for(const w of similar(W[r.id],8,ex)){if(out.length>=22)break;out.push(w.id);ex.add(w.id)}
+  for(const w of catalog().sort(()=>Math.random()-.5)){if(out.length>=26)break;if(!ex.has(w.id)&&!w.custom){out.push(w.id);ex.add(w.id)}}
+  return m.shelf=out.sort(()=>Math.random()-.5)}
+function mountShelf(host,m){if(!m.chosen&&!m.rv)m.recs=fill3(m.recs.filter(r=>W[r.id]));const recs=m.recs.filter(r=>W[r.id]);if(!recs.length)return;
+  recs.forEach(r=>{if(!r.hint)r.hint=hintOf(W[r.id])});
+  host.innerHTML='<div class="sb-card"><div class="sb-h">جاري ترتيب الرف…</div><div class="sb-shelf"><div class="sb-wall"></div><div class="sb-plank"></div></div></div>';
+  loadReveal().then(()=>{if(!host.isConnected)return;
+    BooklyReveal.shelf(host,{recs,fill:shelfFill(m),W,edOf,face,esc,aName,col,L,chosen:m.chosen,state:m.rv||(m.rv={}),
       onOpen:id=>addSeen(id),
       onRead:id=>{const ed=edOf(W[id]);setL(id,{st:'read',fin:L(id).fin||today(),ed:ed.lang});toast('علّمناه «قرأته»، وما بيتكرر عليك')},
       onNope:id=>{if(!S.nope.includes(id))S.nope.push(id);save();toast('ما بنرشّحه لك مرة ثانية')},
-      onChoose:id=>{const ed=edOf(W[id]);setL(id,{st:L(id).st==='read'?'read':'want',ed:ed.lang});m.chosen=id},
-      onDone:()=>{if(route.cur==='reveal')revealPage()},
-      onNotThese:()=>{const names=m.recs.map(r=>edOf(W[r.id]).t).join('، ');location.hash='#advisor';setTimeout(()=>send('الكتب اللي جهّزتها ما ناسبتني: '+names),60)},
-      onExit:()=>{location.hash='#advisor'}})}).catch(()=>{v.innerHTML='<p style="padding:40px;text-align:center">ما قدرنا نحمّل صفحة الكشف. تأكد من الاتصال وجرّب مرة ثانية.</p>'})}
+      onChoose:id=>{const ed=edOf(W[id]);setL(id,{st:L(id).st==='read'?'read':'want',ed:ed.lang});m.chosen=id;toast('انضاف لـ«أبي أقرأه» في مكتبتك')},
+      onDone:()=>{if(route.cur==='advisor')drawChat()},
+      onNotThese:()=>{const names=recs.map(r=>edOf(W[r.id]).t).join('، ');send(m.chosen?'رشّح لي كتب ثانية':'الكتب اللي جهّزتها ما ناسبتني: '+names)}})}).catch(()=>{host.querySelector('.sb-h').textContent='ما قدرنا نحمّل الرف. تأكد من الاتصال وجرّب مرة ثانية.'})}
+function openReveal(){location.hash='#advisor'}
 
 /* ================= ROUTER ================= */
-function route(keep){const h=location.hash.slice(1)||'home';if(!keep)closeSheet();let v=h.split('-')[0];route.cur=v;if(v!=='reveal'&&REVCTL){REVCTL.destroy();REVCTL=null}document.body.classList.toggle('immersive',v==='reveal');
+function route(keep){const h=location.hash.slice(1)||'home';if(!keep)closeSheet();let v=h.split('-')[0];if(v==='reveal'){location.replace('#advisor');return}route.cur=v;document.querySelector('.sb-ov')?.remove();document.documentElement.classList.remove('sb-lock');
   document.querySelectorAll('.tabbar a[data-v]').forEach(a=>{const on=a.dataset.v===v||(v==='book'&&false)||(v==='author'&&a.dataset.v==='browse')||(v==='cat'&&a.dataset.v==='browse');on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
   if(v==='home')home();else if(v==='advisor')advisor();else if(v==='browse')browse();else if(v==='library')library(h.split('-')[1]||'shelf');
-  else if(v==='reveal')revealPage();else if(v==='book')bookPage(h.slice(5));else if(v==='author')authorPage(h.slice(7));else if(v==='cat'){const[,k,i]=h.split('-');catPage(k,i!=null?+i:null)}else{location.hash='#home';return}
+  else if(v==='book')bookPage(h.slice(5));else if(v==='author')authorPage(h.slice(7));else if(v==='cat'){const[,k,i]=h.split('-');catPage(k,i!=null?+i:null)}else{location.hash='#home';return}
   if(!keep)scrollTo(0,0)}
 function render(keep){const y=scrollY;route(!!keep);if(keep)scrollTo(0,y)}
 const RMQ=matchMedia('(prefers-reduced-motion: reduce)');
