@@ -246,7 +246,7 @@ async function userPage(u){const v=$('view');u=String(u||'').toLowerCase();const
   </section>`;
   v.querySelectorAll('[data-ul]').forEach(b=>b.onclick=()=>{const k=b.dataset.ul;if(k==='diary'){const d=$('diary');d&&d.scrollIntoView({behavior:'smooth'});return}
     if(!p.can_view){toast('الحساب خاص');return}if(p[k+'_hidden']){toast('صاحب الحساب مخفي القائمة');return}followListSheet(p,k)});
-  const um=$('upMore');if(um)um.onclick=()=>userMenu(p.username,p.i_blocked,()=>userPage(u));
+  const um=$('upMore');if(um)um.onclick=()=>userMenu(p.username,p.i_blocked,()=>{UCACHE&&delete UCACHE[u];userPage(u)},p.follows_me&&!p.i_blocked?p.id:null);
   const ub=$('upUnblock');if(ub)ub.onclick=()=>userMenu(p.username,true,()=>userPage(u));
   if(p.me){$('upEdit').onclick=()=>{location.hash='#edit'};$('upShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Bookly');
 }
@@ -419,8 +419,9 @@ async function dmPage(u){const v=$('view');u=String(u||'').toLowerCase();if(!ACC
 addEventListener('hashchange',()=>{if(!location.hash.startsWith('#dm-'))clearInterval(dmPoll)});
 
 /* ---------- block / unblock, from a profile or a conversation ---------- */
-function userMenu(username,blocked,after){openSheet(shHead('@'+username)+`<button class="opt" id="umB"><span><b>${blocked?'فك الحظر':'احظر هذا الحساب'}</b><small>${blocked?'يقدر يتابعك ويراسلك مرة ثانية حسب إعداداتك.':'ما يقدر يتابعك ولا يراسلك ولا يلقى صفحتك، وتنشال المتابعة بينكم.'}</small></span></button>`);
-  $('umB').onclick=async()=>{if(!blocked&&!confirm('تحظر @'+username+'؟'))return;try{await SA().rpc('block_user',{p_username:username,p_on:!blocked});closeSheet();toast(blocked?'فكّينا الحظر':'حظرناه');after&&after()}catch(e){toast('ما قدرنا')}}}
+function userMenu(username,blocked,after,rmId){openSheet(shHead('<bdi dir="ltr">@'+esc(username)+'</bdi>')+(rmId?`<button class="opt" id="umR"><span><b>شيله من متابعيني</b><small>ما راح يوصله تنبيه. يقدر يتابعك مرة ثانية، وإذا حسابك خاص يحتاج موافقتك.</small></span></button>`:'')+`<button class="opt" id="umB"><span><b>${blocked?'فك الحظر':'احظر هذا الحساب'}</b><small>${blocked?'يقدر يتابعك ويراسلك مرة ثانية حسب إعداداتك.':'ما يقدر يتابعك ولا يراسلك ولا يلقى صفحتك، وتنشال المتابعة بينكم.'}</small></span></button>`);
+  $('umB').onclick=async()=>{if(!blocked&&!confirm('تحظر @'+username+'؟'))return;try{await SA().rpc('block_user',{p_username:username,p_on:!blocked});closeSheet();toast(blocked?'فكّينا الحظر':'حظرناه');after&&after()}catch(e){toast('ما قدرنا')}};
+  if(rmId)$('umR').onclick=async()=>{if(!confirm('تشيل @'+username+' من متابعينك؟'))return;try{await SA().removeFollower(rmId);closeSheet();toast('شلناه من متابعينك');after&&after()}catch(e){toast('ما قدرنا')}}}
 async function blocksSheet(){openSheet(shHead('الحسابات المحظورة')+'<div class="up-load"><i></i></div>');let list=[];try{list=await SA().rpc('my_blocks')}catch(e){}
   openSheet(shHead('الحسابات المحظورة')+(list.length?list.map(x=>`<div class="ul-row"><span class="ul-a">${avatarHTML(x)}<span><b>${esc(x.display_name||x.username)}</b><small dir="ltr">@${esc(x.username)}</small></span></span><button class="btn sm" data-ub="${esc(x.username)}">فك الحظر</button></div>`).join(''):'<p class="sub">ما حظرت أحد.</p>'));
   $('sheetIn').querySelectorAll('[data-ub]').forEach(b=>b.onclick=async()=>{try{await SA().rpc('block_user',{p_username:b.dataset.ub,p_on:false});b.closest('.ul-row').remove();toast('فكّينا الحظر')}catch(e){toast('ما قدرنا')}})}
