@@ -391,18 +391,25 @@ a,button{-webkit-tap-highlight-color:transparent}
 
 /* ================= app chrome v2: one clean top bar everywhere ================= */
 .scr{padding-top:0}
-.tb{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;min-height:60px;margin:0 -18px 8px;padding:calc(8px + env(safe-area-inset-top)) 18px 8px;
-  background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(1.5) blur(14px);backdrop-filter:saturate(1.5) blur(14px);border-bottom:1px solid transparent}
-.tb-t{flex:1;font-size:22px;font-weight:700;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tb .brand{flex:1;font-size:22px}
+.tb{position:sticky;top:0;z-index:20;margin:0 -8px 12px;padding:calc(8px + env(safe-area-inset-top)) 0 6px;background:linear-gradient(var(--bg) 72%,transparent)}
+.tb-in{display:flex;align-items:center;gap:4px;height:54px;padding:0 14px 0 8px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 18px -12px rgba(0,0,0,.35)}
+.tb-t{flex:0 1 auto;position:relative;font-size:18px;font-weight:400;margin:0 2px 0 0;padding:0 14px;white-space:nowrap;line-height:36px;height:36px}
+.tb-t span{position:relative;z-index:1}
+.tb-ring{position:absolute;left:-8px;right:-8px;top:-5px;width:calc(100% + 16px);height:calc(100% + 10px);overflow:visible;transform:rotate(-3deg);pointer-events:none}
+.tb-ring path{fill:none;stroke:var(--acc);stroke-width:2.6;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:0;animation:tbring .75s cubic-bezier(.6,.05,.3,1) .12s both}
+@keyframes tbring{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.tb-ring path{animation:none}}
+.tb-sp{flex:1}
+.tb-a{margin-inline-start:auto}
+.tb .brand{flex:1;font-size:18px;font-weight:400;justify-content:flex-end}
+.tb .brand i{width:16px;height:20px}
 .tb-a{display:flex;align-items:center;gap:6px;flex:none}
-.tb-i{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;padding:0;flex:none;transition:transform .12s}
+.tb-i{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--ink);display:grid;place-items:center;padding:0;flex:none;transition:transform .12s,background .15s}
 .tb-i:active{transform:scale(.92)}
-.tb-i svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tb-p{border-color:transparent;background:none}
-.tb-p .av{width:34px;height:34px;font-size:14px}
+.tb-i svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tb-in>.tb-i[data-back]{margin-inline-start:-6px;margin-inline-end:4px}
+.tb-p:has(.av){border:0;background:none}.tb-p .av{width:36px;height:36px;font-size:14px}
 .tb-p svg{width:22px;height:22px}
-.tb-txt{height:40px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:13px;font-weight:500;white-space:nowrap}
 .hero-t{font-size:26px;letter-spacing:-.3px;margin:6px 0 14px}
 /* library numbers: one quiet strip instead of three boxes */
 .kpi{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 4px}
@@ -435,4 +442,4 @@ a,button{-webkit-tap-highlight-color:transparent}
 .pick.on .pick-c{background:var(--acc);border-color:var(--acc);transform:scale(1.06)}
 .pick.on .pick-c::after{content:"";position:absolute;left:7px;top:3px;width:6px;height:11px;border:solid #fff;border-width:0 2.4px 2.4px 0;transform:rotate(45deg)}
 .pick.on .pick-t{font-weight:600}
-@media(min-width:900px){.tb{margin:0 0 8px;padding:12px 0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;position:static}.tb .brand{visibility:hidden}}
+@media(min-width:900px){.tb{margin:0 0 12px;padding:12px 0 6px}.tb .brand{visibility:hidden}}
