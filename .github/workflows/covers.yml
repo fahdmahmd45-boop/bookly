@@ -1,22 +1,29 @@
-name: Attach covers
+name: Review covers
 
+# A vision model checks every cover not yet reviewed and takes product photos, wrong covers and blanks off the site.
+# The import run does this after each promote too; this workflow is for reviewing the whole catalogue on demand.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['scripts/import/covers.json']
+    inputs:
+      limit:
+        description: 'Max covers to check'
+        default: '3000'
+
+concurrency:
+  group: covers
+  cancel-in-progress: false
 
 jobs:
-  covers:
+  review:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 120
     env:
       SUPABASE_URL: https://zreeujxmqdlelgqjgzhu.supabase.co
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm i --no-save --no-audit --no-fund sharp@0.34
-      - run: node scripts/import/covers-from.mjs
+      - run: node scripts/import/covercheck.mjs ${{ github.event.inputs.limit || '3000' }}
