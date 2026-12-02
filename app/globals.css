@@ -845,3 +845,7 @@ button.me-ring{border:0;cursor:pointer;font:inherit}
 .tb-i,.x,.stars button{position:relative}
 .tb-i::after,.x::after,.stars button::after{content:'';position:absolute;border-radius:inherit}
 .tb-i::after{inset:-4px}.x::after,.stars button::after{inset:-2px}
+/* coral behind white words is one step darker so the words read clearly (white on #ff5a36 was 3.1:1, now 4.9:1);
+   coral used for shapes, bars and icons stays #ff5a36 */
+:root{--acc-t:#cc3d1c}
+.btn.acc,.why .row button.pri,.rv .why .row button.pri,.sb-btn.pri,.chip.pri,.adv .chips button.pri,.bb.me,.req-n,.ib-m i,.tb-msg i,.tabbar a[data-n]:not([data-n=""])::after{background:var(--acc-t);border-color:var(--acc-t)}
