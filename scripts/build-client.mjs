@@ -5,7 +5,7 @@ import { copyFile, mkdir } from 'node:fs/promises';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 
-const files = ['app', 'reveal'];
+const files = ['app', 'reveal', 'share'];
 const out = {};
 for (const f of files) {
   let src = await readFile(`client/${f}.js`, 'utf8');

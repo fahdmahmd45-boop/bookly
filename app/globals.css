@@ -502,7 +502,12 @@ img.av{object-fit:cover;background:var(--soft);padding:0}
 .rs-big{display:flex;flex-direction:column;align-items:center;flex:none;min-width:84px}.rs-big b{font-size:34px;font-weight:400;line-height:1.1}.rs-big .st5{font-size:13px}.rs-big small{font-size:12px;color:var(--mut);margin-top:4px}
 .rs-bars{flex:1;display:grid;gap:4px}.rs-bars div{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--mut)}
 .rs-bars i{flex:1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden;display:block}.rs-bars em{display:block;height:100%;background:var(--acc);border-radius:3px}
-.rv-mine{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:var(--bg)}
+.rv-mine{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:var(--bg);position:relative}
+.rv-mine.can-sh{cursor:pointer}
+.rv-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rq-w{position:relative}.rq-w .rq{padding-bottom:12px}
+.rq-sh{position:absolute;bottom:10px;left:10px;min-height:36px;display:inline-flex;align-items:center;gap:5px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px}
+.rq-sh svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .rv-mine b{font-weight:400;margin-inline-end:8px}.rv-mine p{margin:6px 0 0;font-size:14px;line-height:1.6}.rv-mine small{display:block;margin-top:6px;color:var(--mut);font-size:12px}
 .rvw{border-top:1px solid var(--line);padding:12px 0}
 .rvw header{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -772,3 +777,20 @@ button.me-ring{border:0;cursor:pointer;font:inherit}
 .rs{position:relative;display:block;color:inherit;text-decoration:none}
 .rs-c{position:relative;display:block;aspect-ratio:2/3;border-radius:2px 5px 5px 2px;overflow:hidden}.rs-c .bk{position:absolute;inset:0;font-size:6px;aspect-ratio:auto}
 .rs-b{position:absolute;bottom:5px;left:5px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;line-height:1;padding:4px 6px;border-radius:999px}
+
+/* share card sheet (client/share.js) */
+.shc{display:flex;flex-direction:column;align-items:center;gap:12px}
+.shc-pv canvas{display:block;width:150px;height:267px;border-radius:12px;box-shadow:0 16px 30px -14px rgba(20,20,20,.45);background:var(--soft)}
+.shc-looks{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.shc-looks .chip{min-height:44px;padding:0 15px}
+.shc-h{align-self:stretch;font-size:13px;color:var(--mut)}
+.shc-tg{align-self:stretch;display:flex;flex-wrap:wrap;gap:6px;margin-top:-4px}
+.shc-tg button{min-height:40px;padding:0 12px;border-radius:999px;font-size:13px;display:inline-flex;align-items:center;gap:5px;background:var(--card);color:var(--mut);border:1px solid var(--line)}
+.shc-tg svg{display:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.shc-tg button[aria-pressed=true]{background:var(--acc2);color:var(--ink);border-color:var(--acc)}
+.shc-tg button[aria-pressed=true] svg{display:block}
+.shc-n{align-self:stretch;margin:-4px 0 0;font-size:12px;color:var(--mut)}
+.shc .btn{font-weight:400}
+.shc-save{align-self:stretch}
+.shc-go{align-self:stretch;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.shc-go .btn{min-height:46px;font-size:14px;padding:0 6px}
