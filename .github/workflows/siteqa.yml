@@ -1,0 +1,22 @@
+name: Site QA
+
+# Opens the live site at phone size in dark and light mode and reports console errors, failed requests,
+# broken images and sideways overflow. Screenshots are kept as a run artifact.
+on:
+  workflow_dispatch:
+
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+      - run: node scripts/qa/site.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qa-out
+          path: qa-out
