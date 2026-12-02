@@ -570,6 +570,18 @@ async function notifsPage(){const v=$('view');const tb=topbar({back:1,title:'ا�
   if(list.some(x=>x.new)||BADGE.nt){try{await SA().rpc('notif_seen')}catch(e){}BADGE.nt=0;paintBadges()}}
 
 /* ---------- admin (#admin): book requests and the review queue. The server checks is_admin on every call. ---------- */
+/* AI usage per function (ai_usage_report, admins only): calls, tokens, cost from the model's real prices */
+const FN_AR={advisor:'شريك القراءة',moderation:'فحص المراجعات',classify:'تصنيف الكتب',covercheck:'فحص الأغلفة',authors:'البحث عن الكتّاب',other:'غيره'};
+async function aiReport(box,days){box.innerHTML='<div class="up-load"><i></i></div>';let r=null;try{r=await SA().rpc('ai_usage_report',{p_days:days})}catch(e){}
+  if(!box.isConnected)return;if(!r){box.innerHTML='<p class="sub">ما قدرنا نجيب التقرير.</p>';return}
+  const usd=n=>'US\x24'.slice(2)+(+n||0).toFixed((+n||0)<1?4:2),k=n=>num(Math.round((+n||0)/100)/10)+'K';
+  box.innerHTML=`<div class="seg" role="group" style="margin:12px 0">${[1,7,30].map(d=>`<button data-ad="${d}" aria-pressed="${days===d}">${d===1?'اليوم':'آخر '+num(d)+' يوم'}</button>`).join('')}</div>
+    <div class="ai-tot"><div><b>${usd(r.total.cost)}</b><span>التكلفة</span></div><div><b>${num(r.total.calls||0)}</b><span>استدعاء</span></div></div>
+    ${r.by_fn.length?`<div class="ai-tbl" role="table">${r.by_fn.map(x=>`<div class="ai-r" role="row"><b>${esc(FN_AR[x.fn]||x.fn)}<small>${esc(x.model)}${x.source==='import'?' · الاستيراد':''}</small></b>
+      <span>${num(x.calls)} استدعاء${x.failed?` · <em>${num(x.failed)} فشل</em>`:''}</span>
+      <span>دخل ${k(x.input)} (منها مخزّن ${k(x.cached)}) · خرج ${k(x.output)} (تفكير ${k(x.reasoning)})${x.web?' · بحث '+num(x.web):''}</span>
+      <span><b>${x.cost==null?'—':usd(x.cost)}</b>${x.cost_per_call!=null?' · '+usd(x.cost_per_call)+' للاستدعاء':''}${x.avg_ms?' · '+num(Math.round(x.avg_ms/100)/10)+' ث':''}</span></div>`).join('')}</div>`:'<p class="sub">ما فيه استدعاءات في هالفترة.</p>'}`;
+  box.querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>{aiReport.d=+b.dataset.ad;aiReport(box,aiReport.d)})}
 async function adminPage(tab){const v=$('view');tab=tab||adminPage.tab||'req';adminPage.tab=tab;
   const tb=topbar({back:1,title:'الإدارة',noProf:1});v.innerHTML=`<section class="scr adm">${tb}<div class="up-load"><i></i></div></section>`;
   let q=null;try{q=await SA().rpc('admin_queue')}catch(e){}if(route.cur!=='admin')return;
@@ -577,8 +589,8 @@ async function adminPage(tab){const v=$('view');tab=tab||adminPage.tab||'req';ad
   const rq=q.requests||[],rv=q.reviews||[];
   const catOpts=CATS.map(([k,n,ss])=>`<optgroup label="${esc(n)}">${ss.map(x=>`<option value="${k}:${esc(x)}">${esc(x)}</option>`).join('')}</optgroup>`).join('');
   v.innerHTML=`<section class="scr adm">${tb}
-    <div class="seg" role="group" style="margin-top:6px"><button data-at="req" aria-pressed="${tab==='req'}">طلبات الكتب ${rq.length?'('+num(rq.length)+')':''}</button><button data-at="rv" aria-pressed="${tab==='rv'}">المراجعات ${rv.length?'('+num(rv.length)+')':''}</button></div>
-    ${tab==='req'?(rq.length?rq.map(r=>`<form class="adm-c" data-rq="${r.id}">
+    <div class="seg" role="group" style="margin-top:6px"><button data-at="req" aria-pressed="${tab==='req'}">طلبات الكتب ${rq.length?'('+num(rq.length)+')':''}</button><button data-at="rv" aria-pressed="${tab==='rv'}">المراجعات ${rv.length?'('+num(rv.length)+')':''}</button><button data-at="ai" aria-pressed="${tab==='ai'}">استهلاك الذكاء</button></div>
+    ${tab==='ai'?'<div id="aiRep"><div class="up-load"><i></i></div></div>':tab==='req'?(rq.length?rq.map(r=>`<form class="adm-c" data-rq="${r.id}">
         <div class="adm-h"><b>${esc(r.title)}</b><small>${esc(r.author||'بدون كاتب')} · طلبه <bdi dir="ltr">@${esc(r.username)}</bdi> · ${dShort(r.created_at)}</small>${r.isbn?`<small dir="ltr">ISBN ${esc(r.isbn)}</small>`:''}${r.note?`<p>${esc(r.note)}</p>`:''}</div>
         <p class="sub">تأكد من البيانات من مصدر موثوق قبل ما تعتمد.</p>
         <label class="field"><span>العنوان</span><input name="t" value="${esc(r.title)}" dir="auto" required></label>
@@ -594,6 +606,7 @@ async function adminPage(tab){const v=$('view');tab=tab||adminPage.tab||'req';ad
         <div class="adm-b"><button class="btn acc sm" data-a="publish">انشرها</button><button class="btn sm" data-a="hide">أخفها</button><button class="btn sm ghost-danger" data-a="delete">احذفها</button></div></div>`}).join(''):'<div class="empty"><b>ما فيه شي ينتظرك</b></div>')}
   </section>`;
   v.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>adminPage(b.dataset.at));
+  {const ar=$('aiRep');if(ar)aiReport(ar,aiReport.d||7)}
   v.querySelectorAll('[data-rq]').forEach(f=>{const id=f.dataset.rq,g=n=>f.elements[n].value.trim();
     f.onsubmit=async e=>{e.preventDefault();const ex=g('x');if(!ex&&(!g('t')||!g('aa')||!g('c'))){toast('العنوان والكاتب والتصنيف لازمة');return}
       try{const wid=await SA().rpc('admin_approve_request',{p_id:id,p_title:g('t'),p_author_ar:g('aa'),p_author_en:g('ae'),p_cat:g('c'),p_lang:g('l'),p_desc:g('d'),p_year:g('y'),p_publisher:g('p'),p_isbn:g('i'),p_existing_work:ex||null});

@@ -19,7 +19,7 @@ ${list}
 
 بعد البحث سجّل النتيجة كلها في أداة save_authors مرة وحدة: عنصر لكل كتاب.`;
   if (useOpenAI()) {
-    const o = await openaiJSON([{ text: prompt.replace('سجّل النتيجة كلها في أداة save_authors مرة وحدة', 'أرجع {"books":[{"i":0,"author_ar":"","author_en":"","source_url":"","not_book":false}]}') }], { web: true, maxTokens: 3000 });
+    const o = await openaiJSON([{ text: prompt.replace('سجّل النتيجة كلها في أداة save_authors مرة وحدة', 'أرجع {"books":[{"i":0,"author_ar":"","author_en":"","source_url":"","not_book":false}]}') }], { web: true, maxTokens: 3000, fn: 'authors' });
     return Array.isArray(o.books) ? o.books : [];
   }
   const tools = [
