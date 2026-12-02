@@ -4,6 +4,8 @@
    review text and the Bookly mark always show. Fonts: Thmanyah Sans regular only. */
 (()=>{
 const W=540,H=960,X=2;
+const APP='Bookly';/* the app's name on every card: change it here if the name changes */
+const MORE='…التقييم كامل في '+APP;
 const C={bg:'#f7f6f2',page:'#e9e7e2',card:'#ffffff',ink:'#141414',mut:'#6f6c66',line:'#e7e4dd',soft:'#efede7',acc:'#ff5a36',acc2:'#fff0ec',star:'#f5a524'};
 let FONT='Tahoma, sans-serif';
 const f=s=>`400 ${s}px ${FONT}`;
@@ -25,9 +27,9 @@ function clip(ctx,lines,max,size,maxW){if(lines.length<=max)return lines;const k
 /* the biggest size from `sizes` whose wrapped text fits in maxH; at the smallest, cut with … */
 /* maxLines keeps a long review readable on a phone: the card is a taste of it, not the whole text */
 function fit(ctx,text,sizes,lh,maxW,maxH,maxLines){maxLines=maxLines||99;for(const s of sizes){const ls=wrap(ctx,text,s,maxW);if(ls.length<=maxLines&&ls.length*s*lh<=maxH)return{size:s,lines:ls,h:ls.length*s*lh}}
-  const s=sizes[sizes.length-1],n=Math.max(1,Math.min(maxLines,Math.floor(maxH/(s*lh))));const ls=clip(ctx,wrap(ctx,text,s,maxW),n,s,maxW);return{size:s,lines:ls,h:ls.length*s*lh}}
-function lines(ctx,ls,size,lh,x,y,{color=C.ink,align='right',dir='rtl'}={}){ctx.font=f(size);ctx.fillStyle=color;ctx.textAlign=align;ctx.direction=dir;ctx.textBaseline='middle';
-  ls.forEach((l,i)=>ctx.fillText(l,x,y+i*size*lh+size*lh/2));return ls.length*size*lh}
+  const s=sizes[sizes.length-1],n=Math.max(2,Math.min(maxLines,Math.floor(maxH/(s*lh))));const ls=wrap(ctx,text,s,maxW).slice(0,n-1);ls.push({t:MORE,more:1});return{size:s,lines:ls,h:ls.length*s*lh}}
+function lines(ctx,ls,size,lh,x,y,{color=C.ink,align='right',dir='rtl',more=C.mut}={}){ctx.font=f(size);ctx.textAlign=align;ctx.direction=dir;ctx.textBaseline='middle';
+  ls.forEach((l,i)=>{const m=l&&l.more;ctx.fillStyle=m?more:color;ctx.font=f(m?Math.round(size*.82):size);ctx.fillText(m?l.t:l,x,y+i*size*lh+size*lh/2)});return ls.length*size*lh}
 function text(ctx,s,size,x,y,o){return lines(ctx,[s],size,1.3,x,y,o)}
 function star(ctx,cx,cy,r){ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rad=i%2?r*.45:r;ctx.lineTo(cx+rad*Math.cos(a),cy+rad*Math.sin(a))}ctx.closePath()}
 /* five stars from the right (RTL), filled to `v` out of 5, halves included; returns the width */
@@ -40,8 +42,8 @@ const starsW=(size,gap)=>5*(size*.84+(gap??3))-(gap??3);
 function brand(ctx,x,yMid,size,color,notch,book){book=book||size*.8;const bw=book,bh=book*1.25;
   ctx.fillStyle=C.acc;rr(ctx,x,yMid-bh/2,bw,bh,[bw*.17,bw*.25,bw*.25,bw*.17]);ctx.fill();
   const nx=x+bw-bw*.17-bw/3,ny=yMid-bh/2;ctx.fillStyle=notch;ctx.beginPath();ctx.moveTo(nx,ny);ctx.lineTo(nx+bw/3,ny);ctx.lineTo(nx+bw/3,ny+bh*.47);ctx.lineTo(nx+bw/6,ny+bh*.33);ctx.lineTo(nx,ny+bh*.47);ctx.closePath();ctx.fill();
-  text(ctx,'Bookly',size,x+bw+size*.47,yMid-size*.65,{color,align:'left',dir:'ltr'});return bw+size*.47+measure(ctx,'Bookly',size)}
-const brandW=(ctx,size,book)=>(book||size*.8)+size*.47+measure(ctx,'Bookly',size);
+  text(ctx,APP,size,x+bw+size*.47,yMid-size*.65,{color,align:'left',dir:'ltr'});return bw+size*.47+measure(ctx,APP,size)}
+const brandW=(ctx,size,book)=>(book||size*.8)+size*.47+measure(ctx,APP,size);
 function cover(ctx,img,x,y,w,h,{radius=[3,9,9,3],shadow='rgba(20,20,20,.38)',blur=26,dy=14,title=''}={}){
   ctx.save();ctx.shadowColor=shadow;ctx.shadowBlur=blur;ctx.shadowOffsetY=dy;rr(ctx,x,y,w,h,radius);ctx.fillStyle=C.soft;ctx.fill();ctx.restore();
   ctx.save();rr(ctx,x,y,w,h,radius);ctx.clip();
@@ -120,7 +122,7 @@ function dark(ctx,d,im){const lg=ctx.createLinearGradient(270-.342*544,480-.94*5
   const chipsH=d.details.length?chips(ctx,d.details,15,R,0,R-L,st,false):0;
   const bodyTop=top+ch+40,bodyMax=footTop-24-(chipsH?28+chipsH:0)-bodyTop;
   let by=bodyTop;
-  if(d.body){const b=fit(ctx,d.body,[24,22,20],1.7,R-L,bodyMax,10);by+=lines(ctx,b.lines,b.size,1.7,R,by,{color:ink})}
+  if(d.body){const b=fit(ctx,d.body,[24,22,20],1.7,R-L,bodyMax,10);by+=lines(ctx,b.lines,b.size,1.7,R,by,{color:ink,more:'#a19d96'})}
   if(chipsH)chips(ctx,d.details,15,R,by+28,R-L,st,true)}
 
 function ticket(ctx,d,im){ctx.fillStyle=C.page;ctx.fillRect(0,0,W,H);const tx=40,tw=W-80,L=tx+24,R=tx+tw-24,iw=R-L;
@@ -185,7 +187,7 @@ function render(canvas,look,d,im){FONT=getComputedStyle(document.body).fontFamil
 const DL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>';
 const TICK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>';
 async function open(data,ui){
-  try{FONT=getComputedStyle(document.body).fontFamily||FONT;await document.fonts.load(f(24),'بوكلي Bookly ٤٧')}catch(e){}
+  try{FONT=getComputedStyle(document.body).fontFamily||FONT;await document.fonts.load(f(24),'بوكلي '+APP+' ٤٧')}catch(e){}
   const fields=[['name','الاسم',!!data.name],['username','اليوزرنيم',!!data.username],['date','تاريخ القراءة',!!data.readOn],
     ['liked','أعجبني',!!data.liked],['disliked','ما أعجبني',!!data.disliked],['suits','يناسب مين',!!data.forWhom]].filter(x=>x[2]);
   const on={};fields.forEach(([k])=>on[k]=true);
