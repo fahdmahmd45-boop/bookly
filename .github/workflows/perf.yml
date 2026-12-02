@@ -1,0 +1,24 @@
+name: Site speed
+
+# Measures the live site as a phone sees it: server response times, what a first visit downloads,
+# main-thread work, and page-switch times. Read-only.
+on:
+  workflow_dispatch:
+    inputs:
+      site:
+        description: 'Site to measure'
+        default: 'https://readbookly.vercel.app'
+
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+      - run: node scripts/qa/perf.mjs
+        env:
+          SITE: ${{ github.event.inputs.site }}
