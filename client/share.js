@@ -6,7 +6,7 @@
 const W=540,H=960,X=2;
 const APP='Bookly';/* the app's name on every card: change it here if the name changes */
 const MORE='…التقييم كامل في '+APP;
-const C={bg:'#f7f6f2',page:'#e9e7e2',card:'#ffffff',ink:'#141414',mut:'#6f6c66',line:'#e7e4dd',soft:'#efede7',acc:'#ff5a36',acc2:'#fff0ec',star:'#f5a524'};
+const C={bg:'#f7f6f2',page:'#e9e7e2',card:'#ffffff',ink:'#141414',mut:'#6f6c66',line:'#e7e4dd',soft:'#efede7',acc:'#cc3d1c',acc2:'#fff0ec',star:'#f5a524'};
 let FONT='Tahoma, sans-serif';
 const f=s=>`400 ${s}px ${FONT}`;
 
@@ -104,7 +104,7 @@ function light(ctx,d,im){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);const L=44,R=W
   const bw=brandW(ctx,15,12);brand(ctx,W/2-bw/2,logoY,15,C.mut,C.bg,12)}
 
 function dark(ctx,d,im){const lg=ctx.createLinearGradient(270-.342*544,480-.94*544,270+.342*544,480+.94*544);lg.addColorStop(0,'#1d1a1a');lg.addColorStop(1,'#2b1913');ctx.fillStyle=lg;ctx.fillRect(0,0,W,H);
-  ctx.save();ctx.scale(1,360/420);const rg=ctx.createRadialGradient(0,0,0,0,0,420);rg.addColorStop(0,'rgba(255,96,58,.55)');rg.addColorStop(.5,'rgba(255,90,54,.12)');rg.addColorStop(.75,'rgba(255,90,54,0)');rg.addColorStop(1,'rgba(255,90,54,0)');ctx.fillStyle=rg;ctx.fillRect(0,0,W,H*420/360);ctx.restore();
+  ctx.save();ctx.scale(1,360/420);const rg=ctx.createRadialGradient(0,0,0,0,0,420);rg.addColorStop(0,'rgba(204,61,28,.6)');rg.addColorStop(.5,'rgba(204,61,28,.14)');rg.addColorStop(.75,'rgba(204,61,28,0)');rg.addColorStop(1,'rgba(204,61,28,0)');ctx.fillStyle=rg;ctx.fillRect(0,0,W,H*420/360);ctx.restore();
   const L=44,R=W-44,ink='#f6f1ea';const cw=190,ch=300,top=48;
   ctx.save();ctx.translate(R-cw/2,top+ch/2);ctx.rotate(-4*Math.PI/180);cover(ctx,im.cover,-cw/2,-ch/2,cw,ch,{shadow:'rgba(0,0,0,.7)',blur:36,dy:18,title:d.title});ctx.restore();
   /* the side column, bottom-aligned with the cover */
