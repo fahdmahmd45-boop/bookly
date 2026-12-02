@@ -1,0 +1,29 @@
+name: Advisor eval
+
+# Checks the reading partner's candidate selection on the live catalogue and counts prompt tokens before/after.
+# ab=yes also asks OpenAI with the old and the new prompt for a few conversations (costs a little).
+on:
+  workflow_dispatch:
+    inputs:
+      ab:
+        description: 'Also compare real OpenAI answers (yes/no)'
+        default: 'no'
+      n:
+        description: 'How many conversations to compare with OpenAI'
+        default: '8'
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      AB: ${{ github.event.inputs.ab == 'yes' && '1' || '0' }}
+      AB_N: ${{ github.event.inputs.n || '8' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-audit --no-fund tsx@4 js-tiktoken@1
+      - run: npx tsx scripts/qa/advisor-eval.ts
