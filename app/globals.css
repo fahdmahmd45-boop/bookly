@@ -846,3 +846,8 @@ button.me-ring{border:0;cursor:pointer;font:inherit}
 .tb-i::after,.x::after,.stars button::after{content:'';position:absolute;border-radius:inherit}
 .tb-i::after{inset:-4px}.x::after,.stars button::after{inset:-2px}
 
+/* admin: AI usage report */
+.ai-tot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.ai-tot div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column}
+.ai-tot b{font-weight:400;font-size:22px}.ai-tot span{font-size:12px;color:var(--mut)}
+.ai-tbl{display:flex;flex-direction:column;gap:8px}.ai-r{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
+.ai-r>b{font-weight:400;font-size:15px;color:var(--ink)}.ai-r small{display:block;font-size:11px;color:var(--mut)}.ai-r span b{font-weight:400;color:var(--ink)}.ai-r em{font-style:normal;color:var(--acc-ink)}

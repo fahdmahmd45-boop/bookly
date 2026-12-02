@@ -99,7 +99,7 @@ async function enrich() {
 
 // ---------------- promote: Claude classification → catalogue ----------------
 async function claude(prompt) {
-  if (useOpenAI()) { const o = await openaiJSON([{ text: prompt + '\n\nأرجع {"books":[...]} بنفس الحقول، عنصر لكل منتج.' }]); return Array.isArray(o.books) ? o.books : []; }
+  if (useOpenAI()) { const o = await openaiJSON([{ text: prompt + '\n\nأرجع {"books":[...]} بنفس الحقول، عنصر لكل منتج.' }], { fn: 'classify' }); return Array.isArray(o.books) ? o.books : []; }
   // The answer comes back through a tool call, so it is always valid JSON. Asking for a JSON array in plain text
   // broke on Arabic text with stray quotes, and every batch of a run could fail on that.
   const key = need('ANTHROPIC_API_KEY', process.env.ANTHROPIC_API_KEY);

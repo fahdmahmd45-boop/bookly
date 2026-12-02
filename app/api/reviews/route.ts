@@ -32,10 +32,10 @@ const MOD = `أنت مساعد مشرف لموقع Bookly (مراجعات كتب
 - "flag": شتم أو إهانة لشخص أو فئة، كلام جنسي صريح، تحريض أو عنف، روابط أو دعاية أو سبام، معلومات شخصية لأحد، أو كلام ما له علاقة بالكتاب أو القراءة (خواطر عامة، أبيات منفصلة، يوميات شخصية).
 - غير كذا "ok". النقد القاسي للكتاب أو الكاتب مسموح، واللهجات مسموحة.`;
 
-async function moderate(text: string, title: string) {
+async function moderate(text: string, title: string, userId?: string) {
   if (!aiReady()) return null;
   try {
-    const out = await aiText({ system: [MOD], user: `الكتاب: ${title}\nالمراجعة:\n${text}`, maxTokens: 200, timeoutMs: 20_000 });
+    const out = await aiText({ system: [MOD], user: `الكتاب: ${title}\nالمراجعة:\n${text}`, maxTokens: 200, timeoutMs: 20_000, fn: 'moderation', userId });
     const a = out.indexOf('{'), b = out.lastIndexOf('}');
     const o = JSON.parse(out.slice(a, b + 1));
     // only an explicit «ok» publishes; an answer that isn't one of the three waits for a person, like a failed check
@@ -77,7 +77,7 @@ export async function POST(req: Request) {
   let status = 'published', modNote: string | null = null;
   if (all) {
     const t = await fetch(`${SB_URL}/rest/v1/editions?select=title&work_id=eq.${encodeURIComponent(work)}&limit=1`, { headers: sbHeaders() }).then((r) => r.json()).catch(() => []);
-    const m = await moderate(all, (Array.isArray(t) && t[0]?.title) || work);
+    const m = await moderate(all, (Array.isArray(t) && t[0]?.title) || work, uid);
     if (m && m.verdict === 'spoiler' && p.ack_spoiler !== true) return NextResponse.json({ error: 'spoiler', reason: m.reason }, { status: 422 });
     if (!m) { status = 'pending'; modNote = 'ما قدر الفحص التلقائي يراجعها'; }
     else if (m.verdict !== 'ok') { status = 'pending'; modNote = (m.verdict === 'spoiler' ? 'حرق محتمل: ' : '') + (m.reason || 'تحتاج مراجعة'); }

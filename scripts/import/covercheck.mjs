@@ -38,7 +38,7 @@ async function ask(items) {
     const parts = [{ text: content0(items) }];
     items.forEach((it, i) => { parts.push({ text: `Image ${i}: "${it.title}"` }); parts.push({ image: it.img }); });
     parts.push({ text: 'Return {"verdicts":[{"i":0,"v":"ok|mockup|wrong|bad|not_book","why":"short reason"}]} with one entry per image.' });
-    const o = await openaiJSON(parts, { maxTokens: 2000 });
+    const o = await openaiJSON(parts, { maxTokens: 2000, fn: 'covercheck' });
     return Array.isArray(o.verdicts) ? o.verdicts : [];
   }
   const key = need('ANTHROPIC_API_KEY', process.env.ANTHROPIC_API_KEY);

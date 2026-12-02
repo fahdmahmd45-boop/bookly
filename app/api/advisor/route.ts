@@ -3,6 +3,7 @@ import { getCatalog } from '@/lib/catalog';
 import { buildAdvisorPrompt } from '@/lib/advisor-prompt';
 import { SB_URL, SB_KEY } from '@/lib/supabase';
 import { aiText, aiReady, AIError } from '@/lib/ai';
+import { refundAdvisor } from '@/lib/ai-usage';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -68,6 +69,13 @@ async function isAdmin(token: string): Promise<boolean> {
   } catch { return false; }
 }
 
+function userIdFromToken(token: string): string | null {
+  try {
+    const p = JSON.parse(Buffer.from(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+    return typeof p.sub === 'string' && /^[0-9a-f-]{36}$/i.test(p.sub) ? p.sub : null;
+  } catch { return null; }
+}
+
 export async function POST(req: Request) {
   if (!aiReady()) return NextResponse.json({ error: 'not_configured' }, { status: 503 });
   const origin = req.headers.get('origin');
@@ -79,6 +87,8 @@ export async function POST(req: Request) {
   if (q === 'auth') return NextResponse.json({ error: 'login_required' }, { status: 401 });
   if (q === 'cap') return NextResponse.json({ error: 'daily_cap' }, { status: 429 });
 
+  // the reader's id from their (already checked) session token: for the usage log and to give back a failed message
+  const uid = userIdFromToken(token);
   let b: any;
   try { b = await req.json(); } catch { return NextResponse.json({ error: 'bad_json' }, { status: 400 }); }
   const cat = await getCatalog();
@@ -88,8 +98,9 @@ export async function POST(req: Request) {
 
   try {
     let text: string;
-    try { text = await aiText({ system, user, maxTokens: 3000 }); }
+    try { text = await aiText({ system, user, maxTokens: 3000, fn: 'advisor', userId: uid }); }
     catch (e) {
+      refundAdvisor(uid);
       if (e instanceof AIError) {
         console.error('ai error', e.status, e.body);
         // overloaded / rate-limited / too slow even after retries: tell the reader it's a busy moment, not their message
@@ -99,7 +110,7 @@ export async function POST(req: Request) {
       throw e;
     }
     const reply = parseReply(text);
-    if (!reply) console.warn('advisor: unparseable reply', text.slice(0, 300));
+    if (!reply) { console.warn('advisor: unparseable reply', text.slice(0, 300)); refundAdvisor(uid); }
     return NextResponse.json(reply ? { reply } : { text });
   } catch (e) {
     console.error('advisor failed', e);
