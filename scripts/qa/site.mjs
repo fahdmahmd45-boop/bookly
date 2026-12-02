@@ -13,7 +13,7 @@ for (const scheme of ['dark', 'light']) {
   p.on('requestfailed', (r) => fails.push(r.url().slice(0, 140) + ' ' + (r.failure()?.errorText || '')));
   p.on('response', (r) => { if (r.status() >= 400) fails.push(r.status() + ' ' + r.url().slice(0, 140)); });
   await p.goto(BASE + '/#home', { waitUntil: 'networkidle' }); await p.waitForTimeout(2500);
-  const firstBook = await p.evaluate(() => { const ids = Object.keys(window.BOOKLY_DATA?.W || {}); return { n: ids.length, id: ids[0] }; }).catch(() => ({}));
+  const firstBook = await p.evaluate(() => { const W = window.BOOKLY_DATA?.W || []; const list = Array.isArray(W) ? W : Object.values(W); return { n: list.length, id: list[0]?.id }; }).catch(() => ({}));
   const routes = ['home', 'browse', 'advisor', 'library', 'me', firstBook.id ? 'book-' + firstBook.id : null, 'browse'].filter(Boolean);
   for (const r of routes) {
     errs.length = 0; fails.length = 0;
