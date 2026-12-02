@@ -137,7 +137,7 @@ function shelfRow(p,list,kind){const n=list.length;
 function shelvesHTML(p,tab){const sh=shelvesOf(p),t4=top4Of(p,sh);
   const tb=(k,label,n,ico)=>`<button type="button" role="tab" class="sht sht-${k}" data-sht="${k}" aria-selected="${tab===k}">${ico}<span>${label}</span><small>${num(n)}</small></button>`;
   const panel=tab==='want'?shelfRow(p,sh.want,'want')
-    :`${t4.length||p.me?`<div class="sh-h">أفضل ٤</div>${t4HTML(p,t4)}`:''}<div class="sh-h">كل اللي قرأتها</div>${shelfRow(p,sh.read,'read')}`;
+    :`${t4.length||p.me?`<div class="shs-h">أفضل ٤</div>${t4HTML(p,t4)}`:''}<div class="shs-h">كل اللي قرأتها</div>${shelfRow(p,sh.read,'read')}`;
   return `<div class="shtabs" role="tablist" aria-label="قوائم القارئ">${tb('read','قرأتها',sh.read.length,ST_I)}${tb('want','أبي أقرأها',sh.want.length,RB_I)}</div><div class="shpan" role="tabpanel">${panel}</div>`}
 /* the chosen tab is remembered per reader while you browse */
 const SHT={};const shTab=p=>SHT[p.username]||'read';
@@ -149,7 +149,7 @@ async function shelfPage(kind,u){const v=$('view');kind=kind==='want'?'want':'re
   const me=!!(PROF&&PROF.username&&PROF.username===u);let p=me?{...PROF,me:true,can_view:true}:UCACHE[u];
   if(!me&&!(p&&p.shelves)){v.innerHTML=`<section class="scr shl">${topbar({back:1,title})}<div class="up-load"><i></i></div></section>`;
     if(!SA()){addEventListener('bookly-auth-ready',()=>{if(route.cur==='shelf')shelfPage(kind,u)},{once:true});return}
-    try{p=await SA().rpc('profile_page',{p_username:u})}catch(e){p=null}if(route.cur!=='shelf')return;if(p&&p.username)UCACHE[p.username]=p}
+    const who=ACC&&ACC.id;try{p=await SA().rpc('profile_page',{p_username:u})}catch(e){p=null}if(route.cur!=='shelf'||(ACC&&ACC.id)!==who)return;if(p&&p.username)UCACHE[p.username]=p}
   if(!p||!p.can_view){v.innerHTML=`<section class="scr shl">${topbar({back:1,title})}<div class="up-lock">${LOCK}<b>${p?'هذا الحساب خاص':'ما لقينا هذا القارئ'}</b><span>${p?'تابِعه، وإذا وافق تشوف قوائمه.':''}</span></div></section>`;return}
   const all=shelvesOf(p)[kind],key=kind==='want'?'at':'fin',name=p.display_name||p.username;let sort='new',pick=null;
   const draw=()=>{let list=all.slice();
@@ -257,13 +257,13 @@ function settingsPage(){const v=$('view'),t=theme(),A=SA(),p=PROF;
      <label class="row sw-row"><span class="row-i">${KEY}</span><span class="row-t">خلّني مسجّل في هذا الجهاز<small>ما نسألك عن الدخول مرة ثانية لين تسجّل خروج بنفسك.</small></span><input type="checkbox" class="sw" id="swRem" ${(()=>{try{return localStorage.getItem('bookly-remember')!=='0'}catch(e){return true}})()?'checked':''}></label>
      ${row('sPw',KEY,'غيّر كلمة المرور')}
      ${row('sOut',OUT,'تسجيل خروج','','','danger')}${row('sDel',TRASH,'احذف حسابي','حسابك وكل بياناته تنحذف نهائيًا','','danger')}</div>`:''}
-   <div class="grp-h">هذا الجهاز</div><div class="grp-b">${row('wipe',TRASH,'امسح بياناتي من هذا الجهاز',ACC?'حسابك وما فيه يبقى محفوظ':'مكتبتك وقوائمك تنمسح','','danger')}</div>
+   <div class="grp-h">هذا الجهاز</div><div class="grp-b">${row('wipe',TRASH,'امسح بياناتي من هذا الجهاز',ACC?'ويسجّل خروجك هنا. حسابك وما فيه يبقى محفوظ':'مكتبتك وقوائمك تنمسح','','danger')}</div>
    <p class="st-foot">Bookly · نكتشف الكتب، ما نبيعها</p></section>`;
   const q=s=>v.querySelectorAll(s);
   q('[data-th]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.th);q('[data-th]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   q('[data-lang]').forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;save();q('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   $('sLikes').onclick=()=>likesSheet();
-  const wipe=$('wipe');wipe.onclick=()=>{if(wipe.dataset.armed){S={v:2,lang:S.lang,likes:[],lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}};build();save();toast('بدأنا من جديد');location.hash='#home'}else{wipe.dataset.armed=1;wipe.querySelector('.row-t').firstChild.textContent='اضغط مرة ثانية للتأكيد'}};
+  const wipe=$('wipe');wipe.onclick=()=>{if(wipe.dataset.armed){wipeDevice();location.hash='#home'}else{wipe.dataset.armed=1;wipe.querySelector('.row-t').firstChild.textContent='اضغط مرة ثانية للتأكيد'}};
   if(!ACC){$('sIn').onclick=()=>accountSheet('signin');return}
   $('sPw').onclick=()=>accountSheet('newpass');
   $('swRem').onchange=e=>{A.setRemember&&A.setRemember(e.target.checked);toast(e.target.checked?'بنخليك مسجّل في هذا الجهاز':'بنطلب منك الدخول إذا انمسحت بيانات المتصفح')};
@@ -284,12 +284,12 @@ function likesSheet(){openSheet(shHead('وش يعجبك')+`<p class="sub" style=
   $('sheetIn').querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>{const x=b.dataset.like;S.likes.includes(x)?S.likes=S.likes.filter(y=>y!==x):S.likes.push(x);save();b.setAttribute('aria-pressed',S.likes.includes(x));const rv=document.querySelector('#sLikes .row-v');if(rv)rv.textContent=S.likes.length?num(S.likes.length)+' مختار':'ولا شي'})}
 
 /* ---------- reader page: #u-username ---------- */
-const UCACHE={};function ucache(list){(list||[]).forEach(x=>{if(x&&x.username)UCACHE[x.username]=x})}
+const UCACHE={};RESETS.push(()=>{for(const k in UCACHE)delete UCACHE[k];for(const k in SHT)delete SHT[k];mePage.c=mePage.r=mePage.d=null;mePage.at=0});function ucache(list){(list||[]).forEach(x=>{if(x&&x.username)UCACHE[x.username]=x})}
 async function userPage(u){const v=$('view');u=String(u||'').toLowerCase();const k=UCACHE[u];
   v.innerHTML=`<section class="scr up">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(u)+'</bdi>'})}${k?`<div class="up-h">${avatarHTML(k,'xl')}<div class="up-n"><h1>${esc(k.display_name||k.username)}</h1><span dir="ltr">@${esc(k.username)}</span></div></div>`:''}<div class="up-load"><i></i></div></section>`;
   if(!SA()){addEventListener('bookly-auth-ready',()=>{if(route.cur==='u')userPage(u)},{once:true});return}
-  let p=null;try{p=await SA().rpc('profile_page',{p_username:u})}catch(e){try{p=await SA().rpc('get_profile',{p_username:u})}catch(x){}}
-  if(route.cur!=='u'||location.hash.toLowerCase()!=='#u-'+u)return;
+  const who=ACC&&ACC.id;let p=null;try{p=await SA().rpc('profile_page',{p_username:u})}catch(e){try{p=await SA().rpc('get_profile',{p_username:u})}catch(x){}}
+  if(route.cur!=='u'||location.hash.toLowerCase()!=='#u-'+u||(ACC&&ACC.id)!==who)return;
   if(!p){v.innerHTML=`<section class="scr">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(u)+'</bdi>'})}<div class="empty"><b>ما لقينا هذا القارئ</b><span>يمكن غيّر يوزره.</span><a href="#home">الرئيسية</a></div></section>`;return}
   if(p.me&&PROF)PROF={...PROF,username:p.username,display_name:p.display_name,avatar_url:p.avatar_url,bio:p.bio,is_private:p.is_private,top4:p.top4};
   let diary=p.diary||[];if(!p.diary&&p.can_view){try{diary=await SA().diary(p.id)}catch(e){}}
@@ -345,7 +345,7 @@ function findReadersSheet(){openSheet(shHead('ابحث عن قرّاء')+`<input
 /* ---------- reviews on the book page ---------- */
 async function bookSocial(id){const box=$('rvBox');if(!box||!SA())return;
   let stats=null,mine=null;try{[stats,mine]=await Promise.all([SA().rpc('book_stats',{p_work:id}),ACC?SA().myReview(id):null])}catch(e){}
-  if(!box.isConnected)return;const s=stats||{count:0,avg:null,hist:[0,0,0,0,0],reviews:0},mx=Math.max(1,...s.hist);
+  if(!box.isConnected)return;const s=stats&&Array.isArray(stats.hist)?stats:{count:0,avg:null,hist:[0,0,0,0,0],reviews:0},mx=Math.max(1,...s.hist);
   box.innerHTML=`<div class="rs">${s.count?`<div class="rs-big"><b>${fmtR(Number(s.avg).toFixed(1))}</b>${starsHTML(s.avg)}<small>${num(s.count)} ${s.count===1?'تقييم':'تقييمات'}</small></div>
       <div class="rs-bars">${[5,4,3,2,1].map(k=>`<div><span>${num(k)}</span><i><em style="width:${s.hist[k-1]/mx*100}%"></em></i></div>`).join('')}</div>`
     :'<p class="sub" style="margin:0">ما أحد قيّمه للحين. كن أول واحد.</p>'}</div>
@@ -427,7 +427,7 @@ function reviewSheet(id,preRating,mine,msg,draft,spoilerWarn){if(!needUser(()=>r
       if(r.status===409)return usernameSheet(()=>reviewSheet(id,null,mine,null,c));
       if(r.status===429)return reviewSheet(id,null,mine,'كثرت المحاولات، جرّب بعد شوي.',c);
       if(!r.ok)return reviewSheet(id,null,mine,'ما قدرنا ننشرها الحين. جرّب بعد شوي.',c);
-      setL(id,{st:'read',r:Math.max(1,Math.round(rating)),fin:c.date,ed:L(id).ed||ed.lang,rev:null});
+      setL(id,{st:'read',r:Math.max(1,Math.round(rating*2)/2),fin:c.date,ed:L(id).ed||ed.lang,rev:null});
       closeSheet();toast(j.pending?'وصلت مراجعتك، وبتنزل بعد ما نراجعها':'نشرناها في يومياتك');bookPage(id);
       if(!j.pending)setTimeout(()=>shareReview(id,{rating,body:c.body,liked:c.liked,disliked:c.disliked,for_whom:c.forWhom,read_on:c.date,status:'published'}),450)}
     catch(x){reviewSheet(id,null,mine,'ما قدرنا ننشرها. تأكد من الاتصال.',c)}};

@@ -9,7 +9,7 @@ on:
         description: 'Max covers to check'
         default: '3000'
       mode:
-        description: 'review (vision check) | find (look up missing covers, then make thumbnails)'
+        description: 'review (vision check) | find (look up missing covers, then make thumbnails) | olisbn (check Open Library ISBNs; olisbn-apply removes bad ones)'
         default: 'review'
 
 concurrency:
@@ -34,5 +34,7 @@ jobs:
       - run: npm i --no-save --no-audit --no-fund sharp@0.34
       - if: ${{ github.event.inputs.mode == 'find' }}
         run: node scripts/import/findcovers.mjs ${{ github.event.inputs.limit || '1000' }} && node scripts/import/thumbs.mjs
-      - if: ${{ github.event.inputs.mode != 'find' }}
+      - if: ${{ startsWith(github.event.inputs.mode, 'olisbn') }}
+        run: node scripts/import/olisbn.mjs ${{ github.event.inputs.limit || '1000' }} ${{ github.event.inputs.mode == 'olisbn-apply' && '--apply' || '' }}
+      - if: ${{ github.event.inputs.mode != 'find' && !startsWith(github.event.inputs.mode, 'olisbn') }}
         run: node scripts/import/covercheck.mjs ${{ github.event.inputs.limit || '3000' }}

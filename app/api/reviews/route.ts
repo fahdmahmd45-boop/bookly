@@ -38,7 +38,9 @@ async function moderate(text: string, title: string) {
     const out = await aiText({ system: [MOD], user: `الكتاب: ${title}\nالمراجعة:\n${text}`, maxTokens: 200, timeoutMs: 20_000 });
     const a = out.indexOf('{'), b = out.lastIndexOf('}');
     const o = JSON.parse(out.slice(a, b + 1));
-    const verdict = o.verdict === 'spoiler' ? 'spoiler' : o.verdict === 'flag' ? 'flag' : 'ok';
+    // only an explicit «ok» publishes; an answer that isn't one of the three waits for a person, like a failed check
+    const verdict = o && typeof o === 'object' && ['ok', 'spoiler', 'flag'].includes(o.verdict) ? (o.verdict as 'ok' | 'spoiler' | 'flag') : null;
+    if (!verdict) { console.error('review moderation: unexpected answer', out.slice(0, 200)); return null; }
     return { verdict, reason: String(o.reason || '').slice(0, 200) };
   } catch (e) {
     console.error('review moderation failed', e);

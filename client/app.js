@@ -22,7 +22,7 @@ const clean=d=>{const o={v:2,lang:['ar','en','both'].includes(d.lang)?d.lang:'bo
   if(d.custom&&typeof d.custom==='object')for(const[k,v]of Object.entries(d.custom).slice(0,200))if(/^u[a-z0-9]+$/.test(k)&&v&&v.t)o.custom[k]={t:String(v.t).slice(0,120),a:String(v.a||'').slice(0,80),isbn:String(v.isbn||'').replace(/\D/g,'').slice(0,13),lang:v.lang==='en'?'en':'ar'};
   if(d.lib&&typeof d.lib==='object')for(const[k,v]of Object.entries(d.lib))if(v&&typeof v==='object'){const e={};
     if(['read','reading','want'].includes(v.st))e.st=v.st;if(v.fav)e.fav=1;if(v.own)e.own=1;if(v.ed==='ar'||v.ed==='en')e.ed=v.ed;
-    if(Number.isInteger(v.r)&&v.r>=1&&v.r<=5)e.r=v.r;if(v.rev)e.rev=String(v.rev).slice(0,4000);if(v.notes)e.notes=String(v.notes).slice(0,4000);
+    if(typeof v.r==='number'&&Number.isInteger(v.r*2)&&v.r>=1&&v.r<=5)e.r=v.r;if(v.rev)e.rev=String(v.rev).slice(0,4000);if(v.notes)e.notes=String(v.notes).slice(0,4000);
     if(/^\d{4}-\d{2}-\d{2}$/.test(v.fin||''))e.fin=v.fin;if(/^\d{4}-\d{2}-\d{2}$/.test(v.start||''))e.start=v.start;if(e.st==='want'&&/^\d{4}-\d{2}-\d{2}$/.test(v.at||''))e.at=v.at;o.lib[k]=e}
   o.nope=(d.nope||[]).filter(x=>typeof x==='string');o.seen=(d.seen||[]).filter(x=>typeof x==='string').slice(-400);
   o.lists=(d.lists||[]).filter(l=>l&&l.id).slice(0,50).map(l=>({id:String(l.id),name:String(l.name||'قائمة').slice(0,60),ws:(l.ws||[]).filter(x=>typeof x==='string')}));
@@ -31,19 +31,37 @@ const clean=d=>{const o={v:2,lang:['ar','en','both'].includes(d.lang)?d.lang:'bo
 try{const r=localStorage.getItem(LS);if(r)S=clean(JSON.parse(r));else{const old=JSON.parse(localStorage.getItem('bookly-v1')||'null');
   if(old){S.lang=old.lang||'both';S.likes=old.likes||[];(old.read||[]).forEach(w=>S.lib[w]={st:'read'});(old.want||[]).forEach(id=>{const w=id.replace(/-en$/,'');S.lib[w]=S.lib[w]||{st:'want',ed:id.endsWith('-en')?'en':'ar'}});S.nope=old.nope||[]}}}catch(e){}
 let ACC=null,busy=false,again=false,tm=null;
+/* things held in memory for one signed-in reader (chat, other readers' pages, my page): dropped when the account changes */
+const RESETS=[];const resetSession=()=>RESETS.forEach(f=>{try{f()}catch(e){}});
+const freshS=()=>({v:2,lang:S.lang,likes:[],lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}});
 function persisted(){for(const id in S.custom){const c=S.custom[id];if(c.pending&&S.lib[id]&&Object.keys(S.lib[id]).some(k=>k!=='ed'&&S.lib[id][k]))delete c.pending}
   return {...S,custom:Object.fromEntries(Object.entries(S.custom).filter(([,c])=>!c.pending))}}
-function save(){try{localStorage.setItem(LS,JSON.stringify(persisted()))}catch(e){}if(ACC){clearTimeout(tm);tm=setTimeout(push,700)}}
-async function push(){if(!ACC||!ACC.synced||!window.BooklyAuth)return;if(busy){again=true;return}busy=true;try{await window.BooklyAuth.save(JSON.parse(JSON.stringify(persisted())))}catch(e){toast('ما قدرنا نحفظ في حسابك، نحاول مرة ثانية')}busy=false;if(again){again=false;push()}}
-function mergeState(d){const c=clean(d);c.lib={...S.lib,...c.lib};c.custom={...S.custom,...c.custom};c.nope=[...new Set([...c.nope,...S.nope])];c.seen=[...new Set([...c.seen,...S.seen])].slice(-400);
-  c.lists=[...c.lists,...S.lists.filter(l=>!c.lists.some(x=>x.id===l.id))];c.goals={...S.goals,...c.goals};c.likes=[...new Set([...c.likes,...S.likes])];return c}
+/* changes made on this device that the account hasn't received yet (weak signal, app closed mid-save).
+   They win over the account's older copy when it's merged in, and are sent again until they arrive. */
+const LSD='bookly-unsynced';let DIRTY=(()=>{try{return JSON.parse(localStorage.getItem(LSD)||'null')}catch(e){return null}})(),GEN=0,retryT=0;
+function markDirty(w){if(!ACC)return;if(!DIRTY||DIRTY.id!==ACC.id)DIRTY={id:ACC.id,lib:[],all:0};if(w){if(!DIRTY.lib.includes(w))DIRTY.lib.push(w)}else DIRTY.all=1;try{localStorage.setItem(LSD,JSON.stringify(DIRTY))}catch(e){}}
+function clearDirty(){DIRTY=null;try{localStorage.removeItem(LSD)}catch(e){}}
+function save(w){GEN++;try{localStorage.setItem(LS,JSON.stringify(persisted()))}catch(e){}if(ACC){markDirty(w);clearTimeout(tm);tm=setTimeout(push,700)}}
+async function push(){if(!ACC||!ACC.synced||!window.BooklyAuth)return;if(busy){again=true;return}busy=true;const g=GEN,me=ACC.id;
+  try{await window.BooklyAuth.save(JSON.parse(JSON.stringify(persisted())));if(g===GEN&&ACC&&ACC.id===me)clearDirty()}
+  catch(e){toast('ما قدرنا نحفظ في حسابك، نحاول مرة ثانية');clearTimeout(retryT);retryT=setTimeout(push,15000)}
+  busy=false;if(again){again=false;push()}}
+addEventListener('online',()=>{if(DIRTY&&ACC&&ACC.synced)push()});
+function mergeState(d){const c=clean(d);c.lib={...S.lib,...c.lib};
+  const mine=DIRTY&&ACC&&DIRTY.id===ACC.id?DIRTY:null;
+  if(mine){for(const w of mine.lib){if(S.lib[w])c.lib[w]=S.lib[w];else delete c.lib[w]}
+    if(mine.all){c.lists=[...S.lists,...c.lists.filter(l=>!S.lists.some(x=>x.id===l.id))];c.goals={...c.goals,...S.goals};c.lang=S.lang}}c.custom={...S.custom,...c.custom};c.nope=[...new Set([...c.nope,...S.nope])];c.seen=[...new Set([...c.seen,...S.seen])].slice(-400);
+  if(!(mine&&mine.all)){c.lists=[...c.lists,...S.lists.filter(l=>!c.lists.some(x=>x.id===l.id))];c.goals={...S.goals,...c.goals}}c.likes=[...new Set([...c.likes,...S.likes])];return c}
 /* signed in = signed in, even if the library download fails on a weak connection: keep the account,
    retry the download quietly, and never upload until the cloud copy has been merged in */
 async function syncIn(n){n=n||0;if(!ACC||ACC.synced||!window.BooklyAuth)return;const me=ACC.id;
   try{const d=await window.BooklyAuth.load();if(!ACC||ACC.id!==me)return;if(d&&d.v===2){S=mergeState(d);build()}ACC.synced=true;save();render(true)}
   catch(e){setTimeout(()=>syncIn(n+1),Math.min(2000*2**n,30000))}}
 async function setAccount(u){const id=u&&u.id;if((ACC&&ACC.id)===id){if(ACC&&!ACC.synced)syncIn();return}
-  if(!u){const was=!!ACC;ACC=null;PROF=null;if(was){S={v:2,lang:'both',likes:[],lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}};try{localStorage.removeItem(LS)}catch(e){}build();render(true)}return}
+  clearTimeout(tm);clearTimeout(retryT);again=false;resetSession();if(DIRTY&&DIRTY.id!==id)clearDirty();
+  if(!u){const was=!!ACC;ACC=null;PROF=null;if(was){S={...freshS(),lang:'both'};try{localStorage.removeItem(LS)}catch(e){}build();render(true)}return}
+  /* straight from one account to another: start from an empty library, never merge the last reader's into this one */
+  if(ACC){S=freshS();try{localStorage.removeItem(LS)}catch(e){}build()}
   ACC={id,email:u.email||'',name:(u.user_metadata||{}).name||'',synced:false};PROF=null;render(true);note();syncIn();loadProfile()}
 /* Only an explicit sign-out logs you out. A missing session while a saved one still exists means the token
    refresh hit a network blip (common on phones waking up): keep the account and retry quietly. */
@@ -62,7 +80,7 @@ addEventListener('bookly-auth',e=>{const d=e.detail||{};if(d.user){rcN=0;setAcco
 addEventListener('online',()=>{rcN=0;if(hasSaved())authBoot()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&hasSaved()){rcN=0;authBoot();if(ACC&&!ACC.synced)syncIn()}});
 const L=w=>S.lib[w]||{};
-const setL=(w,patch)=>{const prev=L(w).st,e={...L(w),...patch};if(patch.st==='want'&&prev!=='want'&&!patch.at)e.at=today();if('st' in patch&&patch.st!=='want')delete e.at;Object.keys(e).forEach(k=>{if(e[k]===null||e[k]===undefined||e[k]===''||e[k]===0)delete e[k]});if(Object.keys(e).length)S.lib[w]=e;else delete S.lib[w];save()};
+const setL=(w,patch)=>{const prev=L(w).st,e={...L(w),...patch};if(patch.st==='want'&&prev!=='want'&&!patch.at)e.at=today();if('st' in patch&&patch.st!=='want')delete e.at;Object.keys(e).forEach(k=>{if(e[k]===null||e[k]===undefined||e[k]===''||e[k]===0)delete e[k]});if(Object.keys(e).length)S.lib[w]=e;else delete S.lib[w];save(w)};
 
 /* ================= CATALOGUE ================= */
 let W={},WORKS=[];
@@ -91,7 +109,8 @@ const gLabel=w=>w.custom?'كتاب مضاف':subOf(w)[0]||CATBY[catOf(w)[0]]?.[1
 const lenOf=w=>{const p=w.eds.ar?.pages||w.eds.en?.pages;return p?(p<250?'قصير':p<=450?'متوسط':'طويل'):(w.len||'متوسط')};
 const tags=w=>[...w.s,...w.s.map(x=>x.split(':')[0]),...w.m,...w.th,'@'+w.ak,lenOf(w)];
 const col=w=>PAL[hash(w.id)%PAL.length];
-const stars=r=>r?'★'.repeat(r)+'☆'.repeat(5-r):'';
+/* half stars too (a review can be 3.5): the half star is filled on its leading side */
+const stars=r=>{if(!r)return '';const f=Math.floor(r),h=r-f>=.5;return '★'.repeat(f)+(h?'<span class="sth">★</span>':'')+'☆'.repeat(5-f-(h?1:0))};
 /* covers: lists use the small thumbnail; big=1 (book page, shelf pop-up, scan result) uses the full cover. The first few covers of each screen load straight away, the rest when scrolled near. */
 let FACE_N=0;
 function face(w,ed,big){ed=ed||edOf(w);if(ed.img){const src=!big&&ed.th||ed.img,n=FACE_N++,ld=big||n<9?'loading="eager"'+(big||n<4?' fetchpriority="high"':''):'loading="lazy"';const c=col(w),c2=PAL[(hash(w.id)>>>3)%PAL.length];return `<div class="bk" ${ed.lang==='en'?'dir="ltr"':''} style="background:linear-gradient(160deg,${c},${c2})"><div class="r"></div><div class="t">${esc(ed.t)}</div><div class="a">${esc(aName(w,ed.lang))}</div><img src="${esc(src)}" alt="غلاف ${esc(ed.t)}" ${ld} decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"></div>`}
@@ -154,8 +173,8 @@ function related(ak){const mine=catalog().filter(w=>w.ak===ak),cs=new Set(mine.f
 
 /* ================= SHEET ================= */
 let lastFocus=null;
-function openSheet(html){stopScan();lastFocus=document.activeElement;$('sheetIn').innerHTML=html;$('sheet').scrollTop=0;$('scrim').classList.add('on');$('sheet').classList.add('on');setTimeout(()=>{const f=$('sheet').querySelector('input,button,a');f&&f.focus({preventScroll:true})},60)}
-function closeSheet(){stopScan();if(!$('sheet').classList.contains('on'))return;$('scrim').classList.remove('on');$('sheet').classList.remove('on');lastFocus&&lastFocus.focus&&lastFocus.focus({preventScroll:true})}
+function openSheet(html){stopScan();lastFocus=document.activeElement;$('sheetIn').innerHTML=html;$('sheet').scrollTop=0;$('scrim').classList.add('on');$('sheet').classList.add('on');/* the page behind can't take focus or taps while a sheet is open */{const ap=document.querySelector('.app');if(ap)ap.inert=true}setTimeout(()=>{const f=$('sheet').querySelector('input,button,a');f&&f.focus({preventScroll:true})},60)}
+function closeSheet(){stopScan();if(!$('sheet').classList.contains('on'))return;$('scrim').classList.remove('on');$('sheet').classList.remove('on');{const ap=document.querySelector('.app');if(ap)ap.inert=false}lastFocus&&lastFocus.focus&&lastFocus.focus({preventScroll:true})}
 $('scrim').onclick=closeSheet;$('sheet').addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeSheet()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 const shHead=t=>`<div class="sh-h"><h3>${t}</h3><button class="x" data-close aria-label="إغلاق">×</button></div>`;
@@ -218,7 +237,7 @@ function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<secti
    <div class="panel" style="margin-top:14px">
     <div class="status" role="group" aria-label="حالة القراءة">${[['want','أبي أقرأه'],['reading','أقرأه الحين'],['read','قرأته']].map(([k,t])=>`<button data-st="${k}" aria-pressed="${l.st===k}">${t}</button>`).join('')}</div>
     <div class="toggles"><button data-tg="fav" aria-pressed="${!!l.fav}">${IC.heart}مفضّل</button><button data-tg="own" aria-pressed="${!!l.own}">${IC.shelf}عندي نسخة ورقية</button></div>
-    <div class="stars" role="group" aria-label="تقييمك">${[1,2,3,4,5].map(i=>`<button data-r="${i}" class="${l.r>=i?'on':''}" aria-label="${num(i)} من ٥">★</button>`).join('')}<span>${l.r?'تقييمك '+num(l.r)+' من ٥':'قيّمه'}</span></div>
+    <div class="stars" role="group" aria-label="تقييمك">${[1,2,3,4,5].map(i=>`<button data-r="${i}" class="${l.r>=i?'on':l.r>=i-.5?'half':''}" aria-label="${num(i)} من ٥">★</button>`).join('')}<span>${l.r?'تقييمك '+num(l.r)+' من ٥':'قيّمه'}</span></div>
     ${l.st==='read'?`<label class="field"><span>خلّصته في</span><input type="date" id="fin" value="${l.fin||''}" max="${today()}"></label>`:''}
     ${l.st==='reading'?`<label class="field"><span>بديت فيه</span><input type="date" id="start" value="${l.start||''}" max="${today()}"></label>`:''}
     <button class="btn sm" id="toList" style="width:100%;margin-top:10px">${IC.list}<span>${lists.length?'في '+lists.map(x=>esc(x.name)).join('، '):'أضفه لقائمة'}</span></button>
@@ -467,7 +486,12 @@ function profileSheet(){const A=window.BooklyAuth,t=theme();
   q('[data-th]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.th);q('[data-th]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   q('[data-lang]').forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;save();q('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',x===b));render(true)});
   q('[data-like]').forEach(b=>b.onclick=()=>{const x=b.dataset.like;S.likes.includes(x)?S.likes=S.likes.filter(y=>y!==x):S.likes.push(x);save();b.setAttribute('aria-pressed',S.likes.includes(x))});
-  $('wipe').onclick=e=>{const b=e.currentTarget;if(b.dataset.armed){S={v:2,lang:S.lang,likes:[],lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}};build();save();closeSheet();render();toast('بدأنا من جديد')}else{b.dataset.armed=1;b.textContent='اضغط مرة ثانية للتأكيد'}}}
+  $('wipe').onclick=e=>{const b=e.currentTarget;if(b.dataset.armed){wipeDevice()}else{b.dataset.armed=1;b.textContent='اضغط مرة ثانية للتأكيد'}}}
+/* «امسح بياناتي من هذا الجهاز». Signed in: the account keeps its copy, so this device's copy is removed and you're
+   signed out here (it used to upload the empty library over the account). Guest: the library starts over. */
+async function wipeDevice(){clearTimeout(tm);again=false;
+  if(ACC){ACC.synced=false;try{localStorage.removeItem(LS)}catch(e){}try{await window.BooklyAuth.signOut()}catch(e){}setAccount(null);closeSheet();location.hash='#home';toast('مسحنا بيانات هذا الجهاز، وحسابك باقي محفوظ');return}
+  S=freshS();build();save();closeSheet();render();toast('بدأنا من جديد')}
 function settings(){location.hash='#settings'}
 function settingsOld(){openSheet(shHead('الإعدادات')+`<div class="sub" style="margin-bottom:8px">لغة القراءة</div><div class="seg" role="group">${[['ar','عربي'],['en','English'],['both','الاثنين']].map(([k,t])=>`<button data-lang="${k}" aria-pressed="${S.lang===k}">${t}</button>`).join('')}</div>
   <p class="sub">نختار لك نسخة الكتاب باللغة اللي تفضّلها، وشريك القراءة يرشّح على أساسها.</p>
@@ -475,7 +499,7 @@ function settingsOld(){openSheet(shHead('الإعدادات')+`<div class="sub" 
   <button class="opt" id="wipe" style="margin-top:20px"><span class="ic"><svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></span><span><b>امسح بياناتي</b><small>يمسح المكتبة والقوائم والذوق</small></span></button>`);
   $('sheetIn').querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;save();render(true);settings()});
   $('sheetIn').querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>{const t=b.dataset.like;S.likes.includes(t)?S.likes=S.likes.filter(x=>x!==t):S.likes.push(t);save();b.setAttribute('aria-pressed',S.likes.includes(t))});
-  $('wipe').onclick=e=>{const b=e.currentTarget;if(b.dataset.armed){S={v:2,lang:S.lang,likes:[],lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}};build();save();closeSheet();render();toast('بدأنا من جديد')}else{b.dataset.armed=1;b.querySelector('small').textContent='اضغط مرة ثانية للتأكيد'}}}
+  $('wipe').onclick=e=>{const b=e.currentTarget;if(b.dataset.armed){wipeDevice()}else{b.dataset.armed=1;b.querySelector('small').textContent='اضغط مرة ثانية للتأكيد'}}}
 
 /* ================= SCANNER ================= */
 document.addEventListener('click',e=>{if(e.target.closest('[data-scan]')){e.preventDefault();liveScan()}
@@ -578,7 +602,7 @@ function customForm(is,title,g,editId){openSheet(shHead(g?'لقينا الكتا
 
 
 /* ================= ADVISOR ================= */
-let chat=[],busyAI=false,sampleFn=undefined,LS_={};
+let chat=[],busyAI=false,sampleFn=undefined,LS_={};RESETS.push(()=>{chat=[]});
 /* «وش فكرة Bookly؟» is answered from this fixed text, so the idea always comes across right and costs no AI call */
 const ABOUT_Q='وش فكرة Bookly؟';
 const ABOUT_A=`Bookly مكان تلقى فيه كتابك الجاي، وترتّب فيه قراءتك. وما نبيع كتب.
@@ -611,6 +635,8 @@ async function send(text,o){o=o||{};if(busyAI)return;if(route.cur!=='advisor'){l
   chat.push({role:'me',text,focus:o.focus,wrapped:o.wrapped});busyAI=true;chat.push({role:'ai',text:'يفكّر…',typing:true});drawChat();
   let reply=null;if(sampleFn===undefined)await getSample();
   let aiTried=false;if(sampleFn&&ACC){aiTried=true;try{reply=await askAI()}catch(e){reply=null}}
+  /* daily limit reached: carry on with the simple local partner, as the notice says */
+  if(reply&&reply.cap){reply=null;aiTried=false}
   if(reply&&reply.busy)reply={role:'ai',text:reply.text,options:[text.slice(0,60)]};
   if(!reply&&aiTried&&sampleFn)reply={role:'ai',text:'ما وصلني الرد كامل. جرّب ترسلها مرة ثانية، أو اكتبها بطريقة ثانية.',options:[text.slice(0,60)]};
   if(!reply)reply=localAI(text);
@@ -623,7 +649,7 @@ async function askAI(){const read=Object.entries(S.lib).filter(([w,l])=>l.st==='
   const shelf=lastRec?lastRec.recs.filter(r=>W[r.id]).map(r=>({id:r.id,open:!!(lastRec.chosen===r.id||(lastRec.rv&&lastRec.rv.opened&&lastRec.rv.opened[r.id]))})):[];
   const tk=window.BooklyAuth&&await window.BooklyAuth.token();if(!tk)return null;
   const r=await fetch('/api/advisor',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({transcript,read,want,nope:S.nope,likes:S.likes,shown,lang:S.lang,shelf,focus:lastMe&&lastMe.focus,wrapped:lastMe&&lastMe.wrapped})});
-  if(r.status===503){sampleFn=null;return null}if(r.status===429){const j=await r.json().catch(()=>({}));if(j.error==='daily_cap')toast('وصلت حدك اليومي من شريك القراءة الذكي، نكمل بالنسخة المبسّطة');return null}if(!r.ok){const e=await r.json().catch(()=>({}));if(e.error==='busy')return {role:'ai',busy:true,text:'خدمة الذكاء عليها ضغط الحين وما ردّت. أرسلها مرة ثانية بعد ثواني.',options:[]};return null}const res=await r.json();let j=res&&res.reply;
+  if(r.status===503){sampleFn=null;return null}if(r.status===429){const j=await r.json().catch(()=>({}));if(j.error==='daily_cap'){toast('وصلت حدك اليومي من شريك القراءة الذكي، نكمل بالنسخة المبسّطة');return {cap:true}}return null}if(!r.ok){const e=await r.json().catch(()=>({}));if(e.error==='busy')return {role:'ai',busy:true,text:'خدمة الذكاء عليها ضغط الحين وما ردّت. أرسلها مرة ثانية بعد ثواني.',options:[]};return null}const res=await r.json();let j=res&&res.reply;
   if(!j){const txt=(res&&res.text)||'';const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a)return null;try{j=JSON.parse(txt.slice(a,b+1))}catch(e){return null}}
   const bad=new Set([...read.map(x=>x.replace(/\(.*$/,'')),...S.nope,...shown]);
   const recs=(Array.isArray(j.recs)?j.recs:[]).filter(r=>r&&W[r.id]&&!W[r.id].custom&&!bad.has(r.id)).slice(0,3).map(r=>({id:r.id,why:String(r.why||'').slice(0,240),hint:String(r.hint||'').slice(0,160)}));

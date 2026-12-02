@@ -12,6 +12,11 @@ import { jarirBooks } from './adapters/jarir.mjs';
 import { gbBooks } from './adapters/gbooks.mjs';
 import { jarirFileBooks } from './adapters/jarirfile.mjs';
 import { sallaApiProducts } from './adapters/salla-api.mjs';
+/* Arabic text from the model must be Arabic: no Cyrillic/Hebrew/CJK letters, no Latin glued to Arabic letters
+   (it once wrote «рей برادبري»). Text that fails is dropped, not guessed. */
+const arOK = (t) => { t = String(t || '').trim(); if (!t) return ''; if (/[\u0400-\u04FF\u0590-\u05FF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]/.test(t)) return ''; if (/[A-Za-z][\u0600-\u06FF]|[\u0600-\u06FF][A-Za-z]/.test(t)) return ''; return t; };
+/* a name written in Arabic letters is all Arabic (no «براين tracy») */
+const arName = (t) => { t = arOK(t); return t && /[\u0600-\u06FF]/.test(t) && /[A-Za-z]/.test(t) ? '' : t; };
 
 const SOURCES = {
   raff: { kind: 'sallaapi', base: 'https://raffbook.com', name: 'متجر رف', first: ['1868869435'] },   // Dar Sader's section first
@@ -310,7 +315,7 @@ ${lines}
           if (!r.author_ar && !r.author_en && !it.author) { await done('review', 'no author'); continue; }
           ak = slug(r.author_en, 24) || 'a' + hash(r.author_ar || it.author);
           while (authorKeys.has(ak)) ak = ak + '-' + hash(ak + Math.random()).slice(0, 3);
-          await db('authors', { method: 'POST', prefer: 'return=minimal', body: { key: ak, name_ar: r.author_ar || it.author || r.author_en, name_en: r.author_en || null, country: r.author_country || null } });
+          await db('authors', { method: 'POST', prefer: 'return=minimal', body: { key: ak, name_ar: arName(r.author_ar) || arName(it.author) || r.author_en, name_en: r.author_en || null, country: r.author_country || null } });
           authorKeys.add(ak); for (const n of [r.author_ar, r.author_en, it.author]) { const k = nk(n); if (k && k.length > 2 && !authorByName.has(k)) authorByName.set(k, ak); }
         }
         // existing work?
@@ -332,7 +337,7 @@ ${lines}
           await db('works', { method: 'POST', prefer: 'return=minimal', body: {
             id: wid, author_key: ak, cats, moods: (r.moods || []).filter((m) => MOODS.includes(m)).slice(0, 3), topics: (r.topics || []).slice(0, 3).map(String),
             year: r.year ? String(r.year) : it.raw?.year ? String(it.raw.year) : null, orig_lang: r.orig_lang || null, difficulty: r.dif || null, length: r.len || null,
-            description: r.known && r.d ? String(r.d).slice(0, 400) : null, desc_source: r.known && r.d ? 'ai' : null, source: it.source,
+            description: r.known && arOK(r.d) ? String(r.d).slice(0, 400) : null, desc_source: r.known && arOK(r.d) ? 'ai' : null, source: it.source,
             alt_titles: [...new Set([title, r.title_en].filter(Boolean).map(String))]
           } });
           workIds.add(wid); authorOf.set(wid, ak); created = true;
