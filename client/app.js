@@ -23,7 +23,7 @@ const clean=d=>{const o={v:2,lang:['ar','en','both'].includes(d.lang)?d.lang:'bo
   if(d.lib&&typeof d.lib==='object')for(const[k,v]of Object.entries(d.lib))if(v&&typeof v==='object'){const e={};
     if(['read','reading','want'].includes(v.st))e.st=v.st;if(v.fav)e.fav=1;if(v.own)e.own=1;if(v.ed==='ar'||v.ed==='en')e.ed=v.ed;
     if(Number.isInteger(v.r)&&v.r>=1&&v.r<=5)e.r=v.r;if(v.rev)e.rev=String(v.rev).slice(0,4000);if(v.notes)e.notes=String(v.notes).slice(0,4000);
-    if(/^\d{4}-\d{2}-\d{2}$/.test(v.fin||''))e.fin=v.fin;if(/^\d{4}-\d{2}-\d{2}$/.test(v.start||''))e.start=v.start;o.lib[k]=e}
+    if(/^\d{4}-\d{2}-\d{2}$/.test(v.fin||''))e.fin=v.fin;if(/^\d{4}-\d{2}-\d{2}$/.test(v.start||''))e.start=v.start;if(e.st==='want'&&/^\d{4}-\d{2}-\d{2}$/.test(v.at||''))e.at=v.at;o.lib[k]=e}
   o.nope=(d.nope||[]).filter(x=>typeof x==='string');o.seen=(d.seen||[]).filter(x=>typeof x==='string').slice(-400);
   o.lists=(d.lists||[]).filter(l=>l&&l.id).slice(0,50).map(l=>({id:String(l.id),name:String(l.name||'قائمة').slice(0,60),ws:(l.ws||[]).filter(x=>typeof x==='string')}));
   if(d.goals)for(const[k,v]of Object.entries(d.goals))if(/^\d{4}-\d{2}$/.test(k)&&Number.isInteger(v))o.goals[k]=Math.max(1,Math.min(50,v));
@@ -62,7 +62,7 @@ addEventListener('bookly-auth',e=>{const d=e.detail||{};if(d.user){rcN=0;setAcco
 addEventListener('online',()=>{rcN=0;if(hasSaved())authBoot()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&hasSaved()){rcN=0;authBoot();if(ACC&&!ACC.synced)syncIn()}});
 const L=w=>S.lib[w]||{};
-const setL=(w,patch)=>{const e={...L(w),...patch};Object.keys(e).forEach(k=>{if(e[k]===null||e[k]===undefined||e[k]===''||e[k]===0)delete e[k]});if(Object.keys(e).length)S.lib[w]=e;else delete S.lib[w];save()};
+const setL=(w,patch)=>{const prev=L(w).st,e={...L(w),...patch};if(patch.st==='want'&&prev!=='want'&&!patch.at)e.at=today();if('st' in patch&&patch.st!=='want')delete e.at;Object.keys(e).forEach(k=>{if(e[k]===null||e[k]===undefined||e[k]===''||e[k]===0)delete e[k]});if(Object.keys(e).length)S.lib[w]=e;else delete S.lib[w];save()};
 
 /* ================= CATALOGUE ================= */
 let W={},WORKS=[];
@@ -90,9 +90,16 @@ let FACE_N=0;
 function face(w,ed,big){ed=ed||edOf(w);if(ed.img){const src=!big&&ed.th||ed.img,n=FACE_N++,ld=big||n<9?'loading="eager"'+(big||n<4?' fetchpriority="high"':''):'loading="lazy"';const c=col(w),c2=PAL[(hash(w.id)>>>3)%PAL.length];return `<div class="bk" ${ed.lang==='en'?'dir="ltr"':''} style="background:linear-gradient(160deg,${c},${c2})"><div class="r"></div><div class="t">${esc(ed.t)}</div><div class="a">${esc(aName(w,ed.lang))}</div><img src="${esc(src)}" alt="غلاف ${esc(ed.t)}" ${ld} decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"></div>`}
   const c=col(w),c2=PAL[(hash(w.id)>>>3)%PAL.length];
   return `<div class="bk" ${ed.lang==='en'?'dir="ltr"':''} style="background:linear-gradient(160deg,${c},${c2})"><div class="r"></div><div class="t">${esc(ed.t)}</div><div class="a">${esc(aName(w,ed.lang))}</div></div>`}
-const card=w=>{const ed=edOf(w),r=L(w.id).r;return `<a class="bc" href="#book-${w.id}">${face(w,ed)}<b ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</b><span>${esc(aName(w,'ar'))}</span>${r?`<span class="st">${stars(r)}</span>`:`<span>${esc(gLabel(w))}${w.y&&typeof w.y==='number'?' · '+num(w.y):''}</span>`}</a>`};
+const RIB='<svg viewBox="0 0 14 16" aria-hidden="true"><path d="M1.5 1.5h11v13L7 10.8 1.5 14.5z"/></svg>';
+const wantHref=()=>PROF&&PROF.username?'#shelf-want-'+PROF.username:'#library';
+function wantBtn(id,cls,txt){const st=L(id).st;if(st==='read'||st==='reading'||!W[id])return '';const on=st==='want',t=edOf(W[id]).t;
+  return `<button type="button" class="wq${cls?' '+cls:''}" data-wq="${id}" aria-pressed="${on}" aria-label="${on?'شيل «'+esc(t)+'» من «أبي أقرأها»':'أضف «'+esc(t)+'» لـ«أبي أقرأها»'}">${RIB}${txt?`<span>${on?'في قائمتك':'أبي أقرأه'}</span>`:''}</button>`}
+function toggleWant(id){const w=W[id];if(!w)return;const st=L(id).st;if(st==='read'||st==='reading')return;
+  if(st==='want'){setL(id,{st:null,at:null});toast('شلناه من «أبي أقرأها»')}else{setL(id,{st:'want',ed:edOf(w).lang});toast('انضاف لـ«أبي أقرأها»',{t:'شوف القائمة',h:wantHref()})}
+  document.querySelectorAll(`[data-wq="${id}"]`).forEach(b=>{const on=L(id).st==='want';b.setAttribute('aria-pressed',on);const sp=b.querySelector('span');if(sp)sp.textContent=on?'في قائمتك':'أبي أقرأه';b.setAttribute('aria-label',(on?'شيل «':'أضف «')+edOf(w).t+(on?'» من «أبي أقرأها»':'» لـ«أبي أقرأها»'))})}
+const card=w=>{const ed=edOf(w),r=L(w.id).r,q=wantBtn(w.id);return `${q?'<div class="bcw">':''}<a class="bc" href="#book-${w.id}">${face(w,ed)}<b ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</b><span>${esc(aName(w,'ar'))}</span>${r?`<span class="st">${stars(r)}</span>`:`<span>${esc(gLabel(w))}${w.y&&typeof w.y==='number'?' · '+num(w.y):''}</span>`}</a>${q?q+'</div>':''}`};
 const wide=w=>{const ed=edOf(w);return `<a class="bw" href="#book-${w.id}" style="text-decoration:none;color:inherit">${face(w,ed)}<div><b ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</b><span>${esc(aName(w,'ar'))}</span><div class="meta"><i>${esc(gLabel(w))}</i>${typeof w.y==='number'?`<i>${num(w.y)}</i>`:''}${L(w.id).r?`<i style="color:var(--gold)">${stars(L(w.id).r)}</i>`:''}</div><p>${esc(w.d)}</p></div></a>`};
-const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2000)};
+const toast=(m,act)=>{const t=$('toast');if(act){t.innerHTML=`<span>${esc(m)}</span><a href="${act.h}">${esc(act.t)}</a>`;t.classList.add('act')}else{t.textContent=m;t.classList.remove('act')}t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),act?3800:2000)};
 const ICO={sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',moon:'<svg viewBox="0 0 24 24"><path d="M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5a6.5 6.5 0 0 0 10 10z"/></svg>',user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',back:'<svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>'};
 function theme(){try{return localStorage.getItem('bookly-theme')||'auto'}catch(e){return 'auto'}}
 function isDark(){const t=theme();return t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches)}
@@ -221,7 +228,7 @@ function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<secti
   $('askB').onclick=()=>{if(!ACC){toast('سجّل دخول عشان تسأل شريك القراءة');accountSheet('signin');return}send('وش رأيك في «'+ed.t+'» لـ'+aName(w,'ar')+'؟ عن وش هو، وأسلوبه، ويناسبني ولا لا؟',{focus:id})};
   v.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const st=b.dataset.st,cur=L(id).st;if(cur===st){setL(id,{st:null,fin:null,start:null});toast('شلنا الحالة')}else{
     const patch={st,ed:ed.lang};if(st==='read'){patch.fin=L(id).fin||today();patch.start=L(id).start||null}if(st==='reading')patch.start=L(id).start||today();if(st!=='read')patch.fin=null;setL(id,patch);
-    toast(st==='read'?'مبروك، انضاف لقائمة «قرأته»':st==='reading'?'بالتوفيق في القراءة':'انضاف لـ«أبي أقرأه»')}bookPage(id,force)});
+    st==='want'?toast('انضاف لـ«أبي أقرأها»',{t:'شوف القائمة',h:wantHref()}):toast(st==='read'?'مبروك، انضاف لقائمة «قرأته»':'بالتوفيق في القراءة')}bookPage(id,force)});
   v.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const k=b.dataset.tg;setL(id,{[k]:L(id)[k]?null:1,ed:L(id).ed||ed.lang});b.setAttribute('aria-pressed',!!L(id)[k]);toast(L(id)[k]?(k==='fav'?'انضاف للمفضّلة':'انضاف لمكتبتك الورقية'):'تم')});
   v.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=+b.dataset.r;if(ACC&&!w.custom){reviewSheet(id,r);return}setL(id,{r:L(id).r===r?null:r});bookPage(id,force)});
   const fin=$('fin');if(fin)fin.onchange=()=>setL(id,{fin:fin.value||null});const st=$('start');if(st)st.onchange=()=>setL(id,{start:st.value||null});
@@ -462,6 +469,7 @@ function settingsOld(){openSheet(shHead('الإعدادات')+`<div class="sub" 
 
 /* ================= SCANNER ================= */
 document.addEventListener('click',e=>{if(e.target.closest('[data-scan]')){e.preventDefault();liveScan()}
+  const wq=e.target.closest('[data-wq]');if(wq){e.preventDefault();e.stopPropagation();toggleWant(wq.dataset.wq);return}
   const rq=e.target.closest('[data-req]');if(rq){e.preventDefault();requestSheet(rq.dataset.req||(route.cur==='browse'?bq.trim():''))}});
 function scanSheet(msg){openSheet(shHead('أضف كتابًا عندك')+`<p class="sub" style="margin:0 0 14px">صوّر الباركود اللي ورا الكتاب، ونطلع لك بياناته.</p>
   <div class="acts5"><button class="btn acc" id="cam">${IC.scan}صوّر الباركود</button><button class="btn" id="pic">اختر صورة</button></div>
@@ -662,15 +670,21 @@ function shelfFill(m){if(m.shelf&&m.shelf.every(id=>W[id]))return m.shelf;const 
 function mountShelf(host,m){if(!m.chosen&&!m.rv)m.recs=fill3(m.recs.filter(r=>W[r.id]));const recs=m.recs.filter(r=>W[r.id]);if(!recs.length)return;
   recs.forEach(r=>{if(!r.hint)r.hint=hintOf(W[r.id])});
   host.innerHTML='<div class="sb-card"><div class="sb-h">جاري ترتيب الرف…</div><div class="sb-shelf"><div class="sb-wall"></div><div class="sb-plank"></div></div></div>';
-  loadReveal().then(()=>{if(!host.isConnected)return;
+  loadReveal().then(()=>{if(!host.isConnected)return;if(m.chosen)setTimeout(()=>restOffer(host,m),0);
     BooklyReveal.shelf(host,{recs,fill:shelfFill(m),W,edOf,face,esc,aName,col,L,chosen:m.chosen,state:m.rv||(m.rv={}),
       onOpen:id=>addSeen(id),
       onRead:id=>{const ed=edOf(W[id]);setL(id,{st:'read',fin:L(id).fin||today(),ed:ed.lang});toast('علّمناه «قرأته»، وما بيتكرر عليك')},
       onNope:id=>{if(!S.nope.includes(id))S.nope.push(id);save();toast('ما بنرشّحه لك مرة ثانية')},
-      onChoose:id=>{const ed=edOf(W[id]);setL(id,{st:L(id).st==='read'?'read':'want',ed:ed.lang});m.chosen=id;toast('انضاف لـ«أبي أقرأه» في مكتبتك')},
+      onChoose:id=>{const ed=edOf(W[id]);setL(id,{st:L(id).st==='read'?'read':'want',ed:ed.lang});m.chosen=id;toast('انضاف لـ«أبي أقرأها»',{t:'شوف القائمة',h:wantHref()});restOffer(host,m)},
       onDone:()=>{if(route.cur==='advisor')drawChat()},
       onAsk:(id,n,open)=>send(open?'احكي لي أكثر عن «'+edOf(W[id]).t+'»: وش فكرته، وأسلوبه، ويناسبني ولا لا؟':'احكي لي عن الكتاب الملفوف رقم '+num(n)+' بدون ما تكشف اسمه: عن وش، وأسلوبه، ويناسبني ولا لا؟',{focus:id,wrapped:!open}),
       onNotThese:()=>{const names=recs.map(r=>edOf(W[r.id]).t).join('، ');send(m.chosen?'رشّح لي كتب ثانية':'الكتب اللي جهّزتها ما ناسبتني: '+names)}})}).catch(()=>{host.querySelector('.sb-h').textContent='ما قدرنا نحمّل الرف. تأكد من الاتصال وجرّب مرة ثانية.'})}
+/* after the reveal: offer the two books the reader didn't pick for «أبي أقرأها» */
+function restOffer(host,m){if(!m.chosen||m.restDone||!host.isConnected)return;const rest=m.recs.map(r=>r.id).filter(id=>id!==m.chosen&&W[id]&&!L(id).st&&!S.nope.includes(id));
+  let box=host.nextElementSibling&&host.nextElementSibling.classList.contains('sb-rest')?host.nextElementSibling:null;if(!rest.length){box&&box.remove();return}
+  if(!box){box=document.createElement('div');box.className='sb-rest';host.after(box)}
+  box.innerHTML=`<span>اخترت «${esc(edOf(W[m.chosen]).t)}». الكتاب${rest.length>1?'ين':''} الباقي${rest.length>1?'ين':''}؟</span><div class="sb-rest-r">${rest.map(id=>`<span class="sb-rest-c">${face(W[id],edOf(W[id]))}</span>`).join('')}<button type="button" class="btn pri">ضيف${rest.length>1?'هم':'ه'} لـ«أبي أقرأها»</button></div>`;
+  box.querySelector('button').onclick=()=>{rest.forEach(id=>{if(!L(id).st)setL(id,{st:'want',ed:edOf(W[id]).lang})});m.restDone=1;box.remove();toast(rest.length>1?'انضافوا لـ«أبي أقرأها»':'انضاف لـ«أبي أقرأها»',{t:'شوف القائمة',h:wantHref()})}}
 function openReveal(){location.hash='#advisor'}
 
 /*@SOCIAL@*/
@@ -678,10 +692,10 @@ function openReveal(){location.hash='#advisor'}
 function route(keep){const h=location.hash.slice(1)||'home';if(!keep)closeSheet();let v=h.split('-')[0];if(v==='reveal'){location.replace('#advisor');return}route.cur=v;FACE_N=0;document.querySelector('.sb-ov')?.remove();document.documentElement.classList.remove('sb-lock');
   const TAB={home:'home',advisor:'advisor',browse:'browse',cat:'browse',author:'browse',scan:'browse',library:'library',me:'me',settings:'me',edit:'me',inbox:'me',dm:'me',admin:'me',notifs:'me'};
   /* a book or a reader's page belongs to the tab you opened it from (your own page belongs to «حسابي») */
-  let tab=TAB[v]||(v==='u'&&PROF&&PROF.username&&h.slice(2).toLowerCase()===PROF.username?'me':route.tab||'home');route.tab=tab;
+  let tab=TAB[v]||((v==='u'&&PROF&&PROF.username&&h.slice(2).toLowerCase()===PROF.username)||(v==='shelf'&&PROF&&PROF.username&&h.split('-').slice(2).join('-').toLowerCase()===PROF.username)?'me':route.tab||'home');route.tab=tab;
   document.querySelectorAll('.tabbar a[data-v]').forEach(a=>{a.dataset.v===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
   if(v==='home')home();else if(v==='advisor')advisor();else if(v==='browse')browse();else if(v==='library')library(h.split('-')[1]||'shelf');
-  else if(v==='book')bookPage(h.slice(5));else if(v==='u')userPage(decodeURIComponent(h.slice(2)));else if(v==='me')mePage();else if(v==='settings')settingsPage();else if(v==='edit')editPage();else if(v==='inbox')inboxPage();else if(v==='notifs')notifsPage();else if(v==='admin')adminPage();else if(v==='dm')dmPage(decodeURIComponent(h.slice(3)));else if(v==='author')authorPage(h.slice(7));else if(v==='cat'){const[,k,i]=h.split('-');catPage(k,i!=null?+i:null)}else{location.hash='#home';return}
+  else if(v==='book')bookPage(h.slice(5));else if(v==='u')userPage(decodeURIComponent(h.slice(2)));else if(v==='me')mePage();else if(v==='settings')settingsPage();else if(v==='edit')editPage();else if(v==='inbox')inboxPage();else if(v==='notifs')notifsPage();else if(v==='admin')adminPage();else if(v==='dm')dmPage(decodeURIComponent(h.slice(3)));else if(v==='shelf'){const kd=h.split('-')[1];shelfPage(kd,decodeURIComponent(h.slice(7+kd.length)))}else if(v==='author')authorPage(h.slice(7));else if(v==='cat'){const[,k,i]=h.split('-');catPage(k,i!=null?+i:null)}else{location.hash='#home';return}
   if(!keep)scrollTo(0,0)}
 function render(keep){const y=scrollY;route(!!keep);if(keep)scrollTo(0,y)}
 const RMQ=matchMedia('(prefers-reduced-motion: reduce)');

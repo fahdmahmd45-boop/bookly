@@ -102,9 +102,9 @@ function editPage(msg){const v=$('view');
   v.querySelectorAll('.ed-pic,[for="avf"]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();pickAvatar(()=>{if(route.cur==='edit'){pic().innerHTML=avatarHTML(PROF,'xl');p.avatar_url=PROF.avatar_url}})}));
   const avx=$('avx');if(avx)avx.onclick=()=>{dropAv=true;newAv=null;pic().innerHTML=avatarHTML({...p,avatar_url:null},'xl');avx.remove()};
   const t4=$('t4'),drawT4=()=>{t4.innerHTML=[0,1,2,3].map(slot).join('')};
-  const mine=Object.keys(S.lib).filter(id=>W[id]&&!W[id].custom).sort((a,b)=>(L(b).st==='read')-(L(a).st==='read'));
-  const list=n=>{n=norm(n);const ws=(n.length<2?mine.map(id=>W[id]):catalog().filter(w=>!w.custom&&norm(Object.values(w.eds).map(x=>x.t).join(' ')+' '+aName(w,'ar')+' '+aName(w,'en')).includes(n))).filter(w=>!top4.includes(w.id)).slice(0,12);
-    $('t4l').innerHTML=ws.map(w=>`<button type="button" class="lk-row" data-w="${w.id}"><span class="lk-cov">${face(w,edOf(w))}</span><span><b>${esc(edOf(w).t)}</b><small>${esc(aName(w,'ar'))}</small></span></button>`).join('')||'<p class="sub">اكتب اسم الكتاب.</p>'};
+  const mine=Object.keys(S.lib).filter(id=>W[id]&&!W[id].custom&&L(id).st==='read').sort((a,b)=>(L(b).fin||'').localeCompare(L(a).fin||''));
+  const list=n=>{n=norm(n);const ws=mine.map(id=>W[id]).filter(w=>n.length<2||norm(Object.values(w.eds).map(x=>x.t).join(' ')+' '+aName(w,'ar')+' '+aName(w,'en')).includes(n)).filter(w=>!top4.includes(w.id)).slice(0,12);
+    $('t4l').innerHTML=ws.map(w=>`<button type="button" class="lk-row" data-w="${w.id}"><span class="lk-cov">${face(w,edOf(w))}</span><span><b>${esc(edOf(w).t)}</b><small>${esc(aName(w,'ar'))}</small></span></button>`).join('')||`<p class="sub">${mine.length?'ما لقينا كتاب بهالاسم في «قرأتها».':'«أفضل ٤» تنختار من الكتب اللي قرأتها. علّم كتاب «قرأته» أول.'}</p>`};
   t4.onclick=e=>{const b=e.target.closest('[data-slot]');if(!b)return;const i=+b.dataset.slot;
     if(top4[i]){top4.splice(i,1);drawT4();return}
     const box=$('t4p');box.hidden=false;const q=$('t4q');q.value='';q.focus();list('')};
@@ -121,13 +121,62 @@ function editPage(msg){const v=$('view');
 
 /* ---------- shared bits of a reader page ---------- */
 function t4HTML(p,t4){return `<div class="t4row show">${[0,1,2,3].map(i=>{const w=W[t4[i]];return w?`<a class="t4" href="#book-${w.id}">${face(w,edOf(w))}</a>`:p.me?`<a class="t4" href="#edit"><span class="t4e">+</span></a>`:'<span class="t4 none"></span>'}).join('')}</div>`}
+/* ---------- «قرأتها» and «أبي أقرأها»: the reader's own library statuses (no separate list) ---------- */
+const ST_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
+const RB_I='<svg viewBox="0 0 14 16" aria-hidden="true"><path d="M1.5 1.5h11v13L7 10.8 1.5 14.5z"/></svg>';
+const DICE='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/></svg>';
+function myShelves(){const read=[],want=[];for(const[k,v]of Object.entries(S.lib)){if(!W[k]||W[k].custom)continue;if(v.st==='read')read.push({id:k,fin:v.fin||''});else if(v.st==='want')want.push({id:k,at:v.at||''})}
+  read.sort((a,b)=>(b.fin||'').localeCompare(a.fin||''));want.sort((a,b)=>(b.at||'').localeCompare(a.at||''));return{read,want}}
+function shelvesOf(p){if(p&&p.me)return myShelves();const s=(p&&p.shelves)||{};return{read:(s.read||[]).filter(x=>W[x.id]),want:(s.want||[]).filter(x=>W[x.id])}}
+/* «أفضل ٤» only ever shows books the reader finished */
+const top4Of=(p,sh)=>(p.top4||[]).filter(id=>W[id]&&sh.read.some(x=>x.id===id));
+function shelfRow(p,list,kind){const n=list.length;
+  if(!n)return `<p class="sh-empty">${p.me?(kind==='read'?'علّم الكتب اللي خلّصتها «قرأته» وتطلع هنا.':'اضغط الشريطة على أي كتاب، وتطلع هنا.'):'ما فيه كتب هنا للحين.'}</p>`;
+  const show=n>4?list.slice(0,3):list;
+  return `<div class="t4row">${show.map(x=>{const w=W[x.id];return `<a class="t4" href="#book-${w.id}" aria-label="${esc(edOf(w).t)}">${face(w,edOf(w))}</a>`}).join('')}${n>4?`<a class="t4 sh-more" href="#shelf-${kind}-${esc(p.username)}"><b dir="ltr">+${num(n-3)}</b><span>عرض الكل</span></a>`:''}</div>`}
+function shelvesHTML(p,tab){const sh=shelvesOf(p),t4=top4Of(p,sh);
+  const tb=(k,label,n,ico)=>`<button type="button" role="tab" class="sht sht-${k}" data-sht="${k}" aria-selected="${tab===k}">${ico}<span>${label}</span><small>${num(n)}</small></button>`;
+  const panel=tab==='want'?shelfRow(p,sh.want,'want')
+    :`${t4.length||p.me?`<div class="sh-h">أفضل ٤</div>${t4HTML(p,t4)}`:''}<div class="sh-h">كل اللي قرأتها</div>${shelfRow(p,sh.read,'read')}`;
+  return `<div class="shtabs" role="tablist" aria-label="قوائم القارئ">${tb('read','قرأتها',sh.read.length,ST_I)}${tb('want','أبي أقرأها',sh.want.length,RB_I)}</div><div class="shpan" role="tabpanel">${panel}</div>`}
+/* the chosen tab is remembered per reader while you browse */
+const SHT={};const shTab=p=>SHT[p.username]||'read';
+function wireShelves(box,p){box.querySelectorAll('[data-sht]').forEach(b=>b.onclick=()=>{SHT[p.username]=b.dataset.sht;const host=box.querySelector('.shelves');host.innerHTML=shelvesHTML(p,shTab(p));wireShelves(box,p);const t=host.querySelector('[aria-selected=true]');t&&t.focus()})}
+
+/* the full list: #shelf-read-username / #shelf-want-username */
+async function shelfPage(kind,u){const v=$('view');kind=kind==='want'?'want':'read';u=String(u||'').toLowerCase();
+  const title=kind==='want'?'أبي أقرأها':'قرأتها';
+  const me=!!(PROF&&PROF.username&&PROF.username===u);let p=me?{...PROF,me:true,can_view:true}:UCACHE[u];
+  if(!me&&!(p&&p.shelves)){v.innerHTML=`<section class="scr shl">${topbar({back:1,title})}<div class="up-load"><i></i></div></section>`;
+    if(!SA()){addEventListener('bookly-auth-ready',()=>{if(route.cur==='shelf')shelfPage(kind,u)},{once:true});return}
+    try{p=await SA().rpc('profile_page',{p_username:u})}catch(e){p=null}if(route.cur!=='shelf')return;if(p&&p.username)UCACHE[p.username]=p}
+  if(!p||!p.can_view){v.innerHTML=`<section class="scr shl">${topbar({back:1,title})}<div class="up-lock">${LOCK}<b>${p?'هذا الحساب خاص':'ما لقينا هذا القارئ'}</b><span>${p?'تابِعه، وإذا وافق تشوف قوائمه.':''}</span></div></section>`;return}
+  const all=shelvesOf(p)[kind],key=kind==='want'?'at':'fin',name=p.display_name||p.username;let sort='new',pick=null;
+  const draw=()=>{let list=all.slice();
+    if(sort==='new')list.sort((a,b)=>(b[key]||'').localeCompare(a[key]||''));
+    else if(sort==='old')list.sort((a,b)=>(a[key]||'0').localeCompare(b[key]||'0'));
+    else list.sort((a,b)=>aName(W[a.id],'ar').localeCompare(aName(W[b.id],'ar'),'ar'));
+    const pw=pick&&W[pick];
+    v.innerHTML=`<section class="scr shl">${topbar({back:1,title})}
+      <div class="shl-sub">${me?'قائمتك':'قائمة '+esc(name)} · ${num(all.length)} كتاب</div>
+      ${all.length?`<div class="shl-bar">${[['new','الأحدث'],['old','الأقدم'],['author','الكاتب']].map(([k,t])=>`<button type="button" class="chip" data-so="${k}" aria-pressed="${sort===k}">${t}</button>`).join('')}
+        ${all.length>1?`<button type="button" class="shl-roll" id="shRoll">${DICE}اختر لي واحد</button>`:''}</div>`:''}
+      ${pw?`<a class="shl-pick" role="status" href="#book-${pw.id}"><span class="shl-pc">${face(pw,edOf(pw))}</span><span><small>جرّب تبدأ بـ</small><b>${esc(edOf(pw).t)}</b></span></a>`:''}
+      ${all.length?`<div class="shl-grid">${list.map(x=>{const w=W[x.id],ed=edOf(w),wb=me&&kind==='read'?'':wantBtn(w.id,'on-cov');
+        return `<div class="shl-i${pick&&pick!==w.id?' dim':''}${pick===w.id?' hit':''}"><a href="#book-${w.id}"><span class="shl-c">${face(w,ed)}</span><b>${esc(ed.t)}</b><small>${esc(aName(w,'ar'))}</small></a>${wb}</div>`}).join('')}</div>`
+        :`<div class="empty sm"><b>القائمة فاضية</b>${me?`<span>${kind==='want'?'اضغط الشريطة على أي كتاب وينضاف هنا.':'علّم الكتب اللي خلّصتها «قرأته».'}</span>`:''}</div>`}
+    </section>`;
+    v.querySelectorAll('[data-so]').forEach(b=>b.onclick=()=>{sort=b.dataset.so;draw()});
+    const r=$('shRoll');if(r)r.onclick=()=>{let n=all[Math.floor(Math.random()*all.length)].id;if(n===pick&&all.length>1)n=all[(all.findIndex(x=>x.id===n)+1)%all.length].id;pick=n;draw();const h=v.querySelector('.shl-pick');h&&h.scrollIntoView({block:'nearest',behavior:'smooth'})}};
+  draw()}
+
 function diaryHTML(diary,me){
   /* written reviews as quote cards, rating-only books as a cover shelf: each book shows once */
   const rows=diary.filter(r=>W[r.work_id]),wrote=r=>r.spoiler||r.body||r.liked||r.disliked||r.for_whom;
   const cards=rows.filter(wrote),shelf=rows.filter(r=>!wrote(r));
   if(!rows.length)return `<div class="empty sm"><b>${me?'يومياتك فاضية':'ما فيه شي للحين'}</b>${me?'<span>قيّم كتاب قرأته أو اكتب عنه ريفيو، ويطلع هنا.</span>':''}</div>`;
   const cardHTML=r=>{const w=W[r.work_id],ed=edOf(w),q=r.spoiler?'<p class="rq-sp">فيه حرق للأحداث، افتحه من صفحة الكتاب</p>':r.body?`<p class="rq-q">${esc(r.body)}</p>`+rvParts({liked:r.liked,disliked:r.disliked,for_whom:r.for_whom}):rvParts(r);
-    const sh=me&&canShare(r)?`<button type="button" class="rq-sh" data-sh="${esc(r.id)}" aria-label="شارك تقييمك لـ${esc(ed.t)}">${SHARE}<span>شارك</span></button>`:'';
+    const sh=me&&canShare(r)?`<button type="button" class="rq-sh" data-sh="${esc(r.id)}" aria-label="شارك تقييمك لـ${esc(ed.t)}">${SHARE}<span>شارك</span></button>`:!me?wantBtn(r.work_id,'rq-sh',1):'';
     return `${sh?'<div class="rq-w">':''}<a class="rq" href="#book-${w.id}"><span class="rq-c">${face(w,ed)}</span><span class="rq-t"><b>${esc(ed.t)}</b>${r.rating?starsHTML(r.rating):''}${q}<small class="rq-f"><span>${dShort(r.read_on||r.created_at)}</span>${r.likes?`<span class="rq-l">${HEART}${num(r.likes)}</span>`:''}${me&&r.status==='pending'?'<span class="dy-pend">تنتظر المراجعة</span>':''}</small></span></a>${sh?sh+'</div>':''}`};
   const shelfHTML=r=>{const w=W[r.work_id],ed=edOf(w);return `<a class="rs" href="#book-${w.id}" aria-label="${esc(ed.t)}، ${num(r.rating||0)} من ٥"><span class="rs-c">${face(w,ed)}</span>${r.rating?`<span class="rs-b">★ ${fmtR(r.rating)}</span>`:''}</a>`};
   return (cards.length?`<div class="rq-list">${cards.map(cardHTML).join('')}</div>`:'')+
@@ -150,7 +199,7 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
   if(!PROF.username){v.innerHTML=`<section class="scr me">${tb}<div class="me-hero">${myWall()}<div class="me-in"><span class="me-ring">${avatarHTML(PROF,'xl')}</span>
       <h1>${esc(PROF.display_name||ACC.name||'قارئ Bookly')}</h1><p class="me-bio">اختار يوزر عشان تصير لك صفحة، وتكتب ريفيوهات، ويلقاك أصحابك.</p>
       <div class="me-cta"><button class="btn acc" id="meUn">اختار يوزرك</button></div></div></div></section>`;$('meUn').onclick=()=>usernameSheet(()=>mePage());return}
-  const draw=(p,reqs,diary)=>{const c=p.counts||{},name=p.display_name||p.username,t4=(p.top4||[]).filter(id=>W[id]);
+  const draw=(p,reqs,diary)=>{const c=p.counts||{},name=p.display_name||p.username;
     v.innerHTML=`<section class="scr me">${tb}
     <div class="me-hero">${myWall()}<div class="me-in">
       <button type="button" class="me-ring" id="meAv" aria-label="غيّر الصورة">${avatarHTML(p,'xl')}<i class="ed-cam">${CAM}</i></button>
@@ -161,10 +210,10 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
     <div class="me-act"><button class="btn acc" id="meRev">اكتب مراجعة</button><a class="btn" href="#edit">عدّل الملف</a><button class="btn sq" id="meShare" aria-label="شارك صفحتك">${SHARE}</button><button class="btn sq" id="meFind" aria-label="ابحث عن قرّاء">${ADDP}</button></div>
     ${reqs.length?`<div class="sec"><h2>طلبات المتابعة <span class="sec-n">${num(reqs.length)}</span></h2></div><div class="grp-b me-req">${reqs.map(x=>`<div class="ul-row"><a href="#u-${esc(x.username)}">${avatarHTML(x)}<span><b>${esc(x.display_name||x.username||'قارئ')}</b><small dir="ltr">${x.username?'@'+esc(x.username):''}</small></span></a><span class="ul-act"><button class="btn sm acc" data-ok="${x.id}">وافق</button><button class="btn sm" data-no="${x.id}">لا</button></span></div>`).join('')}</div>`:''}
     <a class="me-pv" href="#settings">${p.is_private?LOCK+'<span>حسابك <b>خاص</b>: يومياتك يشوفها بس اللي توافق عليهم.</span>':GLOBE+'<span>حسابك <b>عام</b>: أي أحد يشوف يومياتك.</span>'}<em>غيّر</em></a>
-    <div class="sec"><h2>أفضل ٤</h2></div>${t4HTML(p,t4)}
+    <div class="shelves">${shelvesHTML(p,shTab(p))}</div>
     <div class="sec" id="diary"><h2>يومياتي</h2><span class="sub">مراجعاتك وتقييماتك</span></div>${diaryHTML(diary,true)}
     </section>`;
-    v.querySelector('[data-ul=diary]').onclick=e=>{e.preventDefault();$('diary').scrollIntoView({behavior:'smooth'})};
+    v.querySelector('[data-ul=diary]').onclick=e=>{e.preventDefault();$('diary').scrollIntoView({behavior:'smooth'})};wireShelves(v,p);
     v.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{const r=(diary||[]).find(x=>String(x.id)===b.dataset.sh);if(r)shareReview(r.work_id,r)});
     v.querySelectorAll('button[data-ul]').forEach(b=>b.onclick=()=>followListSheet(p,b.dataset.ul));
     $('meShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Bookly');{const ma=$('meAv');if(ma)ma.onclick=()=>pickAvatar(()=>{if(route.cur==='me')mePage()})}$('meFind').onclick=()=>findReadersSheet();$('meRev').onclick=()=>bookPickSheet();
@@ -252,20 +301,20 @@ async function userPage(u){const v=$('view');u=String(u||'').toLowerCase();const
     :!ACC?`<button class="btn acc" id="upFollow">تابِع</button>`
     :p.follow==='accepted'?`<button class="btn" id="upFollow">تتابعه ✓</button>`:p.follow==='pending'?`<button class="btn" id="upFollow">أرسلت طلب</button>`
     :`<button class="btn acc" id="upFollow">${p.follows_me?'تابِعه بالمقابل':'تابِع'}</button>`;
-  const t4=(p.top4||[]).filter(id=>W[id]);
   v.innerHTML=`<section class="scr up">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(p.username)+'</bdi>'})}
    <div class="up-h">${avatarHTML(p,'xl')}<div class="up-n"><h1>${esc(name)}${p.is_private?LOCK:''}</h1><span dir="ltr">@${esc(p.username)}</span>${p.follows_me&&!p.me?'<em>يتابعك</em>':''}</div></div>
    ${p.bio?`<p class="up-bio">${esc(p.bio)}</p>`:''}
-   <div class="up-st"><button data-ul="diary"><b>${num(c.reviews||0)}</b><span>مراجعة وتقييم</span></button><button data-ul="followers"><b>${c.followers==null?'—':num(c.followers)}</b><span>متابِع</span></button><button data-ul="following"><b>${c.following==null?'—':num(c.following)}</b><span>يتابع</span></button></div>
+   <div class="up-st"><button data-ul="followers"><b>${c.followers==null?'—':num(c.followers)}</b> متابِع</button><button data-ul="following"><b>${c.following==null?'—':num(c.following)}</b> يتابع</button><button data-ul="diary"><b>${num(c.reviews||0)}</b> مراجعة</button></div>
    <div class="up-act">${act}${p.i_blocked?'':dm}${more}</div>
    ${p.i_blocked?`<p class="up-note">حظرت هذا الحساب: ما يقدر يتابعك ولا يراسلك.</p>`:''}
    ${p.me&&p.is_private?`<p class="up-note">${LOCK} حسابك خاص: يومياتك وريفيوهاتك يشوفها بس اللي توافق عليهم.</p>`:''}
    ${p.can_view?`
-    ${t4.length||p.me?`<div class="sec"><h2>أفضل ٤</h2></div>${t4HTML(p,t4)}`:''}
+    <div class="shelves">${shelvesHTML(p,shTab(p))}</div>
     <div class="sec" id="diary"><h2>مراجعاته وتقييماته</h2></div>
     ${diaryHTML(diary,p.me)}`
    :`<div class="up-lock">${LOCK}<b>هذا الحساب خاص</b><span>${p.follow==='pending'?'أرسلت طلب متابعة. إذا وافق تشوف يومياته وريفيوهاته.':'تابِعه، وإذا وافق تشوف يومياته وريفيوهاته.'}</span></div>`}
   </section>`;
+  if(p.can_view)wireShelves(v,p);
   v.querySelectorAll('[data-ul]').forEach(b=>b.onclick=()=>{const k=b.dataset.ul;if(k==='diary'){const d=$('diary');d&&d.scrollIntoView({behavior:'smooth'});return}
     if(!p.can_view){toast('الحساب خاص');return}if(p[k+'_hidden']){toast('صاحب الحساب مخفي القائمة');return}followListSheet(p,k)});
   const um=$('upMore');if(um)um.onclick=()=>userMenu(p.username,p.i_blocked,()=>{UCACHE&&delete UCACHE[u];userPage(u)},p.follows_me&&!p.i_blocked?p.id:null);
