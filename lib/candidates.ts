@@ -122,6 +122,12 @@ export function selectCandidates(cat: Catalog, inp: CandidateInput, limit = CAND
     for (const [m, ws] of MOOD_WORDS) if (ws.includes(t)) wantMoods.set(m, Math.max(wantMoods.get(m) || 0, wgt));
     if (SHORT.has(t)) wantShort = wgt; if (LONG.has(t)) wantLong = wgt;
   }
+  // words already read as a section, mood or length ("رواية", "حزينة", "قصيرة") don't also hunt for titles that
+  // happen to contain them: "رواية حزينة قصيرة" wants sad short novels, not books with «الرواية» in the name
+  const signal = new Set<string>();
+  for (const [t] of termW) {
+    if (SYN.some(([, ws]) => ws.includes(t)) || MOOD_WORDS.some(([, ws]) => ws.includes(t)) || SHORT.has(t) || LONG.has(t) || subName.has(t)) signal.add(t);
+  }
 
   // taste from the reader's shelf: authors, subcategories and topics of what they loved or want
   const tasteAuthors = new Map<string, number>(), tasteSubs = new Map<string, number>(), tasteTopics = new Map<string, number>();
@@ -167,6 +173,9 @@ export function selectCandidates(cat: Catalog, inp: CandidateInput, limit = CAND
   const anchors = must.filter((id) => reasons[id] === 'title' || reasons[id] === 'focus').map((id) => byId.get(id)!);
   const anchorSubs = new Set(anchors.flatMap((w) => w.s)), anchorAuthors = new Set(anchors.map((w) => w.ak));
   const anchorTopics = new Set(anchors.flatMap((w) => w.th.map(normAr))), anchorMoods = new Set(anchors.flatMap((w) => w.m));
+  // "شي مثل الأمير الصغير": the named book steers by its sections and topics; its title words ("الصغير")
+  // say nothing about what else to read, so they stop matching other titles
+  for (const w of anchors) for (const t of [...words(`${w.ar?.t || ''} ${w.en?.t || ''}`), ...(authorToks.get(w.ak) || [])]) signal.add(t);
   let fromAuthors = 0;
   for (const w of cat.W) if (namedAuthors.has(w.ak) && fromAuthors < 40 && !nope.has(w.id)) { addMust(w.id, 'author'); fromAuthors++; }
   for (const id of want.slice(0, 10)) addMust(id, 'want');
@@ -180,6 +189,7 @@ export function selectCandidates(cat: Catalog, inp: CandidateInput, limit = CAND
     const title = words(`${w.ar?.t || ''} ${w.en?.t || ''}`), auth = authorToks.get(w.ak) || [];
     const topics = w.th.map(normAr).join(' '), desc = normAr(w.d || '');
     for (const [t, wgt] of termW) {
+      if (signal.has(t)) continue;
       if (title.includes(t)) s += 5 * wgt;
       if (auth.includes(t)) s += 4 * wgt;
       if (topics.includes(t)) s += 3 * wgt;
