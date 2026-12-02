@@ -172,6 +172,8 @@ async function promote() {
   if (!items.length) return;
   const cats = await db('categories?select=key,name_ar,subs&order=sort');
   const validCat = new Set(cats.flatMap((c) => c.subs.map((s) => `${c.key}:${s}`)));
+  const subToCat = new Map(cats.flatMap((c) => c.subs.map((s) => [norm(s), `${c.key}:${s}`])));
+  const fixCat = (c) => { c = String(c || '').trim(); if (validCat.has(c)) return c; const sub = c.split(/[:：\-–—\/|>]/).pop().trim(); return subToCat.get(norm(sub)) || subToCat.get(norm(c)) || null; };
   const authors = await dbAll('authors?select=key,name_ar,name_en&order=key');
   const works = await dbAll('works?select=id,author_key,alt_titles&order=id');
   const eds = await dbAll('editions?select=work_id,lang,title,isbn13&order=id');
@@ -237,7 +239,9 @@ ${lines}
           const names = [r.author_ar, r.author_en, it.author].filter(Boolean);
           for (const t of [title, r.title_en].filter(Boolean)) { const hit = (byTitle.get(norm(t)) || []).find((w) => sameAuthorish(w, names)); if (hit) { wid = hit; break; } }
         }
-        const cats = (r.cats || []).filter((c) => validCat.has(c)).slice(0, 2);
+        // models write the category in slightly different shapes (sub name only, a different separator, the
+        // section's Arabic name): map each to the exact "key:sub" the catalogue uses
+        const cats = [...new Set((r.cats || []).map(fixCat).filter(Boolean))].slice(0, 2);
         // ask the database before making a new book: same author + same title in any spelling = the same book
         if (!wid) { try { const d = await db('rpc/find_duplicate_work', { method: 'POST', body: { p_author: ak, p_titles: [title, r.title_en, it.title].filter(Boolean) } }); if (d) wid = d; } catch {} }
         let created = false;
