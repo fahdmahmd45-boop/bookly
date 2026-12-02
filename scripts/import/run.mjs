@@ -246,7 +246,7 @@ ${lines}
         if (!wid) { try { const d = await db('rpc/find_duplicate_work', { method: 'POST', body: { p_author: ak, p_titles: [title, r.title_en, it.title].filter(Boolean) } }); if (d) wid = d; } catch {} }
         let created = false;
         if (!wid) {
-          if (!cats.length) { await done('review', 'no valid category'); continue; }
+          if (!cats.length) { log('no valid category:', it.title, JSON.stringify(r.cats || null)); await done('review', 'no valid category'); continue; }
           wid = slug(r.title_en || '', 32) || 'w' + hash(title + ak);
           while (workIds.has(wid)) wid = wid + '-' + hash(wid + Math.random()).slice(0, 3);
           await db('works', { method: 'POST', prefer: 'return=minimal', body: {
