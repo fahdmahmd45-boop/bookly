@@ -16,7 +16,7 @@ on:
     branches: [main]
     paths: ['data/jarir/**']
   schedule:
-    - cron: '17 */3 * * *'   # every 3 hours (public repo: Actions minutes are free)
+    - cron: '23 */3 * * *'   # every 3 hours (public repo: Actions minutes are free). Edited to re-register: GitHub never fired the first one
 
 concurrency:
   group: import
