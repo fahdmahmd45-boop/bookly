@@ -593,6 +593,7 @@ async function send(text,o){o=o||{};if(busyAI)return;if(route.cur!=='advisor'){l
   chat.push({role:'me',text,focus:o.focus,wrapped:o.wrapped});busyAI=true;chat.push({role:'ai',text:'يفكّر…',typing:true});drawChat();
   let reply=null;if(sampleFn===undefined)await getSample();
   let aiTried=false;if(sampleFn&&ACC){aiTried=true;try{reply=await askAI()}catch(e){reply=null}}
+  if(reply&&reply.busy)reply={role:'ai',text:reply.text,options:[text.slice(0,60)]};
   if(!reply&&aiTried&&sampleFn)reply={role:'ai',text:'ما وصلني الرد كامل. جرّب ترسلها مرة ثانية، أو اكتبها بطريقة ثانية.',options:[text.slice(0,60)]};
   if(!reply)reply=localAI(text);
   if(reply.recs&&reply.recs.length)reply.recs=fill3(reply.recs);
@@ -604,7 +605,7 @@ async function askAI(){const read=Object.entries(S.lib).filter(([w,l])=>l.st==='
   const shelf=lastRec?lastRec.recs.filter(r=>W[r.id]).map(r=>({id:r.id,open:!!(lastRec.chosen===r.id||(lastRec.rv&&lastRec.rv.opened&&lastRec.rv.opened[r.id]))})):[];
   const tk=window.BooklyAuth&&await window.BooklyAuth.token();if(!tk)return null;
   const r=await fetch('/api/advisor',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({transcript,read,want,nope:S.nope,likes:S.likes,shown,lang:S.lang,shelf,focus:lastMe&&lastMe.focus,wrapped:lastMe&&lastMe.wrapped})});
-  if(r.status===503){sampleFn=null;return null}if(r.status===429){const j=await r.json().catch(()=>({}));if(j.error==='daily_cap')toast('وصلت حدك اليومي من شريك القراءة الذكي، نكمل بالنسخة المبسّطة');return null}if(!r.ok)return null;const res=await r.json();let j=res&&res.reply;
+  if(r.status===503){sampleFn=null;return null}if(r.status===429){const j=await r.json().catch(()=>({}));if(j.error==='daily_cap')toast('وصلت حدك اليومي من شريك القراءة الذكي، نكمل بالنسخة المبسّطة');return null}if(!r.ok){const e=await r.json().catch(()=>({}));if(e.error==='busy')return {role:'ai',busy:true,text:'خدمة الذكاء عليها ضغط الحين وما ردّت. أرسلها مرة ثانية بعد ثواني.',options:[]};return null}const res=await r.json();let j=res&&res.reply;
   if(!j){const txt=(res&&res.text)||'';const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a)return null;try{j=JSON.parse(txt.slice(a,b+1))}catch(e){return null}}
   const bad=new Set([...read.map(x=>x.replace(/\(.*$/,'')),...S.nope,...shown]);
   const recs=(Array.isArray(j.recs)?j.recs:[]).filter(r=>r&&W[r.id]&&!W[r.id].custom&&!bad.has(r.id)).slice(0,3).map(r=>({id:r.id,why:String(r.why||'').slice(0,240),hint:String(r.hint||'').slice(0,160)}));
