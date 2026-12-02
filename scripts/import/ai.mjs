@@ -9,8 +9,9 @@ const MODEL = process.env.OPENAI_MODEL || 'gpt-6.1-terra';
 export async function openaiJSON(parts, { web = false, maxTokens = 8000, model = MODEL } = {}) {
   const content = parts.map((p) => (p.image ? { type: 'input_image', image_url: `data:${p.image.type};base64,${p.image.data}` } : { type: 'input_text', text: p.text }));
   content.push({ type: 'input_text', text: 'Answer with one JSON object only, no other text.' });
-  const body = { model, input: [{ role: 'user', content }], text: { format: { type: 'json_object' } }, max_output_tokens: maxTokens + 4000, reasoning: { effort: web ? 'medium' : 'low' } };
-  if (web) body.tools = [{ type: 'web_search' }];
+  const body = { model, input: [{ role: 'user', content }], max_output_tokens: maxTokens + 4000, reasoning: { effort: web ? 'medium' : 'low' } };
+  if (web) body.tools = [{ type: 'web_search' }];   // web search can't run with JSON mode: the JSON is read out of the text
+  else body.text = { format: { type: 'json_object' } };
   for (let t = 0; t < 5; t++) {
     const r = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.OPENAI_API_KEY}` }, body: JSON.stringify(body)
