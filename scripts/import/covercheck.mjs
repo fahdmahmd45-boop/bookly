@@ -15,6 +15,7 @@ const VERDICTS = ['ok', 'mockup', 'wrong', 'bad', 'not_book'];
 async function image(url) {
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
+    if (r.status === 404 || r.status === 410) return { gone: true };
     if (!r.ok) return null;
     let type = (r.headers.get('content-type') || '').split(';')[0].trim();
     const buf = Buffer.from(await r.arrayBuffer());
@@ -58,33 +59,52 @@ async function ask(items) {
 }
 
 export async function checkCovers({ limit = 3000 } = {}) {
-  const eds = await db(`editions?select=id,work_id,title,cover_url,thumb_url&cover_url=not.is.null&cover_check=is.null&order=id&limit=${limit}`);
-  log(`covers to check: ${eds.length}`);
+  // covers are claimed 10 at a time (claim_covers marks them 'checking'), so two jobs never pay for the same cover
   const count = Object.fromEntries(VERDICTS.map((v) => [v, 0]));
-  for (let i = 0; i < eds.length; i += 10) {
-    const batch = [];
-    for (const e of eds.slice(i, i + 10)) {
-      const img = (e.thumb_url && await image(e.thumb_url)) || await image(e.cover_url);
-      if (img) batch.push({ ...e, img });
-      else await db(`editions?id=eq.${e.id}`, { method: 'PATCH', prefer: 'return=minimal', body: { cover_check: 'bad', cover_note: 'image would not load', cover_rejected: e.cover_url, cover_url: null, thumb_url: null } });
+  const patch = (id, body) => db(`editions?id=eq.${id}`, { method: 'PATCH', prefer: 'return=minimal', body });
+  const release = (ids) => ids.length ? db(`editions?id=in.(${ids.join(',')})`, { method: 'PATCH', prefer: 'return=minimal', body: { cover_check: null } }) : null;
+  let claimedTotal = 0, failsInRow = 0, gone = 0, later = 0;
+  while (claimedTotal < limit) {
+    const claimed = await db('rpc/claim_covers', { method: 'POST', body: { p_limit: 10 } });
+    if (!claimed || !claimed.length) break;
+    claimedTotal += claimed.length;
+    const batch = [], retry = [];
+    for (const e of claimed) {
+      const thumb = e.thumb_url ? await image(e.thumb_url) : null;
+      const main = thumb && thumb.data ? null : await image(e.cover_url);
+      const got = thumb && thumb.data ? thumb : main;
+      if (got && got.data) { batch.push({ ...e, img: got }); continue; }
+      // only a cover that is really gone (404/410) is taken off; a busy server or a timeout is tried again later
+      if (main && main.gone) { await patch(e.id, { cover_check: 'bad', cover_note: 'image is gone (404)', cover_rejected: e.cover_url, cover_url: null, thumb_url: null }); gone++; }
+      else retry.push(e.id);
     }
+    if (retry.length) { await release(retry); later += retry.length; }
     if (!batch.length) continue;
     let out;
-    try { out = await ask(batch); } catch (e) { log('cover batch failed', e.message); continue; }
+    try { out = await ask(batch); failsInRow = 0; }
+    catch (err) {
+      log('cover batch failed', err.message);
+      await release(batch.map((x) => x.id));
+      if (++failsInRow >= 3) { log('covers: 3 failed batches in a row, stopping'); break; }
+      continue;
+    }
+    const answered = new Set();
     for (const r of out) {
       const e = batch[r.i];
-      if (!e || !VERDICTS.includes(r.v)) continue;
+      if (!e || !VERDICTS.includes(r.v) || answered.has(e.id)) continue;
+      answered.add(e.id);
       count[r.v]++;
       const note = r.why ? String(r.why).slice(0, 200) : null;
       const body = ['mockup', 'wrong', 'bad'].includes(r.v)
         ? { cover_check: r.v, cover_note: note, cover_rejected: e.cover_url, cover_url: null, thumb_url: null }
         : { cover_check: r.v, cover_note: note };
-      await db(`editions?id=eq.${e.id}`, { method: 'PATCH', prefer: 'return=minimal', body });
+      await patch(e.id, body);
       if (r.v !== 'ok') log(`${r.v}: ${e.title} (${e.work_id}) ${note || ''}`);
     }
-    log(`checked ${Math.min(i + 10, eds.length)}/${eds.length}`);
+    await release(batch.filter((x) => !answered.has(x.id)).map((x) => x.id));
+    log(`checked ${claimedTotal} covers`);
   }
-  log('cover review:', JSON.stringify(count));
+  log('cover review:', JSON.stringify({ ...count, gone, tryAgainLater: later }));
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await checkCovers({ limit: +(process.argv[2] || 3000) });

@@ -166,14 +166,28 @@ async function dedupe() {
 
 const MOODS = ['حزين', 'غامض', 'ملهم', 'عميق', 'خفيف', 'فلسفي'];
 
-async function promote() {
-  const items = await db(`import_items?select=*&status=eq.enriched&order=id&limit=${Math.max(LIMIT, 200)}`);
-  log(`promote: ${items.length} items`);
-  if (!items.length) return;
-  const cats = await db('categories?select=key,name_ar,subs&order=sort');
-  const validCat = new Set(cats.flatMap((c) => c.subs.map((s) => `${c.key}:${s}`)));
-  const subToCat = new Map(cats.flatMap((c) => c.subs.map((s) => [norm(s), `${c.key}:${s}`])));
-  const fixCat = (c) => { c = String(c || '').trim(); if (validCat.has(c)) return c; const sub = c.split(/[:：\-–—\/|>]/).pop().trim(); return subToCat.get(norm(sub)) || subToCat.get(norm(c)) || null; };
+// read-only: run the pre-model match on products already linked to a book, and on the waiting queue
+async function matchTest() {
+  const idx = await catalogIndex();
+  const { known, hasEdition } = matcher(idx);
+  const linked = await dbAll('import_items?select=id,title,author,isbn13,lang,work_id,note&status=eq.imported&work_id=not.is.null&order=id');
+  let hit = 0, same = 0, wrong = [], dupNotes = 0, dupHit = 0;
+  for (const it of linked) {
+    const m = known(it);
+    if (it.note === 'edition already existed' || /duplicate of/.test(it.note || '')) { dupNotes++; if (m) dupHit++; }
+    if (!m) continue; hit++;
+    if (m.wid === it.work_id) same++; else if (wrong.length < 15) wrong.push(`${it.title} | ${it.author} → matched ${m.wid} (${m.how}) but linked to ${it.work_id}`);
+  }
+  log(`linked products: ${linked.length} · matched before the model: ${hit} · same book as the link: ${same} · different: ${hit - same}`);
+  log(`products the old run sent to the model although the book existed: ${dupNotes} · caught now: ${dupHit}`);
+  for (const w of wrong) log('  differs:', w);
+  const waiting = await dbAll('import_items?select=id,title,author,isbn13,lang&status=in.(enriched,promoting)&order=id');
+  const skip = waiting.filter((it) => { const m = known(it); const lang0 = /[\u0600-\u06FF]/.test(it.title || '') ? 'ar' : it.lang === 'en' ? 'en' : 'ar'; return m && hasEdition(m.wid, lang0); }).length;
+  log(`waiting now: ${waiting.length} · would skip the model: ${skip}`);
+}
+
+// ---------- what the catalogue already has: indexes for matching a product to an existing book ----------
+async function catalogIndex() {
   const authors = await dbAll('authors?select=key,name_ar,name_en&order=key');
   const works = await dbAll('works?select=id,author_key,alt_titles&order=id');
   const eds = await dbAll('editions?select=work_id,lang,title,isbn13&order=id');
@@ -194,10 +208,66 @@ async function promote() {
   const byName = (n) => { const k = nk(n); return k && k.length > 2 ? authorByName.get(k) : undefined; };
   const workIds = new Set(works.map((w) => w.id));
   const authorKeys = new Set(authors.map((a) => a.key));
+  return { authors, works, eds, byIsbn, authorOf, byTitleAuthor, byTitle, authorWords, sameAuthorish, nk, authorByName, byName, workIds, authorKeys };
+}
+function matcher({ byIsbn, byName, byTitleAuthor, byTitle, sameAuthorish, eds }) {
+  // before the model: a product that is already in the catalogue (same ISBN, or same title with the same author)
+  // is linked straight away, without a model call
+  const titleKeys = (t) => { const n = norm(t); const short = n.replace(/^(رواية|روايه|كتاب)\s+/, ''); return [...new Set([n, short])].filter((x) => x.length > 1); };
+  const known = (it) => {
+    if (it.isbn13 && byIsbn.has(it.isbn13)) return { wid: byIsbn.get(it.isbn13), how: 'ISBN' };
+    if (!it.author) return null;
+    const ak0 = byName(it.author);
+    for (const t of titleKeys(it.title)) {
+      if (ak0 && byTitleAuthor.has(`${t}|${ak0}`)) return { wid: byTitleAuthor.get(`${t}|${ak0}`), how: 'title+author' };
+      const hit = (byTitle.get(t) || []).find((w) => sameAuthorish(w, [it.author]));
+      if (hit) return { wid: hit, how: 'title+author' };
+    }
+    return null;
+  };
+  const hasEdition = (wid, lang) => eds.some((e) => e.work_id === wid && e.lang === lang);
+  return { titleKeys, known, hasEdition };
+}
+
+async function promote() {
+  // items are claimed 12 at a time (claim_for_promote marks them 'promoting', skipping rows another job holds),
+  // so two jobs running at once never send the same product to the model
+  const max = Math.max(LIMIT, 200);
+  const waiting = await db('import_items?select=id&status=in.(enriched,promoting)&limit=1');
+  if (!waiting.length) { log('promote: nothing waiting'); return; }
+  const cats = await db('categories?select=key,name_ar,subs&order=sort');
+  const validCat = new Set(cats.flatMap((c) => c.subs.map((s) => `${c.key}:${s}`)));
+  const subToCat = new Map(cats.flatMap((c) => c.subs.map((s) => [norm(s), `${c.key}:${s}`])));
+  const fixCat = (c) => { c = String(c || '').trim(); if (validCat.has(c)) return c; const sub = c.split(/[:：\-–—\/|>]/).pop().trim(); return subToCat.get(norm(sub)) || subToCat.get(norm(c)) || null; };
+  const { authors, works, eds, byIsbn, authorOf, byTitleAuthor, byTitle, authorWords, sameAuthorish, nk, authorByName, byName, workIds, authorKeys } = await catalogIndex();
   const catList = cats.map((c) => `${c.key} (${c.name_ar}): ${c.subs.join('، ')}`).join('\n');
 
-  for (let i = 0; i < items.length; i += 12) {
-    const batch = items.slice(i, i + 12);
+  const { titleKeys, known, hasEdition } = matcher({ byIsbn, byName, byTitleAuthor, byTitle, sameAuthorish, eds });
+  const setStatus = (ids, body) => ids.length ? db(`import_items?id=in.(${ids.join(',')})`, { method: 'PATCH', prefer: 'return=minimal', body: { ...body, updated_at: new Date().toISOString() } }) : null;
+  const stats = { claimed: 0, noModel: 0, toModel: 0, held: 0 };
+  let failsInRow = 0;
+
+  while (stats.claimed < max) {
+    const claimed = await db('rpc/claim_for_promote', { method: 'POST', body: { p_limit: 12 } });
+    if (!claimed || !claimed.length) break;
+    stats.claimed += claimed.length;
+    const batch = [], seen = new Set(), held = [];
+    for (const it of claimed) {
+      const lang0 = /[\u0600-\u06FF]/.test(it.title || '') ? 'ar' : it.lang === 'en' ? 'en' : 'ar';
+      let m = known(it);
+      if (!m && it.author) { const ak0 = byName(it.author); if (ak0) { try { const d = await db('rpc/find_duplicate_work', { method: 'POST', body: { p_author: ak0, p_titles: [it.title] } }); if (d) m = { wid: d, how: 'database' }; } catch {} } }
+      if (m && hasEdition(m.wid, lang0)) {
+        await setStatus([it.id], { status: 'imported', note: `already in catalogue (${m.how}), no model call`, work_id: m.wid });
+        stats.noModel++; continue;
+      }
+      // the same book twice in one batch: the first goes to the model, the second waits and links to it next round
+      const key = it.isbn13 || `${titleKeys(it.title).at(-1)}|${nk(it.author || '')}`;
+      if (seen.has(key)) { held.push(it.id); continue; }
+      seen.add(key); batch.push(it);
+    }
+    if (held.length) { await setStatus(held, { status: 'enriched' }); stats.held += held.length; }
+    if (!batch.length) continue;
+    stats.toModel += batch.length;
     const lines = batch.map((it, k) => `${k}. العنوان: ${it.title} | الكاتب: ${it.author || 'غير مذكور'} | تصنيفات المتجر: ${it.store_cats.join('، ')}${it.isbn13 ? ' | ISBN ' + it.isbn13 : ''}`).join('\n');
     const prompt = `أنت مفهرس كتب لمنصة Bookly. هذي منتجات من متجر كتب. لكل منتج أرجع كائن JSON. لا تخترع معلومات: إذا ما تعرف الكتاب فعلًا، اترك الوصف فارغًا وخلّ known=false.
 
@@ -212,10 +282,18 @@ ${lines}
 
 سجّل النتيجة عبر الأداة save_books: عنصر لكل منتج بنفس الحقول.`;
     let out;
-    try { out = await claude(prompt); } catch (e) { log('claude batch failed', e.message); continue; }
+    try { out = await claude(prompt); failsInRow = 0; }
+    catch (e) {
+      log('claude batch failed', e.message);
+      await setStatus(batch.map((x) => x.id), { status: 'enriched' });   // back in the queue, not lost
+      if (++failsInRow >= 3) { log('promote: 3 failed batches in a row, stopping'); break; }
+      continue;
+    }
+    const answered = new Set();
     for (const r of out) {
       const it = batch[r.i];
-      if (!it) continue;
+      if (!it || answered.has(it.id)) continue;
+      answered.add(it.id);
       const done = async (status, note, work_id) => db(`import_items?id=eq.${it.id}`, { method: 'PATCH', prefer: 'return=minimal', body: { status, note, work_id: work_id || null, lang: r.lang || null, updated_at: new Date().toISOString() } });
       try {
         if (!r.is_book) { await done('skipped', 'not a book'); continue; }
@@ -283,8 +361,11 @@ ${lines}
         await done('imported', hasLang ? 'edition already existed' : null, wid);
       } catch (e) { await done('error', String(e.message).slice(0, 300)); }
     }
-    log(`promoted ${Math.min(i + 12, items.length)}/${items.length}`);
+    // anything the model skipped goes back in the queue
+    await setStatus(batch.filter((x) => !answered.has(x.id)).map((x) => x.id), { status: 'enriched' });
+    log(`promote: ${stats.claimed} claimed · ${stats.noModel} already in the catalogue (no model call) · ${stats.toModel} sent to the model · ${stats.held} held for a same-batch twin`);
   }
+  log('promote done:', JSON.stringify(stats));
 }
 
 { const a = (process.env.ANTHROPIC_API_KEY || '').match(/sk-ant-[A-Za-z0-9_-]+/); if (a) process.env.ANTHROPIC_API_KEY = a[0]; }
@@ -310,6 +391,7 @@ try {
   if (cmd === 'crawl') for (const s of sources) await crawl(s);
   else if (cmd === 'enrich') await enrich();
   else if (cmd === 'promote') await promote();
+  else if (cmd === 'match-test') await matchTest();
   else if (cmd === 'covers') await (await import('./covercheck.mjs')).checkCovers();
   else if (cmd === 'dedupe') { log('dedupe by model is switched off: it merged different books by the same author'); }
   else if (cmd === 'all') { for (const s of sources) { try { await crawl(s); } catch (e) { log(`crawl ${s} failed: ${e.message}`); } } await enrich(); if (process.env.ANTHROPIC_API_KEY || process.env.OPENAI_API_KEY) { await promote(); await (await import('./covercheck.mjs')).checkCovers(); } else log('ANTHROPIC_API_KEY missing: skipped promote'); }

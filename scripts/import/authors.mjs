@@ -45,16 +45,26 @@ ${list}
 }
 
 export async function findAuthors({ limit = 600 } = {}) {
-  const items = await db(`import_items?select=id,title,raw,url&source=eq.raff&status=eq.review&note=eq.no%20author&order=id&limit=${limit}`);
-  log(`raff books without author: ${items.length}`);
-  let found = 0, none = 0, notBook = 0;
-  for (let i = 0; i < items.length; i += 5) {
-    const batch = items.slice(i, i + 5);
+  // items are claimed 5 at a time (claim_for_authors), so two jobs never pay to look up the same book
+  const release = (ids) => ids.length ? db(`import_items?id=in.(${ids.join(',')})`, { method: 'PATCH', prefer: 'return=minimal', body: { note: 'no author', updated_at: new Date().toISOString() } }) : null;
+  let found = 0, none = 0, notBook = 0, claimedTotal = 0, failsInRow = 0;
+  while (claimedTotal < limit) {
+    const batch = await db('rpc/claim_for_authors', { method: 'POST', body: { p_limit: 5 } });
+    if (!batch || !batch.length) break;
+    claimedTotal += batch.length;
     let out = [];
-    try { out = await lookup(batch); } catch (e) { log('author batch failed', e.message); continue; }
+    try { out = await lookup(batch); failsInRow = 0; }
+    catch (e) {
+      log('author batch failed', e.message);
+      await release(batch.map((x) => x.id));
+      if (++failsInRow >= 3) { log('authors: 3 failed batches in a row, stopping'); break; }
+      continue;
+    }
+    const answered = new Set();
     for (const r of out) {
       const it = batch[r.i];
-      if (!it) continue;
+      if (!it || answered.has(it.id)) continue;
+      answered.add(it.id);
       if (r.not_book) { notBook++; await db(`import_items?id=eq.${it.id}`, { method: 'PATCH', prefer: 'return=minimal', body: { status: 'skipped', note: 'not a book (web check)' } }); continue; }
       let name = String(r.author_ar || r.author_en || '').replace(/\s*[(\[].*?[)\]]\s*/g, ' ').replace(/\s*(ترجمة|تحقيق|تقديم)[:\s].*$/, '').trim();
       name = name.split(/[،,]| و(?=\S)/)[0].trim();   // several authors: keep the first
@@ -64,7 +74,8 @@ export async function findAuthors({ limit = 600 } = {}) {
       await db(`import_items?id=eq.${it.id}`, { method: 'PATCH', prefer: 'return=minimal', body: { author: name, status: 'enriched', note: null, raw: { ...(it.raw || {}), author_source: r.source_url, author_en: r.author_en || null } } });
       log(`${it.title} → ${name}  (${r.source_url})`);
     }
-    log(`looked up ${Math.min(i + 5, items.length)}/${items.length}: found ${found}, not found ${none}, not books ${notBook}`);
+    await release(batch.filter((x) => !answered.has(x.id)).map((x) => x.id));
+    log(`looked up ${claimedTotal}: found ${found}, not found ${none}, not books ${notBook}`);
   }
 }
 
