@@ -802,7 +802,7 @@ button.me-ring{border:0;cursor:pointer;font:inherit}
 .sht{min-height:44px;display:flex;align-items:center;gap:7px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
 .sht svg{width:16px;height:16px;flex:none}.sht-read svg{fill:#f5a524}.sht-want svg{fill:var(--acc);width:13px}
 .sht small{margin-inline-start:auto;font-size:12px;color:var(--mut)}
-.sht[aria-selected=true]{background:#141414;border-color:#141414;color:#f7f6f2}.sht[aria-selected=true] small{color:#a19d96}
+.sht[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}.sht[aria-selected=true] small{color:inherit;opacity:.65}
 .shpan{margin-top:14px}
 .sh-h{font-size:13px;color:var(--mut);margin:14px 0 8px}.shpan>.sh-h:first-child{margin-top:0}
 .sh-empty{font-size:13px;color:var(--mut);margin:4px 0 0;padding:16px;border:1px dashed var(--line);border-radius:14px;text-align:center}
@@ -814,9 +814,9 @@ button.me-ring{border:0;cursor:pointer;font:inherit}
 .shl-bar .chip{min-height:40px}
 .shl-roll{margin-inline-start:auto;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--acc);background:var(--acc2);color:var(--ink);font:inherit;font-size:13px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .shl-roll svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.shl-roll circle{fill:currentColor}
-.shl-pick{display:flex;align-items:center;gap:12px;background:#141414;color:#f7f6f2;border-radius:16px;padding:12px 14px;margin-bottom:14px;text-decoration:none}
+.shl-pick{display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);border-radius:16px;padding:12px 14px;margin-bottom:14px;text-decoration:none}
 .shl-pc{flex:none;width:40px;aspect-ratio:2/3;border-radius:2px 5px 5px 2px;overflow:hidden;position:relative}.shl-pc .bk{position:absolute;inset:0;font-size:5px;border-radius:0}
-.shl-pick small{display:block;font-size:12px;color:#a19d96}.shl-pick b{font-weight:400;font-size:16px}
+.shl-pick small{display:block;font-size:12px;opacity:.65}.shl-pick b{font-weight:400;font-size:16px}
 .shl-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px}
 .shl-i{position:relative;container-type:inline-size;transition:opacity .2s}.shl-i.dim{opacity:.35}
 .shl-i>a{display:flex;flex-direction:column;gap:4px;color:inherit;text-decoration:none}
