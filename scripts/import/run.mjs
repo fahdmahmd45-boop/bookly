@@ -4,6 +4,7 @@
 //   node scripts/import/run.mjs enrich  [--limit 200]      (ISBN match + cover upload)
 //   node scripts/import/run.mjs promote [--limit 200]      (Claude classification → works/editions)
 //   node scripts/import/run.mjs all     --source raff [--limit 200]
+import { useOpenAI, openaiJSON } from './ai.mjs';
 import { db, get, uploadCover, log, sleep, norm, isbn13, slug, hash, need } from './lib.mjs';
 import { sallaProducts } from './adapters/salla.mjs';
 import { olBooks } from './adapters/openlibrary.mjs';
@@ -93,6 +94,7 @@ async function enrich() {
 
 // ---------------- promote: Claude classification → catalogue ----------------
 async function claude(prompt) {
+  if (useOpenAI()) { const o = await openaiJSON([{ text: prompt + '\n\nأرجع {"books":[...]} بنفس الحقول، عنصر لكل منتج.' }]); return Array.isArray(o.books) ? o.books : []; }
   // The answer comes back through a tool call, so it is always valid JSON. Asking for a JSON array in plain text
   // broke on Arabic text with stray quotes, and every batch of a run could fail on that.
   const key = need('ANTHROPIC_API_KEY', process.env.ANTHROPIC_API_KEY);
@@ -304,6 +306,6 @@ try {
   else if (cmd === 'promote') await promote();
   else if (cmd === 'covers') await (await import('./covercheck.mjs')).checkCovers();
   else if (cmd === 'dedupe') { log('dedupe by model is switched off: it merged different books by the same author'); }
-  else if (cmd === 'all') { for (const s of sources) { try { await crawl(s); } catch (e) { log(`crawl ${s} failed: ${e.message}`); } } await enrich(); if (process.env.ANTHROPIC_API_KEY) { await promote(); await (await import('./covercheck.mjs')).checkCovers(); } else log('ANTHROPIC_API_KEY missing: skipped promote'); }
+  else if (cmd === 'all') { for (const s of sources) { try { await crawl(s); } catch (e) { log(`crawl ${s} failed: ${e.message}`); } } await enrich(); if (process.env.ANTHROPIC_API_KEY || process.env.OPENAI_API_KEY) { await promote(); await (await import('./covercheck.mjs')).checkCovers(); } else log('ANTHROPIC_API_KEY missing: skipped promote'); }
   else { console.log('commands: crawl | enrich | promote | all'); process.exit(1); }
 } catch (e) { console.error(e); process.exit(1); }

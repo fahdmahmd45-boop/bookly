@@ -7,6 +7,7 @@
 // mockup / wrong / bad covers are taken off the site (kept in cover_rejected) so the generated cover shows instead.
 // not_book is only flagged, for a person to look at: a picture alone isn't enough to delete a book.
 import { db, log, sleep, need } from './lib.mjs';
+import { useOpenAI, openaiJSON } from './ai.mjs';
 
 const MODEL = process.env.COVER_MODEL || 'claude-sonnet-5-5';
 const VERDICTS = ['ok', 'mockup', 'wrong', 'bad', 'not_book'];
@@ -23,15 +24,24 @@ async function image(url) {
   } catch { return null; }
 }
 
-async function ask(items) {
-  const key = need('ANTHROPIC_API_KEY', process.env.ANTHROPIC_API_KEY);
-  const content = [{ type: 'text', text: `You review book cover images for a book catalogue. For each numbered image decide one verdict:
+const content0 = () => `You review book cover images for a book catalogue. For each numbered image decide one verdict:
 - ok: a flat, straight-on front cover of the named book (small plain margins are fine).
 - mockup: a product photo instead of a flat cover: 3D render, angled or perspective view, a box set or several volumes, a book photographed on a table, wood, fabric or in hands.
 - wrong: the cover clearly shows a different title than the named book.
 - bad: blank, placeholder, publisher logo only, or too low quality to read.
 - not_book: the product is not a book (greeting card, notebook, handwritten note, stationery, gift).
-Only say wrong when the title printed on the cover is readable and clearly different. Return every image through the save_verdicts tool, in one call.` }];
+Only say wrong when the title printed on the cover is readable and clearly different. Return every image through the save_verdicts tool, in one call.`;
+
+async function ask(items) {
+  if (useOpenAI()) {
+    const parts = [{ text: content0(items) }];
+    items.forEach((it, i) => { parts.push({ text: `Image ${i}: "${it.title}"` }); parts.push({ image: it.img }); });
+    parts.push({ text: 'Return {"verdicts":[{"i":0,"v":"ok|mockup|wrong|bad|not_book","why":"short reason"}]} with one entry per image.' });
+    const o = await openaiJSON(parts, { maxTokens: 2000 });
+    return Array.isArray(o.verdicts) ? o.verdicts : [];
+  }
+  const key = need('ANTHROPIC_API_KEY', process.env.ANTHROPIC_API_KEY);
+  const content = [{ type: 'text', text: content0(items) }];
   items.forEach((it, i) => { content.push({ type: 'text', text: `Image ${i}: "${it.title}"` }); content.push({ type: 'image', source: { type: 'base64', media_type: it.img.type, data: it.img.data } }); });
   const tool = { name: 'save_verdicts', description: 'Save one verdict per image.', input_schema: { type: 'object', properties: { verdicts: { type: 'array', items: { type: 'object', properties: { i: { type: 'integer' }, v: { type: 'string', enum: VERDICTS }, why: { type: 'string' } }, required: ['i', 'v'] } } }, required: ['verdicts'] } };
   for (let t = 0; t < 4; t++) {

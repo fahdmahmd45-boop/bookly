@@ -2,6 +2,7 @@
 // This looks each one up on the web and only accepts an author that a real page names for that title,
 // then sends the item back to the importer. Anything it can't confirm stays out of the catalogue.
 import { db, log, sleep, need } from './lib.mjs';
+import { useOpenAI, openaiJSON } from './ai.mjs';
 
 const MODEL = process.env.AUTHOR_MODEL || 'claude-sonnet-5-5';
 
@@ -17,6 +18,10 @@ async function lookup(items) {
 ${list}
 
 بعد البحث سجّل النتيجة كلها في أداة save_authors مرة وحدة: عنصر لكل كتاب.`;
+  if (useOpenAI()) {
+    const o = await openaiJSON([{ text: prompt.replace('سجّل النتيجة كلها في أداة save_authors مرة وحدة', 'أرجع {"books":[{"i":0,"author_ar":"","author_en":"","source_url":"","not_book":false}]}') }], { web: true, maxTokens: 3000 });
+    return Array.isArray(o.books) ? o.books : [];
+  }
   const tools = [
     { type: 'web_search_20250305', name: 'web_search', max_uses: items.length * 2 },
     { name: 'save_authors', description: 'Save the author found for every book in the list.', input_schema: { type: 'object', properties: { books: { type: 'array', items: { type: 'object', properties: {

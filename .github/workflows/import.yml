@@ -30,6 +30,7 @@ jobs:
       SUPABASE_URL: https://zreeujxmqdlelgqjgzhu.supabase.co
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       ANTHROPIC_MODEL: claude-haiku-5-5
       ISBNDB_API_KEY: ${{ secrets.ISBNDB_API_KEY }}
       GOOGLE_BOOKS_API_KEY: ${{ secrets.GOOGLE_BOOKS_API_KEY }}

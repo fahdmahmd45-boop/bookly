@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { aiText, aiReady } from '@/lib/ai';
 import { SB_URL, SB_KEY, sbHeaders } from '@/lib/supabase';
 
 // Writes a diary entry (rating and/or review) for the signed-in reader.
@@ -7,7 +8,6 @@ import { SB_URL, SB_KEY, sbHeaders } from '@/lib/supabase';
 export const runtime = 'nodejs';
 export const maxDuration = 20;
 
-const MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
 const hits = new Map<string, number[]>();
 function limited(key: string, max: number) {
   const now = Date.now();
@@ -33,17 +33,9 @@ const MOD = `أنت مساعد مشرف لموقع Bookly (مراجعات كتب
 - غير كذا "ok". النقد القاسي للكتاب أو الكاتب مسموح، واللهجات مسموحة.`;
 
 async function moderate(text: string, title: string) {
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) return null;
+  if (!aiReady()) return null;
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 200, system: MOD, messages: [{ role: 'user', content: `الكتاب: ${title}\nالمراجعة:\n${text}` }] })
-    });
-    if (!r.ok) throw new Error('mod ' + r.status);
-    const j = await r.json();
-    const out = (j.content || []).map((c: { text?: string }) => c.text || '').join('');
+    const out = await aiText({ system: [MOD], user: `الكتاب: ${title}\nالمراجعة:\n${text}`, maxTokens: 200, timeoutMs: 20_000 });
     const a = out.indexOf('{'), b = out.lastIndexOf('}');
     const o = JSON.parse(out.slice(a, b + 1));
     const verdict = o.verdict === 'spoiler' ? 'spoiler' : o.verdict === 'flag' ? 'flag' : 'ok';

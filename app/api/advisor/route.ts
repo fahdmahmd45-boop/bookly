@@ -1,11 +1,10 @@
 import { NextResponse } from 'next/server';
 import { getCatalog, catalogLines } from '@/lib/catalog';
 import { SB_URL, SB_KEY } from '@/lib/supabase';
+import { aiText, aiReady, AIError } from '@/lib/ai';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
-
-const MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
 
 const RULES = `أنت «شريك القراءة» في Bookly، مستشار كتب ذكي للقرّاء العرب. افهم بالضبط وش يبي القارئ عن طريق أسئلة متابعة ذكية، ثم رشّح كتبًا حقيقية من فهرس Bookly فقط.
 القواعد:
@@ -67,7 +66,7 @@ function parseReply(text: string) {
 }
 
 export async function GET() {
-  return NextResponse.json({ ok: !!process.env.ANTHROPIC_API_KEY });
+  return NextResponse.json({ ok: aiReady() });
 }
 
 const DAILY_CAP = Number(process.env.ADVISOR_DAILY_CAP || 60);
@@ -96,8 +95,7 @@ async function isAdmin(token: string): Promise<boolean> {
 }
 
 export async function POST(req: Request) {
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) return NextResponse.json({ error: 'not_configured' }, { status: 503 });
+  if (!aiReady()) return NextResponse.json({ error: 'not_configured' }, { status: 503 });
   const origin = req.headers.get('origin');
   if (origin && new URL(origin).host !== req.headers.get('host')) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'anon';
@@ -124,14 +122,7 @@ export async function POST(req: Request) {
       return `الكتاب رقم ${i + 1}: ${w.id} | ${t} | ${a ? a[0] || a[1] : ''} | ${x.open ? 'مكشوف' : 'ملفوف (لا تذكر اسمه ولا كاتبه)'}`;
     });
   const focus = typeof b.focus === 'string' && byId.has(b.focus) ? b.focus : '';
-  const system = [
-    { type: 'text', text: RULES },
-    {
-      type: 'text',
-      text: `الفهرس (id | العنوان | الكاتب | التصنيفات | المواضيع | السنة | الصعوبة | الطول | اللغات | نبذة):\n${catalogLines(cat)}`,
-      cache_control: { type: 'ephemeral' }
-    }
-  ];
+  const system = [RULES, `الفهرس (id | العنوان | الكاتب | التصنيفات | المواضيع | السنة | الصعوبة | الطول | اللغات | نبذة):\n${catalogLines(cat)}`];
   const sinceRecs = transcript.split('\n').reduce((n, l) => (l.includes('[رشّحت') ? 0 : l.startsWith('القارئ:') ? n + 1 : n), 0);
   const turnNote = sinceRecs >= 3 ? 'هذي رسالة القارئ رقم ' + sinceRecs + ' بدون ترشيح: لازم ترشّح الحين، ممنوع تسأل.' : 'رسائل القارئ بعد آخر ترشيح: ' + sinceRecs + '.';
   const user = `${turnNote}
@@ -144,22 +135,14 @@ ${transcript}
 رد المستشار (JSON):`;
 
   try {
-    const call = (extra: Record<string, unknown>) => fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 3000, system, messages: [{ role: 'user', content: user }], ...extra }),
-      signal: AbortSignal.timeout(28_000)
-    });
-    let r = await call({ thinking: { type: 'disabled' } });
-    if (r.status === 400) r = await call({}); // model that doesn't accept the thinking switch
-    if (!r.ok) {
-      console.error('anthropic error', r.status, (await r.text()).slice(0, 500));
-      return NextResponse.json({ error: 'upstream' }, { status: 502 });
+    let text: string;
+    try { text = await aiText({ system, user, maxTokens: 3000 }); }
+    catch (e) {
+      if (e instanceof AIError) { console.error('ai error', e.status, e.body); return NextResponse.json({ error: 'upstream' }, { status: 502 }); }
+      throw e;
     }
-    const j = await r.json();
-    const text = (j.content || []).filter((c: any) => c.type === 'text').map((c: any) => c.text).join('');
     const reply = parseReply(text);
-    if (!reply) console.warn('advisor: unparseable reply', j.stop_reason, text.slice(0, 300));
+    if (!reply) console.warn('advisor: unparseable reply', text.slice(0, 300));
     return NextResponse.json(reply ? { reply } : { text });
   } catch (e) {
     console.error('advisor failed', e);
