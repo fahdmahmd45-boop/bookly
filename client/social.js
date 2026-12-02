@@ -33,8 +33,9 @@ const MON=['يناير','فبراير','مارس','أبريل','مايو','يو�
 
 async function loadProfile(){if(!ACC||!SA())return;try{PROF=await SA().me();if(route.cur!=='u')render(true)}catch(e){}}
 function avatarHTML(p,cls){const n=(p&&(p.display_name||p.username))||(ACC&&(ACC.name||ACC.email))||'?';
-  if(p&&p.avatar_url)return `<img class="av ${cls||''}" src="${esc(p.avatar_url)}" alt="" referrerpolicy="no-referrer" loading="lazy">`;
+  if(p&&p.avatar_url)return `<img class="av ${cls||''}" src="${esc(p.avatar_url)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="avErr(this)" data-n="${esc((n[0]||'?').toUpperCase())}">`;
   return `<span class="av ${cls||''}" style="background:${PAL[hash(String(p&&p.username||n))%PAL.length]}">${esc((n[0]||'?').toUpperCase())}</span>`}
+window.avErr=function(i){const s=document.createElement('span');s.className=i.className;s.style.background='#5f5e5a';s.textContent=i.dataset.n||'?';i.replaceWith(s)};
 function starsHTML(r,cls){const v=Math.max(0,Math.min(5,+r||0))/5*100;return `<span class="st5 ${cls||''}" style="--v:${v}%" aria-label="${num(+r||0)} من ٥">★★★★★</span>`}
 function fmtR(r){return num(String(r).replace(/\.0$/,''))}
 function dShort(d){const x=new Date(d);return isNaN(x)?'':num(x.getDate())+' '+MON[x.getMonth()]}
@@ -120,10 +121,16 @@ function editPage(msg){const v=$('view');
 
 /* ---------- shared bits of a reader page ---------- */
 function t4HTML(p,t4){return `<div class="t4row show">${[0,1,2,3].map(i=>{const w=W[t4[i]];return w?`<a class="t4" href="#book-${w.id}">${face(w,edOf(w))}</a>`:p.me?`<a class="t4" href="#edit"><span class="t4e">+</span></a>`:'<span class="t4 none"></span>'}).join('')}</div>`}
-function diaryHTML(diary,me){const months={};diary.forEach(r=>{const d=new Date(r.read_on||r.created_at),k=d.getFullYear()+'-'+d.getMonth();(months[k]=months[k]||{d,rows:[]}).rows.push(r)});
-  return diary.length?Object.values(months).map(g=>`<div class="dy-m">${MON[g.d.getMonth()]} ${num(g.d.getFullYear())}</div>`+g.rows.map(r=>{const w=W[r.work_id];if(!w)return'';const ed=edOf(w);
-      return `<a class="dy" href="#book-${w.id}"><span class="dy-d">${num(new Date(r.read_on||r.created_at).getDate())}</span><span class="dy-c">${face(w,ed)}</span><span class="dy-t"><b>${esc(ed.t)}</b>${r.rating?starsHTML(r.rating):''}${r.spoiler?'<p class="sp">فيه حرق للأحداث</p>':rvParts(r)}${me&&r.status==='pending'?'<small class="dy-pend">تنتظر المراجعة</small>':''}${r.likes?`<small class="dy-l">${HEART}${num(r.likes)}</small>`:''}</span></a>`}).join('')).join('')
-    :`<div class="empty sm"><b>${me?'يومياتك فاضية':'ما فيه شي للحين'}</b>${me?'<span>قيّم كتاب قرأته أو اكتب عنه ريفيو، ويطلع هنا.</span>':''}</div>`}
+function diaryHTML(diary,me){
+  /* written reviews as quote cards, rating-only books as a cover shelf: each book shows once */
+  const rows=diary.filter(r=>W[r.work_id]),wrote=r=>r.spoiler||r.body||r.liked||r.disliked||r.for_whom;
+  const cards=rows.filter(wrote),shelf=rows.filter(r=>!wrote(r));
+  if(!rows.length)return `<div class="empty sm"><b>${me?'يومياتك فاضية':'ما فيه شي للحين'}</b>${me?'<span>قيّم كتاب قرأته أو اكتب عنه ريفيو، ويطلع هنا.</span>':''}</div>`;
+  const cardHTML=r=>{const w=W[r.work_id],ed=edOf(w),q=r.spoiler?'<p class="rq-sp">فيه حرق للأحداث، افتحه من صفحة الكتاب</p>':r.body?`<p class="rq-q">${esc(r.body)}</p>`+rvParts({liked:r.liked,disliked:r.disliked,for_whom:r.for_whom}):rvParts(r);
+    return `<a class="rq" href="#book-${w.id}"><span class="rq-c">${face(w,ed)}</span><span class="rq-t"><b>${esc(ed.t)}</b>${r.rating?starsHTML(r.rating):''}${q}<small class="rq-f"><span>${dShort(r.read_on||r.created_at)}</span>${r.likes?`<span class="rq-l">${HEART}${num(r.likes)}</span>`:''}${me&&r.status==='pending'?'<span class="dy-pend">تنتظر المراجعة</span>':''}</small></span></a>`};
+  const shelfHTML=r=>{const w=W[r.work_id],ed=edOf(w);return `<a class="rs" href="#book-${w.id}" aria-label="${esc(ed.t)}، ${num(r.rating||0)} من ٥"><span class="rs-c">${face(w,ed)}</span>${r.rating?`<span class="rs-b">★ ${fmtR(r.rating)}</span>`:''}</a>`};
+  return (cards.length?`<div class="rq-list">${cards.map(cardHTML).join('')}</div>`:'')+
+    (shelf.length?`<div class="rs-h">${cards.length?'قيّمها بدون مراجعة':''}</div><div class="rs-grid">${shelf.map(shelfHTML).join('')}</div>`:'')}
 
 /* the hero's backdrop: the reader's own covers first, then the catalogue */
 function myWall(){let imgs=[...new Set(Object.keys(S.lib).map(id=>W[id]).filter(w=>w&&!w.custom&&edOf(w).img).map(w=>edOf(w).img))];

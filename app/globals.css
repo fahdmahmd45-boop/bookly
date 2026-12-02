@@ -755,3 +755,20 @@ html.kb .toast{bottom:16px}
 .chip.pri{background:var(--acc);color:#fff;border-color:transparent;font-weight:600}
 .adv .chips button.pri{background:var(--acc);border-color:transparent;color:#fff;font-weight:600}
 button.me-ring{border:0;cursor:pointer;font:inherit}
+/* profile reviews: quote cards + rating-only shelf */
+.rq-list{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.rq{display:grid;grid-template-columns:56px 1fr;gap:12px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;color:inherit;text-decoration:none}
+.rq-c{position:relative;display:block;aspect-ratio:2/3;border-radius:2px 5px 5px 2px;overflow:hidden;align-self:start}.rq-c .bk{position:absolute;inset:0;font-size:6px;aspect-ratio:auto}
+.rq-t{min-width:0}.rq-t>b{display:block;font-weight:500;font-size:15px;line-height:1.4}
+.rq-t .st5{font-size:13px}
+.rq-q{margin:6px 0 0;font-size:15px;line-height:1.75;color:var(--ink);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.rq-q:before{content:"«"}.rq-q:after{content:"»"}
+.rq-t .rv-p,.rq-t .rv-q{font-size:13px;color:var(--mut);margin:4px 0 0;line-height:1.6}
+.rq-sp{margin:6px 0 0;font-size:13px;color:var(--mut);font-style:italic}
+.rq-f{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mut)}
+.rq-l{display:inline-flex;align-items:center;gap:3px}.rq-l svg{width:13px;height:13px;fill:var(--acc)}
+.rs-h{font-size:13px;color:var(--mut);margin:18px 0 8px}.rs-h:empty{margin:6px 0 0}
+.rs-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.rs{position:relative;display:block;color:inherit;text-decoration:none}
+.rs-c{position:relative;display:block;aspect-ratio:2/3;border-radius:2px 5px 5px 2px;overflow:hidden}.rs-c .bk{position:absolute;inset:0;font-size:6px;aspect-ratio:auto}
+.rs-b{position:absolute;bottom:5px;left:5px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;line-height:1;padding:4px 6px;border-radius:999px}
