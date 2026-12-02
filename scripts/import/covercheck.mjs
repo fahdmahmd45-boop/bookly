@@ -31,13 +31,13 @@ async function ask(items) {
 - wrong: the cover clearly shows a different title than the named book.
 - bad: blank, placeholder, publisher logo only, or too low quality to read.
 - not_book: the product is not a book (greeting card, notebook, handwritten note, stationery, gift).
-Only say wrong when the title printed on the cover is readable and clearly different. Return every image through the tool.` }];
+Only say wrong when the title printed on the cover is readable and clearly different. Return every image through the save_verdicts tool, in one call.` }];
   items.forEach((it, i) => { content.push({ type: 'text', text: `Image ${i}: "${it.title}"` }); content.push({ type: 'image', source: { type: 'base64', media_type: it.img.type, data: it.img.data } }); });
   const tool = { name: 'save_verdicts', description: 'Save one verdict per image.', input_schema: { type: 'object', properties: { verdicts: { type: 'array', items: { type: 'object', properties: { i: { type: 'integer' }, v: { type: 'string', enum: VERDICTS }, why: { type: 'string' } }, required: ['i', 'v'] } } }, required: ['verdicts'] } };
   for (let t = 0; t < 4; t++) {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 2000, tools: [tool], tool_choice: { type: 'tool', name: 'save_verdicts' }, messages: [{ role: 'user', content }] })
+      body: JSON.stringify({ model: MODEL, max_tokens: 2000, tools: [tool], tool_choice: { type: 'auto' }, messages: [{ role: 'user', content }] })
     });
     if (r.status === 429 || r.status >= 500) { await sleep(8000 * (t + 1)); continue; }
     if (!r.ok) throw new Error(`anthropic ${r.status}: ${(await r.text()).slice(0, 300)}`);
