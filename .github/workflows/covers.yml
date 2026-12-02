@@ -8,6 +8,9 @@ on:
       limit:
         description: 'Max covers to check'
         default: '3000'
+      mode:
+        description: 'review (vision check) | find (look up missing covers, then make thumbnails)'
+        default: 'review'
 
 concurrency:
   group: covers
@@ -21,9 +24,14 @@ jobs:
       SUPABASE_URL: https://zreeujxmqdlelgqjgzhu.supabase.co
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GOOGLE_BOOKS_API_KEY: ${{ secrets.GOOGLE_BOOKS_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/import/covercheck.mjs ${{ github.event.inputs.limit || '3000' }}
+      - run: npm i --no-save --no-audit --no-fund sharp@0.34
+      - if: ${{ github.event.inputs.mode == 'find' }}
+        run: node scripts/import/findcovers.mjs ${{ github.event.inputs.limit || '1000' }} && node scripts/import/thumbs.mjs
+      - if: ${{ github.event.inputs.mode != 'find' }}
+        run: node scripts/import/covercheck.mjs ${{ github.event.inputs.limit || '3000' }}
