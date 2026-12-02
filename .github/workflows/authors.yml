@@ -1,0 +1,29 @@
+name: Find authors (Raff)
+
+# Looks up, on the web, the authors Raff does not list, and sends confirmed books back to the importer.
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Max books to look up'
+        default: '600'
+
+concurrency:
+  group: authors
+  cancel-in-progress: false
+
+jobs:
+  authors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      SUPABASE_URL: https://zreeujxmqdlelgqjgzhu.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/import/authors.mjs ${{ github.event.inputs.limit || '600' }}
