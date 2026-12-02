@@ -29,6 +29,19 @@ export async function db(path, { method = 'GET', body, prefer } = {}) {
   if (!r.ok) throw new Error(`db ${method} ${path.split('?')[0]} ${r.status}: ${t.slice(0, 300)}`);
   return t ? JSON.parse(t) : null;
 }
+// Supabase returns at most 1000 rows per request whatever `limit` says: read whole tables page by page.
+// (Before this, the importer only saw the first 1000 editions/authors/items, so it could re-crawl known
+// products and miss existing books and authors.)
+export async function dbAll(path, page = 1000) {
+  const out = [];
+  const sep = path.includes('?') ? '&' : '?';
+  for (let off = 0; ; off += page) {
+    const rows = await db(`${path}${sep}limit=${page}&offset=${off}`);
+    out.push(...(rows || []));
+    if (!rows || rows.length < page) return out;
+  }
+}
+
 // Covers are shrunk to 480px WebP (~25KB) when sharp is available, so the free storage tier lasts.
 let sharp = null;
 try { sharp = (await import('sharp')).default; } catch {}

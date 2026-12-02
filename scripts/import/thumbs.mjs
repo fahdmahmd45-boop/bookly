@@ -3,14 +3,14 @@
 // Runs in GitHub Actions with sharp installed. Safe to re-run: it only does editions without a thumbnail,
 // or all of them with --all.
 import { readFile } from 'node:fs/promises';
-import { db, SB_URL, UA, log, need } from './lib.mjs';
+import { db, dbAll, SB_URL, UA, log, need } from './lib.mjs';
 
 const sharp = (await import('sharp')).default;
 const ALL = process.argv.includes('--all');
 need('SUPABASE_URL', SB_URL);
 const KEY = need('SUPABASE_SERVICE_ROLE_KEY', process.env.SUPABASE_SERVICE_ROLE_KEY);
 
-const rows = await db(`editions?select=id,work_id,lang,cover_url,thumb_url&cover_url=not.is.null${ALL ? '' : '&thumb_url=is.null'}&order=id`);
+const rows = await dbAll(`editions?select=id,work_id,lang,cover_url,thumb_url&cover_url=not.is.null${ALL ? '' : '&thumb_url=is.null'}&order=id`);
 log(`${rows.length} covers need a thumbnail`);
 
 async function bytesOf(url) {

@@ -5,7 +5,7 @@
 //   node scripts/import/run.mjs promote [--limit 200]      (Claude classification → works/editions)
 //   node scripts/import/run.mjs all     --source raff [--limit 200]
 import { useOpenAI, openaiJSON } from './ai.mjs';
-import { db, get, uploadCover, log, sleep, norm, isbn13, slug, hash, need } from './lib.mjs';
+import { db, dbAll, get, uploadCover, log, sleep, norm, isbn13, slug, hash, need } from './lib.mjs';
 import { sallaProducts } from './adapters/salla.mjs';
 import { olBooks } from './adapters/openlibrary.mjs';
 import { jarirBooks } from './adapters/jarir.mjs';
@@ -27,13 +27,13 @@ const LIMIT = Number(args.limit || 200);
 async function crawl(key) {
   const src = SOURCES[key];
   if (!src) throw new Error(`unknown source ${key}`);
-  const have = await db(`import_items?select=url,source_id&source=eq.${key}&limit=100000`);
+  const have = await dbAll(`import_items?select=url,source_id&source=eq.${key}&order=id`);
   const known = new Set(have.map((r) => (src.kind === 'salla' ? r.url : r.source_id)));
   let n = 0;
   const feed = src.kind === 'sallaapi' ? sallaApiProducts(src.base, { known, limit: LIMIT, first: src.first || [] }) : src.kind === 'salla' ? sallaProducts(src.base, { known, limit: LIMIT }) : src.kind === 'jarirfile' ? jarirFileBooks({ known, limit: LIMIT }) : src.kind === 'jarir' ? jarirBooks({ known, limit: LIMIT }) : src.kind === 'gbooks' ? gbBooks({ known, limit: LIMIT }) : olBooks({ known, limit: LIMIT });
   for await (const p of feed) {
     await db('import_items?on_conflict=source,source_id', {
-      method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+      method: 'POST', prefer: 'resolution=ignore-duplicates,return=minimal',   // an item we already have keeps its status
       body: [{ source: key, ...p, status: 'new', updated_at: new Date().toISOString() }]
     });
     n++;
@@ -135,9 +135,9 @@ async function askGroups(prompt) {
   return [];
 }
 async function dedupe() {
-  const works = await db('works?select=id,author_key,description&limit=100000');
+  const works = await dbAll('works?select=id,author_key,description&order=id');
   const eds = await db('editions?select=work_id,lang,title,cover_url&limit=200000');
-  const authors = await db('authors?select=key,name_ar,name_en&limit=100000');
+  const authors = await dbAll('authors?select=key,name_ar,name_en&order=key');
   const name = new Map(authors.map((a) => [a.key, a.name_ar || a.name_en]));
   const edsOf = new Map(); for (const e of eds) (edsOf.get(e.work_id) || edsOf.set(e.work_id, []).get(e.work_id)).push(e);
   const byAuthor = new Map(); for (const w of works) (byAuthor.get(w.author_key) || byAuthor.set(w.author_key, []).get(w.author_key)).push(w);
@@ -172,9 +172,9 @@ async function promote() {
   if (!items.length) return;
   const cats = await db('categories?select=key,name_ar,subs&order=sort');
   const validCat = new Set(cats.flatMap((c) => c.subs.map((s) => `${c.key}:${s}`)));
-  const authors = await db('authors?select=key,name_ar,name_en&limit=100000');
-  const works = await db('works?select=id,author_key,alt_titles&limit=100000');
-  const eds = await db('editions?select=work_id,lang,title,isbn13&limit=200000');
+  const authors = await dbAll('authors?select=key,name_ar,name_en&order=key');
+  const works = await dbAll('works?select=id,author_key,alt_titles&order=id');
+  const eds = await dbAll('editions?select=work_id,lang,title,isbn13&order=id');
   const byIsbn = new Map(eds.filter((e) => e.isbn13).map((e) => [e.isbn13, e.work_id]));
   const authorOf = new Map(works.map((w) => [w.id, w.author_key]));
   const byTitleAuthor = new Map(eds.map((e) => [`${norm(e.title)}|${authorOf.get(e.work_id)}`, e.work_id]));
