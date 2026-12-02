@@ -72,6 +72,13 @@ function build(){W={};WORKS=[];
     o.eds[c.lang]={t:c.t,lang:c.lang,isbn:c.isbn||null,img:c.img||null,pub:c.pub||undefined,pages:c.pages||undefined};W[id]=o;WORKS.push(o)})}
 build();
 const catalog=()=>WORKS.filter(w=>!w.custom);
+const AUC=()=>{if(AUC.w===WORKS&&AUC.n===WORKS.length)return AUC.m;const m={};for(const w of WORKS)if(!w.custom&&w.ak)m[w.ak]=(m[w.ak]||0)+1;AUC.w=WORKS;AUC.n=WORKS.length;AUC.m=m;return m};
+/* a long grid of books shows 48 at a time and adds more as you scroll (thousands of cards at once froze phones) */
+const CHUNK=48;
+function gridHTML(list,attrs){gridHTML.q=list;return `<div class="grid"${attrs||''} data-lazy="${list.length}">${list.slice(0,CHUNK).map(card).join('')}</div>${list.length>CHUNK?'<button type="button" class="btn wide grid-more" data-more>عرض المزيد</button>':''}`}
+function wireGrid(root){const g=root.querySelector('[data-lazy]'),b=root.querySelector('[data-more]');if(!g||!b)return;const list=gridHTML.q;let n=CHUNK;
+  const more=()=>{if(!g.isConnected)return io&&io.disconnect();g.insertAdjacentHTML('beforeend',list.slice(n,n+CHUNK).map(card).join(''));n+=CHUNK;if(n>=list.length){b.remove();io&&io.disconnect()}};
+  b.onclick=more;const io='IntersectionObserver' in window?new IntersectionObserver(e=>{if(e[0].isIntersecting)more()},{rootMargin:'600px'}):null;io&&io.observe(b)}
 const isbn13=s=>{s=String(s||'').replace(/[^0-9Xx]/g,'');if(s.length===13)return s;if(s.length!==10)return null;const b='978'+s.slice(0,9);let t=0;for(let i=0;i<12;i++)t+=(+b[i])*(i%2?3:1);return b+((10-t%10)%10)};
 function edOf(w,force){const e=w.eds,pref=force||L(w.id).ed;if(pref&&e[pref])return e[pref];
   if(S.lang==='ar'&&e.ar)return e.ar;if(S.lang==='en'&&e.en)return e.en;if(e.ar&&e.ar.img)return e.ar;return e.ar||e.en}
@@ -266,7 +273,8 @@ function browse(){const v=$('view');
 function norm(s){return String(s).toLowerCase().replace(/[ًٌٍَُِّْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')}
 function results(){const r=$('res'),q=norm(bq.trim());
   if(!q){r.innerHTML=`<div class="sec" style="margin-top:8px"><h2>التصنيفات</h2></div><div class="tiles">${CATS.map(([k,n,subs],i)=>`<a class="tile" href="#cat-${k}" style="background:${PAL[i*3%PAL.length]}">${catIcon(k)}<span>${n}<small style="display:block">${subs.slice(0,3).join('، ')}</small></span></a>`).join('')}</div>
-   <div class="sec"><h2>الكتّاب</h2></div>${Object.keys(AU).sort((a,b)=>catalog().filter(w=>w.ak===b).length-catalog().filter(w=>w.ak===a).length).map(authorRow).join('')}`;return}
+   <div class="sec"><h2>الكتّاب</h2><span class="sub">${num(Object.keys(AU).length)}</span></div><div id="auL">${authorsTop().slice(0,30).map(authorRow).join('')}</div>${authorsTop().length>30?'<button type="button" class="btn wide grid-more" id="auMore">عرض كتّاب أكثر</button>':''}`;
+   const am=$('auMore');if(am){let n=30;am.onclick=()=>{const all=authorsTop();$('auL').insertAdjacentHTML('beforeend',all.slice(n,n+60).map(authorRow).join(''));n+=60;if(n>=all.length)am.remove()}}return}
   const dig=q.replace(/\D/g,''),is=dig.length>=10?isbn13(dig):null;
   const books=WORKS.filter(w=>{const hay=norm([...Object.values(w.eds).map(e=>e.t),aName(w,'ar'),aName(w,'en'),...w.th,...w.s.map(s=>s.split(':')[1]),...catOf(w).map(c=>CATBY[c][1])].join(' '));
     return hay.includes(q)||(is&&Object.values(w.eds).some(e=>e.isbn&&isbn13(e.isbn)===is))});
@@ -274,15 +282,17 @@ function results(){const r=$('res'),q=norm(bq.trim());
   const subs=CATS.flatMap(([k,n,ss])=>[...(norm(n).includes(q)?[[k,null,n]]:[]),...ss.map((s,i)=>[k,i,s]).filter(x=>norm(x[2]).includes(q))]);
   r.innerHTML=(auth.length?`<div class="sec"><h2>كتّاب</h2></div>${auth.map(authorRow).join('')}`:'')+
    (subs.length?`<div class="sec"><h2>تصنيفات</h2></div><div class="chips">${subs.map(([k,i,n])=>`<a class="chip" href="#cat-${k}${i!=null?'-'+i:''}">${esc(n)}</a>`).join('')}</div>`:'')+
-   (books.length?`<div class="sec"><h2>كتب</h2><span class="sub">${num(books.length)}</span></div><div class="grid">${books.map(card).join('')}</div>`:'')+
-   (!books.length&&!auth.length&&!subs.length?`<div class="empty"><b>ما لقينا شي</b>${is?'هذا الـ ISBN مو موجود في Bookly للحين. <button class="btn sm" data-scan style="margin-top:10px">أضفه لمكتبتك</button>':'جرّب كلمة أقصر، أو اسأل شريك القراءة.'}<button class="btn sm acc" data-req style="margin-top:12px">ما لقيته؟ اطلب نضيفه</button></div>`:`<button class="req-l" data-req>ما لقيت الكتاب اللي تدوره؟ <b>اطلب نضيفه</b></button>`)}
-const authorRow=k=>{const c=catalog().filter(w=>w.ak===k).length;return `<a class="arow" href="#author-${k}"><span class="av" style="background:${PAL[hash(k)%PAL.length]}">${esc(AU[k][0].replace(/^ال/,'')[0])}</span><span><b>${esc(AU[k][0])}</b><small><span dir="ltr">${esc(AU[k][1])}</span> · ${esc(AU[k][2])}</small></span><span class="c">${num(c)}</span></a>`};
+   (books.length?`<div class="sec"><h2>كتب</h2><span class="sub">${num(books.length)}</span></div>${gridHTML(books)}`:'')+
+   (!books.length&&!auth.length&&!subs.length?`<div class="empty"><b>ما لقينا شي</b>${is?'هذا الـ ISBN مو موجود في Bookly للحين. <button class="btn sm" data-scan style="margin-top:10px">أضفه لمكتبتك</button>':'جرّب كلمة أقصر، أو اسأل شريك القراءة.'}<button class="btn sm acc" data-req style="margin-top:12px">ما لقيته؟ اطلب نضيفه</button></div>`:`<button class="req-l" data-req>ما لقيت الكتاب اللي تدوره؟ <b>اطلب نضيفه</b></button>`);wireGrid(r)}
+const authorsTop=()=>{const m=AUC();if(authorsTop.m!==m){authorsTop.m=m;authorsTop.l=Object.keys(AU).sort((a,b)=>(m[b]||0)-(m[a]||0))}return authorsTop.l};
+const authorRow=k=>{const c=AUC()[k]||0;return `<a class="arow" href="#author-${k}"><span class="av" style="background:${PAL[hash(k)%PAL.length]}">${esc(AU[k][0].replace(/^ال/,'')[0])}</span><span><b>${esc(AU[k][0])}</b><small><span dir="ltr">${esc(AU[k][1])}</span> · ${esc(AU[k][2])}</small></span><span class="c">${num(c)}</span></a>`};
 function catPage(k,si){const c=CATBY[k],v=$('view');if(!c){location.hash='#browse';return}
   const all=catalog().filter(w=>catOf(w).includes(k));const sub=si!=null?c[2][si]:null;const list=sub?all.filter(w=>w.s.includes(k+':'+sub)):all;
   v.innerHTML=`<section class="scr">${topbar({back:1,title:esc(c[1])})}<p class="sub">${num(all.length)} كتاب في ${num(c[2].length)} تصنيفات فرعية</p>
   <div class="chips" style="margin:14px 0"><a class="chip" href="#cat-${k}" aria-pressed="${sub==null}">الكل <small>${num(all.length)}</small></a>${c[2].map((s,i)=>{const n=all.filter(w=>w.s.includes(k+':'+s)).length;return `<a class="chip" href="#cat-${k}-${i}" aria-pressed="${sub===s}">${esc(s)} <small>${num(n)}</small></a>`}).join('')}</div>
   <button class="btn acc" id="askC" style="width:100%">اسأل شريك القراءة عن ${esc(sub||c[1])}</button>
-  ${list.length?`<div class="grid" style="margin-top:16px">${list.map(card).join('')}</div>`:`<div class="empty"><b>ما فيه كتب هنا للحين</b>نضيفها قريب. اسأل شريك القراءة عن الأقرب.</div>`}</section>`;
+  ${list.length?gridHTML(list,' style="margin-top:16px"'):`<div class="empty"><b>ما فيه كتب هنا للحين</b>نضيفها قريب. اسأل شريك القراءة عن الأقرب.</div>`}</section>`;
+  wireGrid(v);
   $('askC').onclick=()=>{location.hash='#advisor';setTimeout(()=>send('أبي كتاب في '+(sub||c[1])),50)}}
 
 /* ================= LIBRARY ================= */
