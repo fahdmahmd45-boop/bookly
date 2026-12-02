@@ -56,7 +56,9 @@ export async function findAuthors({ limit = 600 } = {}) {
       const it = batch[r.i];
       if (!it) continue;
       if (r.not_book) { notBook++; await db(`import_items?id=eq.${it.id}`, { method: 'PATCH', prefer: 'return=minimal', body: { status: 'skipped', note: 'not a book (web check)' } }); continue; }
-      const name = String(r.author_ar || r.author_en || '').replace(/\s*[(\[].*?[)\]]\s*/g, ' ').replace(/\s*(ترجمة|تحقيق|تقديم)[:\s].*$/, '').trim();
+      let name = String(r.author_ar || r.author_en || '').replace(/\s*[(\[].*?[)\]]\s*/g, ' ').replace(/\s*(ترجمة|تحقيق|تقديم)[:\s].*$/, '').trim();
+      name = name.split(/[،,]| و(?=\S)/)[0].trim();   // several authors: keep the first
+      if (/(مجموعة|مؤلفين|متعدد|غير معروف|مجهول)/.test(name)) name = '';
       if (!name || !/^https?:\/\//.test(r.source_url || '')) { none++; await db(`import_items?id=eq.${it.id}`, { method: 'PATCH', prefer: 'return=minimal', body: { note: 'no author (not found on the web)' } }); continue; }
       found++;
       await db(`import_items?id=eq.${it.id}`, { method: 'PATCH', prefer: 'return=minimal', body: { author: name, status: 'enriched', note: null, raw: { ...(it.raw || {}), author_source: r.source_url, author_en: r.author_en || null } } });

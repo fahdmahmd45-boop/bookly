@@ -220,7 +220,7 @@ ${lines}
         const lang = /[\u0600-\u06FF]/.test(title) && !/[A-Za-z]{4}/.test(title) ? 'ar' : r.lang === 'en' ? 'en' : 'ar';
         // author
         // a store's filler in the author slot is not an author: treat it as unknown
-        const realName = (n) => n && !/^(خط\s*يد|غير\s*مذكور|غير\s*معروف|مجهول|متنوع|مجموعة\s*مؤلفين?|[\d\s\/\-.]+)$/.test(String(n).trim()) ? n : null;
+        const realName = (n) => n && !/^(خط\s*يد|غير\s*مذكور|غير\s*معروف|مجهول|متنوع|مجموعة(\s*من)?\s*(ال)?مؤلفين?|[\d\s\/\-.]+)$/.test(String(n).trim()) ? n : null;
         r.author_ar = realName(r.author_ar); r.author_en = realName(r.author_en); it.author = realName(it.author);
         if (/(خط\s*يد|بخط\s*اليد)/.test(it.title + ' ' + (it.url || ''))) { await done('skipped', 'not a book (handwriting service)'); continue; }
         let ak = byName(r.author_ar) || byName(r.author_en) || byName(it.author);
