@@ -199,7 +199,7 @@ async function promote() {
 ${catList}
 
 لكل منتج:
-{"i":رقمه,"is_book":true/false (دفاتر وقرطاسية وهدايا وفواصل وأكياس = false),"lang":"ar" أو "en" (لغة هذه النسخة),"title":"العنوان نظيفًا بدون كلمة رواية/كتاب وبدون اسم الكاتب","publisher":"اسم دار النشر إذا كان واحد من تصنيفات المتجر اسم دار نشر، وإلا \\"\\"","title_en":"العنوان الإنجليزي المعروف للكتاب إن وُجد وإلا \\"\\"","author_ar":"اسم الكاتب بالعربي","author_en":"اسم الكاتب بالإنجليزي","author_country":"بلد الكاتب بالعربي أو \\"\\"","orig_lang":"رمز لغة الأصل مثل ar, en, fr, ru","year":"سنة النشر الأصلية أو \\"\\"","cats":["key:sub" واحد أو اثنين من القائمة حرفيًا],"moods":[من ${MOODS.join('، ')}],"topics":["موضوعين أو ثلاثة بالعربي"],"dif":"سهل|متوسط|صعب","len":"قصير|متوسط|طويل","d":"وصف عربي جملة أو جملتين بلا حرق للأحداث، فقط إذا تعرف الكتاب","known":true/false}
+{"i":رقمه,"is_book":true/false (دفاتر وقرطاسية وهدايا وفواصل وأكياس وبطاقات ورسائل إهداء وخدمات الكتابة بخط اليد = false),"lang":"ar" أو "en" (لغة هذه النسخة),"title":"العنوان نظيفًا بدون كلمة رواية/كتاب وبدون اسم الكاتب","publisher":"اسم دار النشر إذا كان واحد من تصنيفات المتجر اسم دار نشر، وإلا \\"\\"","title_en":"العنوان الإنجليزي المعروف للكتاب إن وُجد وإلا \\"\\"","author_ar":"اسم الكاتب بالعربي","author_en":"اسم الكاتب بالإنجليزي","author_country":"بلد الكاتب بالعربي أو \\"\\"","orig_lang":"رمز لغة الأصل مثل ar, en, fr, ru","year":"سنة النشر الأصلية أو \\"\\"","cats":["key:sub" واحد أو اثنين من القائمة حرفيًا],"moods":[من ${MOODS.join('، ')}],"topics":["موضوعين أو ثلاثة بالعربي"],"dif":"سهل|متوسط|صعب","len":"قصير|متوسط|طويل","d":"وصف عربي جملة أو جملتين بلا حرق للأحداث، فقط إذا تعرف الكتاب","known":true/false}
 
 المنتجات:
 ${lines}
@@ -217,6 +217,10 @@ ${lines}
         // an Arabic title is an Arabic edition, whatever the store's category said
         const lang = /[\u0600-\u06FF]/.test(title) && !/[A-Za-z]{4}/.test(title) ? 'ar' : r.lang === 'en' ? 'en' : 'ar';
         // author
+        // a store's filler in the author slot is not an author: treat it as unknown
+        const realName = (n) => n && !/^(خط\s*يد|غير\s*مذكور|غير\s*معروف|مجهول|متنوع|مجموعة\s*مؤلفين?|[\d\s\/\-.]+)$/.test(String(n).trim()) ? n : null;
+        r.author_ar = realName(r.author_ar); r.author_en = realName(r.author_en); it.author = realName(it.author);
+        if (/(خط\s*يد|بخط\s*اليد)/.test(it.title + ' ' + (it.url || ''))) { await done('skipped', 'not a book (handwriting service)'); continue; }
         let ak = byName(r.author_ar) || byName(r.author_en) || byName(it.author);
         if (!ak) {
           if (!r.author_ar && !r.author_en && !it.author) { await done('review', 'no author'); continue; }

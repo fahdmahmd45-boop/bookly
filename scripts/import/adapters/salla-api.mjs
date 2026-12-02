@@ -4,6 +4,8 @@
 import { get, log, decode } from '../lib.mjs';
 
 const PUB = { 'صادر': 'دار صادر' };
+// Raff also sells services and gifts under book-like names (a poem line + "- خط يد" is a handwritten card, not a book)
+const NOT_BOOK = /(خط\s*يد|بخط\s*اليد|كاليجراف|بطاقة|كرت|إهداء|اهداء|تغليف|ستيكر|ملصق|فاصل|بوكمارك|دفتر|مفكرة|كشكول|بلانر|planner|journal|gift|صندوق|بوكس|باقة|قسيمة|بطاقة هدية)/i;
 
 async function storeId(base) {
   const html = await get(base, { delay: 1500 });
@@ -27,6 +29,7 @@ export async function* sallaApiProducts(base, { known = new Set(), limit = 300, 
         const id = String(p.id || '');
         if (!id || known.has(id) || p.type && p.type !== 'product') continue;
         known.add(id);
+        if (NOT_BOOK.test(p.name || '')) continue;
         let title = decode(p.name || '').replace(/["“”]/g, '"').trim(), author = null;
         const parts = title.split(/\s+[-–—]\s+/);
         if (parts.length >= 2) { author = parts.pop().trim(); title = parts.join(' - ').trim(); }
