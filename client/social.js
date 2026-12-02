@@ -127,7 +127,8 @@ function diaryHTML(diary,me){
   const cards=rows.filter(wrote),shelf=rows.filter(r=>!wrote(r));
   if(!rows.length)return `<div class="empty sm"><b>${me?'يومياتك فاضية':'ما فيه شي للحين'}</b>${me?'<span>قيّم كتاب قرأته أو اكتب عنه ريفيو، ويطلع هنا.</span>':''}</div>`;
   const cardHTML=r=>{const w=W[r.work_id],ed=edOf(w),q=r.spoiler?'<p class="rq-sp">فيه حرق للأحداث، افتحه من صفحة الكتاب</p>':r.body?`<p class="rq-q">${esc(r.body)}</p>`+rvParts({liked:r.liked,disliked:r.disliked,for_whom:r.for_whom}):rvParts(r);
-    return `<a class="rq" href="#book-${w.id}"><span class="rq-c">${face(w,ed)}</span><span class="rq-t"><b>${esc(ed.t)}</b>${r.rating?starsHTML(r.rating):''}${q}<small class="rq-f"><span>${dShort(r.read_on||r.created_at)}</span>${r.likes?`<span class="rq-l">${HEART}${num(r.likes)}</span>`:''}${me&&r.status==='pending'?'<span class="dy-pend">تنتظر المراجعة</span>':''}</small></span></a>`};
+    const sh=me&&canShare(r)?`<button type="button" class="rq-sh" data-sh="${esc(r.id)}" aria-label="شارك تقييمك لـ${esc(ed.t)}">${SHARE}<span>شارك</span></button>`:'';
+    return `${sh?'<div class="rq-w">':''}<a class="rq" href="#book-${w.id}"><span class="rq-c">${face(w,ed)}</span><span class="rq-t"><b>${esc(ed.t)}</b>${r.rating?starsHTML(r.rating):''}${q}<small class="rq-f"><span>${dShort(r.read_on||r.created_at)}</span>${r.likes?`<span class="rq-l">${HEART}${num(r.likes)}</span>`:''}${me&&r.status==='pending'?'<span class="dy-pend">تنتظر المراجعة</span>':''}</small></span></a>${sh?sh+'</div>':''}`};
   const shelfHTML=r=>{const w=W[r.work_id],ed=edOf(w);return `<a class="rs" href="#book-${w.id}" aria-label="${esc(ed.t)}، ${num(r.rating||0)} من ٥"><span class="rs-c">${face(w,ed)}</span>${r.rating?`<span class="rs-b">★ ${fmtR(r.rating)}</span>`:''}</a>`};
   return (cards.length?`<div class="rq-list">${cards.map(cardHTML).join('')}</div>`:'')+
     (shelf.length?`<div class="rs-h">${cards.length?'قيّمها بدون مراجعة':''}</div><div class="rs-grid">${shelf.map(shelfHTML).join('')}</div>`:'')}
@@ -164,6 +165,7 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
     <div class="sec" id="diary"><h2>يومياتي</h2><span class="sub">مراجعاتك وتقييماتك</span></div>${diaryHTML(diary,true)}
     </section>`;
     v.querySelector('[data-ul=diary]').onclick=e=>{e.preventDefault();$('diary').scrollIntoView({behavior:'smooth'})};
+    v.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{const r=(diary||[]).find(x=>String(x.id)===b.dataset.sh);if(r)shareReview(r.work_id,r)});
     v.querySelectorAll('button[data-ul]').forEach(b=>b.onclick=()=>followListSheet(p,b.dataset.ul));
     $('meShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Bookly');{const ma=$('meAv');if(ma)ma.onclick=()=>pickAvatar(()=>{if(route.cur==='me')mePage()})}$('meFind').onclick=()=>findReadersSheet();$('meRev').onclick=()=>bookPickSheet();
     v.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().acceptFollower(b.dataset.ok);toast('وافقت');mePage.at=0;mePage()}catch(e){b.disabled=false;toast('ما قدرنا')}});
@@ -298,12 +300,12 @@ async function bookSocial(id){const box=$('rvBox');if(!box||!SA())return;
   box.innerHTML=`<div class="rs">${s.count?`<div class="rs-big"><b>${fmtR(Number(s.avg).toFixed(1))}</b>${starsHTML(s.avg)}<small>${num(s.count)} ${s.count===1?'تقييم':'تقييمات'}</small></div>
       <div class="rs-bars">${[5,4,3,2,1].map(k=>`<div><span>${num(k)}</span><i><em style="width:${s.hist[k-1]/mx*100}%"></em></i></div>`).join('')}</div>`
     :'<p class="sub" style="margin:0">ما أحد قيّمه للحين. كن أول واحد.</p>'}</div>
-    ${mine?`<div class="rv-mine${canShare(mine)?' can-sh':''}"><b>${mine.body||mine.liked||mine.disliked?'مراجعتك':'تقييمك'}</b>${canShare(mine)?`<button type="button" class="rv-sh" id="rvSh">${SHARE}<span>شارك</span></button>`:''}${mine.rating?starsHTML(mine.rating):''}${rvParts(mine)}<small>${mine.status==='pending'?'تنتظر المراجعة قبل ما تنزل':mine.status==='hidden'?'مخفية لين نراجع البلاغات':mine.on_book&&!(PROF&&PROF.is_private)?'في صفحتك وتحت الكتاب':'في صفحتك بس'}</small></div>`:''}
-    <button class="btn acc wide" id="wr">${mine?'عدّل مراجعتك':'قيّمه واكتب مراجعتك'}</button>
+    ${mine?`<div class="rv-mine${canShare(mine)?' can-sh':''}"><b>${mine.body||mine.liked||mine.disliked?'مراجعتك':'تقييمك'}</b>${mine.rating?starsHTML(mine.rating):''}${rvParts(mine)}<small>${mine.status==='pending'?'تنتظر المراجعة قبل ما تنزل':mine.status==='hidden'?'مخفية لين نراجع البلاغات':mine.on_book&&!(PROF&&PROF.is_private)?'في صفحتك وتحت الكتاب':'في صفحتك بس'}</small></div>`:''}
+    ${canShare(mine)?`<div class="rv-acts"><button class="btn acc" id="rvSh">${SHARE}شارك تقييمك</button><button class="btn" id="wr">عدّل مراجعتك</button></div>`:`<button class="btn acc wide" id="wr">${mine?'عدّل مراجعتك':'قيّمه واكتب مراجعتك'}</button>`}
     ${s.reviews?`<button class="btn wide" id="showRv" style="margin-top:8px">شوف المراجعات (${num(s.reviews)})</button><div id="rvList"></div>`:''}`;
   $('wr').onclick=()=>reviewSheet(id,null,mine);
   /* tapping your own review (or «شارك») opens the share card */
-  const mb=box.querySelector('.rv-mine.can-sh');if(mb)mb.onclick=()=>shareReview(id,mine);
+  const mb=box.querySelector('.rv-mine.can-sh');if(mb)mb.onclick=()=>shareReview(id,mine);const shb=$('rvSh');if(shb)shb.onclick=()=>shareReview(id,mine);
   const sb=$('showRv');if(sb)sb.onclick=()=>{sb.remove();reviewList(id,0)}}
 async function reviewList(id,off){const el=$('rvList');if(!el)return;el.insertAdjacentHTML('beforeend','<div class="up-load" id="rvLd"><i></i></div>');
   let list=[];try{list=await SA().rpc('book_reviews',{p_work:id,p_limit:15,p_offset:off})}catch(e){}$('rvLd')&&$('rvLd').remove();
@@ -377,7 +379,8 @@ function reviewSheet(id,preRating,mine,msg,draft,spoilerWarn){if(!needUser(()=>r
       if(r.status===429)return reviewSheet(id,null,mine,'كثرت المحاولات، جرّب بعد شوي.',c);
       if(!r.ok)return reviewSheet(id,null,mine,'ما قدرنا ننشرها الحين. جرّب بعد شوي.',c);
       setL(id,{st:'read',r:Math.max(1,Math.round(rating)),fin:c.date,ed:L(id).ed||ed.lang,rev:null});
-      closeSheet();toast(j.pending?'وصلت مراجعتك، وبتنزل بعد ما نراجعها':'نشرناها في يومياتك');bookPage(id)}
+      closeSheet();toast(j.pending?'وصلت مراجعتك، وبتنزل بعد ما نراجعها':'نشرناها في يومياتك');bookPage(id);
+      if(!j.pending)setTimeout(()=>shareReview(id,{rating,body:c.body,liked:c.liked,disliked:c.disliked,for_whom:c.forWhom,read_on:c.date,status:'published'}),450)}
     catch(x){reviewSheet(id,null,mine,'ما قدرنا ننشرها. تأكد من الاتصال.',c)}};
   $('rf').onsubmit=e=>{e.preventDefault();submit(false)};
   const ack=$('rack');if(ack)ack.onclick=()=>submit(true)}

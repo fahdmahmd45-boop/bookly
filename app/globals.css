@@ -504,8 +504,10 @@ img.av{object-fit:cover;background:var(--soft);padding:0}
 .rs-bars i{flex:1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden;display:block}.rs-bars em{display:block;height:100%;background:var(--acc);border-radius:3px}
 .rv-mine{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:var(--bg);position:relative}
 .rv-mine.can-sh{cursor:pointer}
-.rv-sh{position:absolute;top:6px;left:6px;min-height:36px;display:inline-flex;align-items:center;gap:5px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px}
-.rv-sh svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rv-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rq-w{position:relative}.rq-w .rq{padding-bottom:12px}
+.rq-sh{position:absolute;bottom:10px;left:10px;min-height:36px;display:inline-flex;align-items:center;gap:5px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px}
+.rq-sh svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .rv-mine b{font-weight:400;margin-inline-end:8px}.rv-mine p{margin:6px 0 0;font-size:14px;line-height:1.6}.rv-mine small{display:block;margin-top:6px;color:var(--mut);font-size:12px}
 .rvw{border-top:1px solid var(--line);padding:12px 0}
 .rvw header{display:flex;justify-content:space-between;align-items:center;gap:8px}
