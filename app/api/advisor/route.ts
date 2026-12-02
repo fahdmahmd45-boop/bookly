@@ -90,7 +90,12 @@ export async function POST(req: Request) {
     let text: string;
     try { text = await aiText({ system, user, maxTokens: 3000 }); }
     catch (e) {
-      if (e instanceof AIError) { console.error('ai error', e.status, e.body); return NextResponse.json({ error: 'upstream' }, { status: 502 }); }
+      if (e instanceof AIError) {
+        console.error('ai error', e.status, e.body);
+        // overloaded / rate-limited / too slow even after retries: tell the reader it's a busy moment, not their message
+        const busy = e.status === 429 || e.status >= 500;
+        return NextResponse.json({ error: busy ? 'busy' : 'upstream' }, { status: 502 });
+      }
       throw e;
     }
     const reply = parseReply(text);

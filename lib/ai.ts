@@ -10,8 +10,15 @@ export const aiProvider = () => (process.env.OPENAI_API_KEY ? 'openai' : process
 
 export class AIError extends Error { constructor(public status: number, public body: string) { super(`ai ${status}`); } }
 
+// OpenAI sometimes answers 503 "server_is_overloaded" (or 429/5xx) for a few seconds: those are retried
+// with a short pause, as long as the whole call still fits in its time budget. Any other error fails at once.
+const RETRY = new Set([429, 500, 502, 503, 504]);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 export async function aiText(opts: { system: string[]; user: string; maxTokens: number; timeoutMs?: number }): Promise<string> {
-  const signal = AbortSignal.timeout(opts.timeoutMs ?? 28_000);
+  const budget = opts.timeoutMs ?? 28_000;
+  const deadline = Date.now() + budget;
+  const signal = AbortSignal.timeout(budget);
   if (process.env.OPENAI_API_KEY) {
     // reasoning models spend output tokens on thinking first: keep it light and leave room for the answer
     const call = (extra: Record<string, unknown>) => fetch('https://api.openai.com/v1/responses', {
@@ -21,12 +28,30 @@ export async function aiText(opts: { system: string[]; user: string; maxTokens: 
       body: JSON.stringify({ model: OPENAI_MODEL, instructions: opts.system.join('\n\n'), input: opts.user, max_output_tokens: opts.maxTokens + 2000, ...extra }),
       signal
     });
-    let r = await call({ reasoning: { effort: 'low' } });
-    if (r.status === 400) { const t = await r.text(); if (/reasoning/i.test(t)) r = await call({}); else throw new AIError(400, t.slice(0, 500)); }
-    if (!r.ok) throw new AIError(r.status, (await r.text()).slice(0, 500));
-    const j = await r.json();
-    if (typeof j.output_text === 'string') return j.output_text;
-    return (j.output || []).flatMap((o: any) => o.content || []).filter((c: any) => c.type === 'output_text').map((c: any) => c.text).join('');
+    let extra: Record<string, unknown> = { reasoning: { effort: 'low' } };
+    for (let attempt = 0; ; attempt++) {
+      let r: Response;
+      try { r = await call(extra); }
+      catch (e: any) { if (e?.name === 'TimeoutError' || e?.name === 'AbortError') throw new AIError(504, 'timeout'); throw e; }
+      if (r.status === 400 && extra.reasoning) {
+        const t = await r.text();
+        if (/reasoning/i.test(t)) { extra = {}; attempt--; continue; }
+        throw new AIError(400, t.slice(0, 500));
+      }
+      if (RETRY.has(r.status)) {
+        const body = (await r.text()).slice(0, 500);
+        const wait = Math.min(Number(r.headers.get('retry-after')) * 1000 || 0, 4000) || [700, 1800, 3500][attempt] || 0;
+        // stop when out of tries, or when a retry would not leave ~8s for the model to answer
+        if (attempt >= 2 || Date.now() + wait + 8_000 > deadline) throw new AIError(r.status, body);
+        console.warn('ai retry', r.status, attempt + 1);
+        await sleep(wait);
+        continue;
+      }
+      if (!r.ok) throw new AIError(r.status, (await r.text()).slice(0, 500));
+      const j = await r.json();
+      if (typeof j.output_text === 'string') return j.output_text;
+      return (j.output || []).flatMap((o: any) => o.content || []).filter((c: any) => c.type === 'output_text').map((c: any) => c.text).join('');
+    }
   }
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new AIError(503, 'no key');

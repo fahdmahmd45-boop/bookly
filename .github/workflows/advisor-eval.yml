@@ -11,6 +11,9 @@ on:
       n:
         description: 'How many conversations to compare with OpenAI'
         default: '8'
+      latency:
+        description: 'Only time real replies on one short conversation (yes/no)'
+        default: 'no'
 
 jobs:
   eval:
@@ -26,4 +29,9 @@ jobs:
         with:
           node-version: 22
       - run: npm i --no-save --no-audit --no-fund tsx@4 js-tiktoken@1
-      - run: npx tsx scripts/qa/advisor-eval.ts
+      - if: github.event.inputs.latency != 'yes'
+        run: npx tsx scripts/qa/advisor-eval.ts
+      - if: github.event.inputs.latency == 'yes'
+        env:
+          N: ${{ github.event.inputs.n || '4' }}
+        run: npx tsx scripts/qa/advisor-latency.ts
