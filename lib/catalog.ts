@@ -91,13 +91,13 @@ export function lenOf(w: Work) {
   return p ? (p < 250 ? 'قصير' : p <= 450 ? 'متوسط' : 'طويل') : w.len || 'متوسط';
 }
 
-export function catalogLines(c: Catalog) {
+export function catalogLines(c: Catalog, descLen = 150) {
   return c.W.map((w) => {
     const a = c.AU[w.ak];
     const en = (a ? a[1] : '') + (w.co ? ', ' + w.co : '');
     const t = (w.ar ? w.ar.t : '') + (w.en ? ' / ' + w.en.t : '');
     const langs = ['ar', 'en'].filter((l) => (w as any)[l]).join('+');
-    const d = (w.d || '').replace(/\s+/g, ' ').slice(0, 150);
+    const d = (w.d || '').replace(/\s+/g, ' ').slice(0, descLen);
     return [w.id, t, en, w.s.join(','), w.th.join(','), w.y ?? '', w.dif || '', lenOf(w), langs, d].join(' | ');
   }).join('\n');
 }

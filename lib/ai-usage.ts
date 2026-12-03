@@ -7,8 +7,11 @@ import { SB_URL, SB_KEY } from '@/lib/supabase';
 // USD per 1M tokens. output includes reasoning tokens (OpenAI bills them as output).
 // gpt-6.1-terra: $1 input, $0.05 cached input, $5 output; web search $10 per 1,000 calls.
 // A model not listed here is logged with cost null rather than a guessed price.
+// gpt-5.4-mini $0.75 / $0.075 / $4.50 and gpt-5.4-nano $0.20 / $0.02 / $1.25 (OpenAI pricing page, Dec 2026).
 export const PRICES: Record<string, { input: number; cached: number; output: number }> = {
-  'gpt-6.1-terra': { input: 1, cached: 0.05, output: 5 }
+  'gpt-6.1-terra': { input: 1, cached: 0.05, output: 5 },
+  'gpt-5.4-mini': { input: 0.75, cached: 0.075, output: 4.5 },
+  'gpt-5.4-nano': { input: 0.2, cached: 0.02, output: 1.25 }
 };
 export const WEB_SEARCH_USD = 0.01;
 

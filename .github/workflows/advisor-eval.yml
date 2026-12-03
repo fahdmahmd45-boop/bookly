@@ -14,6 +14,12 @@ on:
       latency:
         description: 'Only time real replies on one short conversation (yes/no)'
         default: 'no'
+      cost:
+        description: 'Compare today vs the cheaper partner (nano / mini) on 12 conversations (yes/no, ~$0.3)'
+        default: 'no'
+      cfg:
+        description: 'Which to run in the cost comparison: A,B,C (empty = all)'
+        default: ''
 
 jobs:
   eval:
@@ -29,7 +35,11 @@ jobs:
         with:
           node-version: 22
       - run: npm i --no-save --no-audit --no-fund tsx@4 js-tiktoken@1
-      - if: github.event.inputs.latency != 'yes'
+      - if: github.event.inputs.cost == 'yes'
+        env:
+          CFG: ${{ github.event.inputs.cfg }}
+        run: npx tsx scripts/qa/advisor-cost.ts
+      - if: github.event.inputs.latency != 'yes' && github.event.inputs.cost != 'yes'
         run: npx tsx scripts/qa/advisor-eval.ts
       - if: github.event.inputs.latency == 'yes'
         env:
