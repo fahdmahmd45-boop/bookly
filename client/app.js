@@ -754,6 +754,7 @@ if(window.visualViewport){let full=visualViewport.height;visualViewport.addEvent
   else if(h>=full-60&&HTML.classList.contains('kb'))requestAnimationFrame(()=>scrollTo(scrollX,scrollY))})}
 route();
 authBoot();
+if('serviceWorker' in navigator){const swr=()=>navigator.serviceWorker.register('/sw.js').catch(()=>{});document.readyState==='complete'?setTimeout(swr,1500):addEventListener('load',swr)}
 try{if(localStorage.getItem('bookly-moved')==='1'){localStorage.setItem('bookly-moved','2');setTimeout(()=>toast('انتقلنا لعنوان جديد ومكتبتك معك. لو مضيف الموقع لشاشة جوالك، أضفه من جديد.',{h:'#home',t:'تمام'}),1200)}}catch(e){}
 
 
