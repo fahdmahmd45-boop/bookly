@@ -11,6 +11,7 @@ import { olBooks } from './adapters/openlibrary.mjs';
 import { jarirBooks } from './adapters/jarir.mjs';
 import { gbBooks } from './adapters/gbooks.mjs';
 import { jarirFileBooks } from './adapters/jarirfile.mjs';
+import { goodreadsFileBooks } from './adapters/goodreadsfile.mjs';
 import { sallaApiProducts } from './adapters/salla-api.mjs';
 /* Arabic text from the model must be Arabic: no Cyrillic/Hebrew/CJK letters, no Latin glued to Arabic letters
    (it once wrote «рей برادبري»). Text that fails is dropped, not guessed. */
@@ -23,6 +24,7 @@ const SOURCES = {
   dbj: { kind: 'salla', base: 'https://dbjstore.com', name: 'دبج' },
   ol: { kind: 'openlibrary', name: 'Open Library' },
   jarir: { kind: 'jarirfile', name: 'جرير (من ملفات data/jarir)' },
+  gr: { kind: 'goodreadsfile', name: 'Goodreads (من ملفات data/goodreads)' },
   gb: { kind: 'gbooks', name: 'Google Books' }
 };
 const args = Object.fromEntries(process.argv.slice(3).map((a, i, all) => a.startsWith('--') ? [a.slice(2), all[i + 1] && !all[i + 1].startsWith('--') ? all[i + 1] : true] : null).filter(Boolean));
@@ -35,7 +37,7 @@ async function crawl(key) {
   const have = await dbAll(`import_items?select=url,source_id&source=eq.${key}&order=id`);
   const known = new Set(have.map((r) => (src.kind === 'salla' ? r.url : r.source_id)));
   let n = 0;
-  const feed = src.kind === 'sallaapi' ? sallaApiProducts(src.base, { known, limit: LIMIT, first: src.first || [] }) : src.kind === 'salla' ? sallaProducts(src.base, { known, limit: LIMIT }) : src.kind === 'jarirfile' ? jarirFileBooks({ known, limit: LIMIT }) : src.kind === 'jarir' ? jarirBooks({ known, limit: LIMIT }) : src.kind === 'gbooks' ? gbBooks({ known, limit: LIMIT }) : olBooks({ known, limit: LIMIT });
+  const feed = src.kind === 'sallaapi' ? sallaApiProducts(src.base, { known, limit: LIMIT, first: src.first || [] }) : src.kind === 'salla' ? sallaProducts(src.base, { known, limit: LIMIT }) : src.kind === 'jarirfile' ? jarirFileBooks({ known, limit: LIMIT }) : src.kind === 'goodreadsfile' ? goodreadsFileBooks({ known, limit: LIMIT }) : src.kind === 'jarir' ? jarirBooks({ known, limit: LIMIT }) : src.kind === 'gbooks' ? gbBooks({ known, limit: LIMIT }) : olBooks({ known, limit: LIMIT });
   for await (const p of feed) {
     await db('import_items?on_conflict=source,source_id', {
       method: 'POST', prefer: 'resolution=ignore-duplicates,return=minimal',   // an item we already have keeps its status
