@@ -3,7 +3,8 @@ const nextConfig = {
   poweredByHeader: false,
   // one address only: the old domain sends people to readbookly, so they don't end up signed out on a second site
   async redirects() {
-    return [{ source: '/:path*', has: [{ type: 'host', value: 'bookly-jet-theta.vercel.app' }], destination: 'https://readbookly.vercel.app/:path*', permanent: true }];
+    // booksle.vercel.app (the new name) forwards here too, until readers' saved data is moved to a new address
+    return ['bookly-jet-theta.vercel.app', 'booksle.vercel.app'].map((value) => ({ source: '/:path*', has: [{ type: 'host', value }], destination: 'https://readbookly.vercel.app/:path*', permanent: value !== 'booksle.vercel.app' }));
   },
   async headers() {
     return [
