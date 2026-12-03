@@ -1,7 +1,7 @@
 // The reading partner's prompt, built in one place so the route and the offline evaluation
 // (scripts/qa/advisor-eval.ts) send exactly the same thing.
 import { catalogLines, type Catalog } from './catalog';
-import { selectCandidates } from './candidates';
+import { selectCandidates, normAr } from './candidates';
 
 export const RULES = `أنت «شريك القراءة» في Bookly، مستشار كتب ذكي للقرّاء العرب. افهم بالضبط وش يبي القارئ عن طريق أسئلة متابعة ذكية، ثم رشّح كتبًا حقيقية من فهرس Bookly فقط.
 القواعد:
@@ -32,7 +32,12 @@ const strs = (a: unknown, max = 200, len = 80) =>
   Array.isArray(a) ? a.filter((x) => typeof x === 'string').slice(0, max).map((x: string) => x.slice(0, len)) : [];
 
 // full = true sends the whole catalogue (the old behaviour), kept for side-by-side evaluation only.
-export function buildAdvisorPrompt(cat: Catalog, b: any, { full = false }: { full?: boolean } = {}) {
+// lite (the cheaper partner): fewer, shorter catalogue lines, and no catalogue at all while the reader hasn't said
+// what they want yet ("هلا", "أبي كتاب") — those turns only ask a question, so the books would be paid for and unused.
+export type Lite = { limit: number; descLen: number; gate: boolean };
+export const LITE: Lite = { limit: 60, descLen: 70, gate: true };
+const ASK_NOW = /رشح|اقترح|فاجئ|اي شي|أي شي|اختار لي|اختر لي|عطني|اعطني|ابي كتاب الحين|بسرعة/;
+export function buildAdvisorPrompt(cat: Catalog, b: any, { full = false, lite = null }: { full?: boolean; lite?: Lite | null } = {}) {
   const transcript = typeof b.transcript === 'string' ? b.transcript.slice(-6000) : '';
   if (!transcript) return null;
   const read = strs(b.read), want = strs(b.want), nope = strs(b.nope), likes = strs(b.likes, 40), shown = strs(b.shown, 60);
@@ -48,12 +53,18 @@ export function buildAdvisorPrompt(cat: Catalog, b: any, { full = false }: { ful
     });
   const focus = typeof b.focus === 'string' && byId.has(b.focus) ? b.focus : '';
   // the books this reader and conversation can use, not the whole catalogue (see lib/candidates.ts)
-  const pick = full ? null : selectCandidates(cat, { transcript, read, want, nope, likes, shown, shelf: (Array.isArray(b.shelf) ? b.shelf : []).slice(0, 3).map((x: any) => x && x.id).filter(Boolean), focus, lang: b.lang });
-  const lines = pick ? catalogLines({ ...cat, W: pick.works }) : catalogLines(cat);
+  const pick = full ? null : selectCandidates(cat, { transcript, read, want, nope, likes, shown, shelf: (Array.isArray(b.shelf) ? b.shelf : []).slice(0, 3).map((x: any) => x && x.id).filter(Boolean), focus, lang: b.lang }, lite ? lite.limit : undefined);
+  const lines = pick ? catalogLines({ ...cat, W: pick.works }, lite ? lite.descLen : 150) : catalogLines(cat);
+  const readerLines = transcript.split('\n').filter((l) => l.startsWith('القارئ:'));
+  const sinceRecs0 = transcript.split('\n').reduce((n, l) => (l.includes('[رشّحت') ? 0 : l.startsWith('القارئ:') ? n + 1 : n), 0);
+  const noCat = !!(lite && lite.gate && pick && !pick.signal && !shelf.length && !focus && sinceRecs0 < 2
+    && !ASK_NOW.test(normAr(readerLines.slice(-1)[0] || '')));
   const head = pick
     ? `مقتطف من فهرس Bookly: أنسب ${pick.works.length} كتاب لهذا القارئ وهذي المحادثة، من أصل ${cat.W.length} كتاب. رشّح منها فقط. أي كتاب سمّاه القارئ، وكتب أي كاتب سمّاه، داخلة فيها إذا كانت موجودة في Bookly.\n(id | العنوان | الكاتب | التصنيفات | المواضيع | السنة | الصعوبة | الطول | اللغات | نبذة):`
     : 'الفهرس (id | العنوان | الكاتب | التصنيفات | المواضيع | السنة | الصعوبة | الطول | اللغات | نبذة):';
-  const system = [RULES, `${head}\n${lines}`];
+  const system = noCat
+    ? [RULES, 'ما معك فهرس في هالرسالة لأن القارئ ما وضّح وش يبي للحين: لا ترشّح أي كتاب (recs فاضية [])، واسأل سؤال واحد قصير يوضّح طلبه، مع options مناسبة.']
+    : [RULES, `${head}\n${lines}`];
   const sinceRecs = transcript.split('\n').reduce((n, l) => (l.includes('[رشّحت') ? 0 : l.startsWith('القارئ:') ? n + 1 : n), 0);
   const turnNote = sinceRecs >= 3 ? 'هذي رسالة القارئ رقم ' + sinceRecs + ' بدون ترشيح: لازم ترشّح الحين، ممنوع تسأل.' : 'رسائل القارئ بعد آخر ترشيح: ' + sinceRecs + '.';
   const user = `${turnNote}
@@ -64,5 +75,5 @@ ${shelf.length ? 'رف القارئ الحين (آخر ترشيح، وهي ال�
 ${transcript}
 
 رد المستشار (JSON):`;
-  return { system, user, candidates: pick ? pick.works.length : cat.W.length, must: pick ? pick.must : 0 };
+  return { system, user, candidates: noCat ? 0 : pick ? pick.works.length : cat.W.length, must: pick ? pick.must : 0, noCat };
 }

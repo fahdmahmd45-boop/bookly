@@ -2,9 +2,9 @@
 // OPENAI_API_KEY set → OpenAI (Responses API); otherwise ANTHROPIC_API_KEY → Claude.
 // Both return the model's plain text; callers parse their own JSON as before.
 // Every call is logged to ai_usage (lib/ai-usage.ts) under the caller's `fn` name.
-import { logAI, openaiUsage } from '@/lib/ai-usage';
+import { logAI, openaiUsage, type Usage } from '@/lib/ai-usage';
 
-const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-6.1-terra';
+const OPENAI_DEFAULT = process.env.OPENAI_MODEL || 'gpt-6.1-terra';
 const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
 
 export const aiReady = () => !!(process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY);
@@ -17,7 +17,9 @@ export class AIError extends Error { constructor(public status: number, public b
 const RETRY = new Set([429, 500, 502, 503, 504]);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export async function aiText(opts: { system: string[]; user: string; maxTokens: number; timeoutMs?: number; fn?: string; userId?: string | null }): Promise<string> {
+// model: an OpenAI model for this call (else OPENAI_MODEL); meta: filled with the call's model and usage (for tests)
+export async function aiText(opts: { system: string[]; user: string; maxTokens: number; timeoutMs?: number; fn?: string; userId?: string | null; model?: string; meta?: { model?: string; usage?: Usage; ms?: number } }): Promise<string> {
+  const OPENAI_MODEL = opts.model || OPENAI_DEFAULT;
   const t0 = Date.now(), fn = opts.fn || 'other';
   let tries = 0;
   const fail = (model: string, e: AIError) => { logAI({ fn, model, user_id: opts.userId, ok: false, status: e.status, tries, ms: Date.now() - t0 }); return e; };
@@ -55,7 +57,9 @@ export async function aiText(opts: { system: string[]; user: string; maxTokens: 
       }
       if (!r.ok) throw fail(OPENAI_MODEL, new AIError(r.status, (await r.text()).slice(0, 500)));
       const j = await r.json();
-      logAI({ fn, model: j.model && String(j.model).startsWith(OPENAI_MODEL) ? OPENAI_MODEL : (j.model || OPENAI_MODEL), user_id: opts.userId, usage: openaiUsage(j), ok: true, status: 200, tries, ms: Date.now() - t0 });
+      const usage = openaiUsage(j);
+      if (opts.meta) Object.assign(opts.meta, { model: OPENAI_MODEL, usage, ms: Date.now() - t0 });
+      logAI({ fn, model: OPENAI_MODEL, user_id: opts.userId, usage, ok: true, status: 200, tries, ms: Date.now() - t0 });
       if (typeof j.output_text === 'string') return j.output_text;
       return (j.output || []).flatMap((o: any) => o.content || []).filter((c: any) => c.type === 'output_text').map((c: any) => c.text).join('');
     }
