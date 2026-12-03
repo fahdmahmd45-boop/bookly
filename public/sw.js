@@ -1,10 +1,10 @@
 /* Booksle service worker: makes the home-screen app open at once.
    - The page itself: served from the phone straight away, then refreshed in the background (stale-while-revalidate),
      so a new version shows on the next open. With nothing saved yet it waits for the network.
-   - Files whose name carries a version (app.js?v=, /_next/static, /api/catalog?v=, covers, icons): saved once, served
+   - Files whose name carries a version (app.js?v=, /_next/static, /api/catalog?v=, covers, icons?v=): saved once, served
      from the phone after that.
    - Everything else (sign-in, the reading partner, reviews, messages, other sites) always goes to the network. */
-const V = 'booksle-v1';
+const V = 'booksle-v2'; // bump to drop everything saved by older versions
 const PAGE = V + '-page', FILES = V + '-files';
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -17,7 +17,7 @@ const versioned = (u) =>
   u.pathname.startsWith('/_next/static/') || u.pathname.startsWith('/covers/') || u.pathname.startsWith('/vendor/') ||
   (/^\/(app|reveal|share)\.js$/.test(u.pathname) && u.searchParams.has('v')) ||
   (u.pathname === '/api/catalog' && u.searchParams.has('v')) ||
-  /^\/(icon\.svg|icon-\d+\.png|apple-icon\.png|manifest\.webmanifest)$/.test(u.pathname);
+  (/^\/(icon\.svg|icon-\d+\.png|apple-icon\.png)$/.test(u.pathname) && u.searchParams.has('v'));
 
 self.addEventListener('fetch', (e) => {
   const r = e.request;

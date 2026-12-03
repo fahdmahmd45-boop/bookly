@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description: 'اكتشف كتابك الجاي، وقيّم الكتب اللي قريتها وشارك تقييمك، ورتّب مكتبتك. كتب عربية وإنجليزية، وشريك قراءة يسألك قبل ما يرشّح.',
   manifest: '/manifest.webmanifest',
   appleWebApp: { capable: true, title: 'Booksle', statusBarStyle: 'default' },
-  icons: { icon: '/icon.svg', apple: '/apple-icon.png' }
+  icons: { icon: '/icon.svg?v=2', apple: '/apple-icon.png?v=2' }
 };
 
 export const viewport: Viewport = {
