@@ -18,10 +18,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f7f6f2' },
-    { media: '(prefers-color-scheme: dark)', color: '#111113' }
-  ]
+  themeColor: '#111113'
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -29,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ar" dir="rtl" className={thm.variable}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: moveScript }} />
-        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('bookly-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}" }} />
+        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('bookly-theme');if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}" }} />
         <link rel="preconnect" href="https://zreeujxmqdlelgqjgzhu.supabase.co" />
         <link rel="preconnect" href="https://zreeujxmqdlelgqjgzhu.supabase.co" crossOrigin="" />
       </head>

@@ -346,6 +346,27 @@ function findReadersSheet(){openSheet(shHead('ابحث عن قرّاء')+`<input
     let r=[];try{r=await SA().rpc('search_users',{q})}catch(x){}if(me!==seq)return;ucache(r);
     $('fr').innerHTML=r.length?r.map(x=>`<a class="ul-row" href="#u-${esc(x.username)}" data-close>${avatarHTML(x)}<span><b>${esc(x.display_name||x.username)}${x.is_private?LOCK:''}</b><small dir="ltr">@${esc(x.username)}</small></span></a>`).join(''):'<p class="sub">ما لقينا أحد بهذا الاسم.</p>'},300)}}
 
+/* ---------- send a book in a chat ---------- */
+const BKTOK=/^\[\[book:([A-Za-z0-9_-]{1,64})\]\]$/;
+function bookMsg(body){const m=BKTOK.exec(String(body||'').trim());if(!m)return '';const w=W[m[1]];
+  if(!w)return `<p dir="auto">📚 كتاب</p>`;const ed=edOf(w);
+  return `<a class="bk-msg" href="#book-${esc(m[1])}"><span class="bk-mc">${face(w,ed)}</span><span><b dir="auto">${esc(ed.t)}</b><small>${esc(aName(w,'ar'))}</small><em>افتح الكتاب</em></span></a>`}
+function msgPreview(body){const m=BKTOK.exec(String(body||'').trim());if(!m)return String(body||'');const w=W[m[1]];return '📚 '+(w?edOf(w).t:'كتاب')}
+async function shareToChat(id){const w=W[id];if(!w)return;
+  if(!ACC){toast('سجّل دخول عشان ترسل الكتاب لأصحابك',{h:'#me',t:'دخول'});return}
+  if(!PROF){await loadProfile()}
+  if(!PROF||!PROF.username){usernameSheet(()=>shareToChat(id));return}
+  openSheet(shHead('أرسله لـ')+`<input class="search" id="scq" dir="auto" placeholder="@يوزر أو اسم" style="margin:0 0 10px" autocomplete="off"><div class="sh-pick" id="scl"><div class="up-load"><i></i></div></div>`);
+  const row=x=>`<button data-u="${esc(x.username)}">${avatarHTML(x)}<span><b>${esc(x.display_name||x.username)}</b><small dir="ltr">@${esc(x.username)}</small></span></button>`;
+  let recent=[];try{recent=await SA().rpc('dm_threads')}catch(e){}ucache(recent);
+  const show=list=>{const el=$('scl');if(!el)return;el.innerHTML=list.length?list.map(row).join(''):'<p class="sub">ابحث بيوزر صاحبك.</p>';
+    el.querySelectorAll('[data-u]').forEach(b=>b.onclick=async()=>{const u=b.dataset.u;b.disabled=true;
+      try{await SA().rpc('send_message',{p_username:u,p_body:'[[book:'+id+']]'});closeSheet();toast('انرسل الكتاب',{h:'#dm-'+u,t:'افتح المحادثة'})}
+      catch(e){b.disabled=false;const why=String(e&&e.message||'');toast(/blocked|not_allowed|policy|private|follow/.test(why)?'هذا القارئ ما يستقبل رسايل منك':'ما وصل، جرّب مرة ثانية')}})};
+  show(recent);
+  let t,seq=0;$('scq').oninput=e=>{clearTimeout(t);const q=e.target.value.trim();t=setTimeout(async()=>{const me=++seq;
+    if(q.replace('@','').length<2){show(recent);return}let r=[];try{r=await SA().rpc('search_users',{q})}catch(x){}if(me!==seq)return;ucache(r);show(r.filter(x=>x.username&&x.username!==PROF.username))},300)}}
+
 /* ---------- reviews on the book page ---------- */
 async function bookSocial(id){const box=$('rvBox');if(!box||!SA())return;
   let stats=null,mine=null;try{[stats,mine]=await Promise.all([SA().rpc('book_stats',{p_work:id}),ACC?SA().myReview(id):null])}catch(e){}
@@ -487,7 +508,7 @@ async function inboxPage(){const v=$('view');if(!ACC){location.replace('#me');re
   if(!PROF||!PROF.username){v.innerHTML=`<section class="scr inb">${tb}<div class="empty"><b>اختار يوزر أول</b><span>عشان يقدر القرّاء يراسلونك.</span><button class="btn acc" id="ibu">اختار يوزرك</button></div></section>`;$('ibu').onclick=()=>usernameSheet(()=>inboxPage());return}
   let list=[];try{list=await SA().rpc('dm_threads')}catch(e){}if(route.cur!=='inbox')return;ucache(list);
   v.innerHTML=`<section class="scr inb">${tb}
-    ${list.length?`<div class="grp-b">${list.map(t=>`<a class="ib-row${t.unread?' new':''}" href="#dm-${esc(t.username)}">${avatarHTML(t)}<span class="ib-t"><b>${esc(t.display_name||t.username)}</b><small>${t.from_me?'أنت: ':''}${esc(String(t.body).slice(0,80))}</small></span><span class="ib-m"><small>${dmTime(t.created_at)}</small>${t.unread?`<i>${num(t.unread)}</i>`:''}</span></a>`).join('')}</div>`
+    ${list.length?`<div class="grp-b">${list.map(t=>`<a class="ib-row${t.unread?' new':''}" href="#dm-${esc(t.username)}">${avatarHTML(t)}<span class="ib-t"><b>${esc(t.display_name||t.username)}</b><small>${t.from_me?'أنت: ':''}${esc(msgPreview(t.body).slice(0,80))}</small></span><span class="ib-m"><small>${dmTime(t.created_at)}</small>${t.unread?`<i>${num(t.unread)}</i>`:''}</span></a>`).join('')}</div>`
       :`<div class="empty"><b>ما عندك رسائل</b><span>راسل قارئ من صفحته عن كتاب قرأتوه، أو انتظر أحد يراسلك.</span><button class="btn" id="ibf">ابحث عن قرّاء</button></div>`}
     <a class="me-pv" href="#settings">${LOCK}<span>مين يقدر يراسلك؟ <b>${{everyone:'الكل',following:'اللي تتابعهم',nobody:'ولا أحد'}[PROF.dm_policy||'everyone']}</b></span><em>غيّر</em></a></section>`;
   const f=$('ibf');if(f)f.onclick=()=>findReadersSheet();refreshBadges()}
@@ -498,7 +519,7 @@ async function dmPage(u){const v=$('view');u=String(u||'').toLowerCase();if(!ACC
   if(route.cur!=='dm')return;
   if(!t){v.innerHTML=`<section class="scr dm">${topbar({back:1,title:'الرسائل',noProf:1})}<div class="empty"><b>ما نقدر نفتح هذي المحادثة</b><a href="#inbox">الرسائل</a></div></section>`;return}
   const o=t.user,why={blocked:t.i_blocked?'حظرت هذا الحساب. فك الحظر عشان تراسله.':'ما تقدر تراسل هذا الحساب.',closed:'هذا القارئ قفل الرسائل.',following_only:'هذا القارئ يستقبل رسائل من اللي يتابعهم بس.',no_username:'اختار يوزر عشان تراسل.'}[t.can];
-  const bubbles=ms=>ms.map(m=>`<div class="bb${m.mine?' me':''}" data-id="${m.id}"><p dir="auto">${esc(m.body)}</p><small>${dmTime(m.created_at)}</small></div>`).join('');
+  const bubbles=ms=>ms.map(m=>`<div class="bb${m.mine?' me':''}" data-id="${m.id}">${bookMsg(m.body)||`<p dir="auto">${esc(m.body)}</p>`}<small>${dmTime(m.created_at)}</small></div>`).join('');
   v.innerHTML=`<section class="scr dm">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(o.username)+'</bdi>',noProf:1,extra:`<button class="tb-i" id="dmMore" aria-label="خيارات">${DOTS}</button>`})}
     <a class="dm-who" href="#u-${esc(o.username)}">${avatarHTML(o)}<span><b>${esc(o.display_name||o.username)}</b><small>شوف صفحته</small></span></a>
     <div class="dm-list" id="dml">${t.messages.length?bubbles(t.messages):'<p class="sub dm-empty">ابدأ المحادثة عن كتاب. الرسائل نص بس.</p>'}</div>

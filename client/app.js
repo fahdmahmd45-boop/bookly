@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const AD=new Intl.NumberFormat('ar-SA',{useGrouping:false});
 const num=n=>AD.format(n);
 const rnd=(a,b)=>a+Math.random()*(b-a);
-const OL={ar:'العربية',en:'الإنجليزية',fr:'الفرنسية',ru:'الروسية',es:'الإسبانية',pt:'البرتغالية',de:'الألمانية',no:'النرويجية',it:'الإيطالية',he:'العبرية',el:'اليونانية'};
+const OL={ar:'العربية',en:'الإنجليزية',zh:'الصينية',ja:'اليابانية',ko:'الكورية',tr:'التركية',fa:'الفارسية',ur:'الأردية',hi:'الهندية',sv:'السويدية',da:'الدنماركية',nl:'الهولندية',pl:'البولندية',cs:'التشيكية',sr:'الصربية',hu:'المجرية',fr:'الفرنسية',ru:'الروسية',es:'الإسبانية',pt:'البرتغالية',de:'الألمانية',no:'النرويجية',it:'الإيطالية',he:'العبرية',el:'اليونانية'};
 const PAL=['#2f5d50','#7a2638','#2f6fa8','#8a5a1f','#5a3d6b','#3c4a5c','#c0662a','#4e7d3a','#54616e','#9c7a2a','#355c7d','#a8452f','#2e7d8c','#6b4a2b','#4a6b8a','#5f7a3a','#8a3b55','#1f6f5c','#5b1f2a','#24384a'];
 const hash=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
 const MOODS=['حزين','غامض','ملهم','عميق','خفيف','فلسفي'];
@@ -128,7 +128,7 @@ const card=w=>{const ed=edOf(w),r=L(w.id).r,q=wantBtn(w.id);return `${q?'<div cl
 const wide=w=>{const ed=edOf(w);return `<a class="bw" href="#book-${w.id}" style="text-decoration:none;color:inherit">${face(w,ed)}<div><b ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</b><span>${esc(aName(w,'ar'))}</span><div class="meta"><i>${esc(gLabel(w))}</i>${typeof w.y==='number'?`<i>${num(w.y)}</i>`:''}${L(w.id).r?`<i style="color:var(--gold)">${stars(L(w.id).r)}</i>`:''}</div><p>${esc(w.d)}</p></div></a>`};
 const toast=(m,act)=>{const t=$('toast');if(act){t.innerHTML=`<span>${esc(m)}</span><a href="${act.h}">${esc(act.t)}</a>`;t.classList.add('act')}else{t.textContent=m;t.classList.remove('act')}t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),act?3800:2000)};
 const ICO={sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',moon:'<svg viewBox="0 0 24 24"><path d="M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5a6.5 6.5 0 0 0 10 10z"/></svg>',user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',back:'<svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>'};
-function theme(){try{return localStorage.getItem('bookly-theme')||'auto'}catch(e){return 'auto'}}
+function theme(){try{return localStorage.getItem('bookly-theme')||'dark'}catch(e){return 'dark'}}
 function isDark(){const t=theme();return t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches)}
 function applyTheme(){const t=theme(),r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.dataset.theme=t;
   document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.removeAttribute('media');m.content=isDark()?'#111113':'#f7f6f2'})}
@@ -223,16 +223,19 @@ ${(()=>{const rare=WORKS.filter(w=>!w.custom&&Object.values(w.eds).some(e=>e.rar
 /* ================= BOOK PAGE ================= */
 function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<section class="scr"><div class="empty"><b>ما لقينا الكتاب</b><a href="#browse">ارجع للتصفّح</a></div></section>';return}
   addSeen(id);const l=L(id),ed=edOf(w,force),other=Object.values(w.eds).filter(x=>x!==ed);
-  const NA='<b class="na">غير متوفر بعد</b>';
-  const F=[['اللغة',ed.lang==='en'?(w.ol==='en'?'الإنجليزية (الأصل)':'الإنجليزية، مترجم عن '+(OL[w.ol]||'')):(w.ol&&w.ol!=='ar'?'العربية، مترجم عن '+OL[w.ol]:'العربية')],
-    ['الصفحات',ed.pages?num(ed.pages):null],['النشر',yTxt(w)],['الناشر',ed.pub],['الطبعة',ed.ed],['الندرة',ed.rare?(ed.rareNote||'طبعة نادرة (تحققنا منها)'):null],['ISBN',ed.isbn?(isbn13(ed.isbn)||ed.isbn)+(ed.isbnNote?' ('+ed.isbnNote+')':''):null],
-    ['المترجم',ed.tr],['الغلاف',ed.bind],['الصعوبة',w.dif],['البلد الأدبي',w.ak?AU[w.ak][2]:null]];
+  const ln=ed.lang==='en'?'الإنجليزية':'العربية',tr=w.ol&&w.ol!==ed.lang;
+  const F=[['اللغة',tr?ln+' (مترجمة'+(OL[w.ol]?' عن '+OL[w.ol]:'')+')':ln],['المترجم',ed.tr],['الناشر',ed.pub],['النشر',yTxt(w)],['الطبعة',ed.ed?String(ed.ed).replace(/^الطبعة\s+/,''):null],
+    ['الصفحات',ed.pages?num(ed.pages):null],['الصيغة',ed.bind],['الصعوبة',w.dif],['بلد الكاتب',w.ak?AU[w.ak][2]:null],
+    ['ISBN',ed.isbn?(isbn13(ed.isbn)||ed.isbn)+(ed.isbnNote?' ('+ed.isbnNote+')':''):null],['الندرة',ed.rare?(ed.rareNote||'طبعة نادرة (تحققنا منها)'):null]]
+    .filter(x=>x[1]).map(([k,v])=>[k,v,String(v).length>22||k==='ISBN'||k==='الندرة']);
+  {let half=F.filter(x=>!x[2]),full=F.filter(x=>x[2]);if(half.length%2)half[half.length-1][2]=true;F.splice(0,F.length,...half,...full)}
   const lists=S.lists.filter(x=>x.ws.includes(id));
   v.innerHTML=`<section class="scr">${topbar({back:1})}
   <div class="bp"><div class="cov">${face(w,ed,1)}</div><div>
    <h1 ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</h1>
    <div class="au">${w.ak?`<a href="#author-${w.ak}">${esc(aName(w,'ar'))}</a>`:esc(aName(w))}${w.co?` <span dir="ltr">(+ ${esc(w.co)})</span>`:''}${yTxt(w)?' · '+esc(yTxt(w)):''}</div>
    <div class="badges">${ed.rare?`<span class="bdg rare">طبعة نادرة</span>`:''}${w.s.map(s=>{const[c,sb]=s.split(':');return `<a class="bdg" href="#cat-${c}-${CATBY[c][2].indexOf(sb)}">${esc(sb)}</a>`}).join('')}${w.m.map(m=>`<span class="bdg">${esc(m)}</span>`).join('')}</div>
+   <p class="desc" style="margin-top:12px">${esc(w.d)}</p>
    <button class="ask-b" id="askB"><svg viewBox="0 0 24 24"><path d="M7.3 3h9.4a2.3 2.3 0 0 1 2.3 2.3v10.9a2.3 2.3 0 0 1-2.3 2.3H7.3A2.3 2.3 0 0 1 5 16.2V5.3A2.3 2.3 0 0 1 7.3 3z"/><path d="M15.8 3v15.5"/><path d="M11.6 18.5v2.6l-1.2-.9-1.2.9v-2.6"/><circle cx="8.5" cy="9.8" r="1.1" style="fill:currentColor;stroke:none"/><circle cx="12.3" cy="9.8" r="1.1" style="fill:currentColor;stroke:none"/><path d="M8.5 13c1.1 1.3 2.7 1.3 3.8 0"/></svg>اسأل شريك القراءة عنه قبل تقرأه</button>
    ${other.length?`<div class="seg ed-switch" role="group" aria-label="النسخة">${Object.values(w.eds).map(x=>`<button data-ed="${x.lang}" aria-pressed="${x===ed}">${x.lang==='en'?'English':'العربية'}</button>`).join('')}</div>`:''}
    <div class="panel" style="margin-top:14px">
@@ -241,10 +244,10 @@ function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<secti
     <div class="stars" role="group" aria-label="تقييمك">${[1,2,3,4,5].map(i=>`<button data-r="${i}" class="${l.r>=i?'on':l.r>=i-.5?'half':''}" aria-label="${num(i)} من ٥">★</button>`).join('')}<span>${l.r?'تقييمك '+num(l.r)+' من ٥':'قيّمه'}</span></div>
     ${l.st==='read'?`<label class="field"><span>خلّصته في</span><input type="date" id="fin" value="${l.fin||''}" max="${today()}"></label>`:''}
     ${l.st==='reading'?`<label class="field"><span>بديت فيه</span><input type="date" id="start" value="${l.start||''}" max="${today()}"></label>`:''}
-    <button class="btn sm" id="toList" style="width:100%;margin-top:10px">${IC.list}<span>${lists.length?'في '+lists.map(x=>esc(x.name)).join('، '):'أضفه لقائمة'}</span></button>
+    <div class="bk-act2"><button class="btn sm" id="toList">${IC.list}<span>${lists.length?'في '+lists.map(x=>esc(x.name)).join('، '):'أضفه لقائمة'}</span></button>
+    <button class="btn sm" id="toChat"><svg viewBox="0 0 24 24"><path d="M21 3 10 14"/><path d="M21 3 14.5 21l-4.5-7-7-4.5z"/></svg><span>أرسله لصديق</span></button></div>
    </div>
-   <p class="desc" style="margin-top:16px">${esc(w.d)}</p>
-   <div class="facts" style="margin-top:16px">${F.map(([k,val])=>`<div><span>${k}</span>${val?`<b>${esc(val)}</b>`:NA}</div>`).join('')}</div>
+   <div class="facts" style="margin-top:16px">${F.map(([k,val,full])=>`<div${full?' class="full"':''}><span>${k}</span><b${k==='ISBN'?' dir="ltr" style="text-align:right"':''}>${esc(val)}</b></div>`).join('')}</div>
    ${w.custom?'':`<div class="sec"><h2>تقييمات القرّاء</h2></div><div class="rv-box" id="rvBox"><div class="up-load"><i></i></div></div>`}
    <div class="panel" style="margin-top:16px"><b>ملاحظاتك الخاصة</b><span class="sub" style="display:block">ما يشوفها غيرك.</span>
     <label class="field"><span>ملاحظات القراءة</span><textarea id="notes" rows="3" placeholder="اقتباس، فكرة، صفحة توقفت عندها…">${esc(l.notes||'')}</textarea></label></div>
@@ -261,7 +264,7 @@ function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<secti
   const fin=$('fin');if(fin)fin.onchange=()=>setL(id,{fin:fin.value||null});const st=$('start');if(st)st.onchange=()=>setL(id,{start:st.value||null});
   if(!w.custom)bookSocial(id);
   let t2;$('notes').oninput=e=>{clearTimeout(t2);t2=setTimeout(()=>setL(id,{notes:e.target.value}),400)};
-  $('toList').onclick=()=>listSheet(id)}
+  $('toList').onclick=()=>listSheet(id);$('toChat').onclick=()=>shareToChat(id)}
 function addSeen(id){if(!S.seen.includes(id)){S.seen.push(id);save()}}
 function listSheet(id){const draw=()=>{openSheet(shHead('أضفه لقائمة')+
   (S.lists.length?S.lists.map(l=>`<button class="opt" data-l="${l.id}" aria-pressed="${l.ws.includes(id)}"><span class="ic">${IC.list}</span><span><b>${esc(l.name)}</b><small>${num(l.ws.length)} كتاب</small></span></button>`).join(''):'<p class="sub">ما عندك قوائم للحين.</p>')+
