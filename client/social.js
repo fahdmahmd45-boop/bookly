@@ -246,6 +246,7 @@ function settingsPage(){const v=$('view'),t=theme(),A=SA(),p=PROF;
     <div class="grp-h">القرّاء</div><div class="grp-b">
      ${row('sMsg',MSG,'الرسائل','','<span class="req-n" data-dmn></span>')}
      ${row('sReq',PEOPLE,'طلبات المتابعة','','<span class="req-n" id="reqN"></span>')}
+     <label class="row sw-row"><span class="row-i">${BELL}</span><span class="row-t">الإشعارات<small id="pushN">لما توصلك رسالة أو طلب متابعة</small></span><input type="checkbox" class="sw" id="swPush"></label>
      ${row('sFind',ADDP,'ابحث عن قرّاء')}
      ${row('sShare',SHARE,'شارك صفحتك','',`<bdi dir="ltr">@${esc(p.username)}</bdi>`)}</div>`:''}
    <div class="grp-h">العرض</div><div class="grp-b">
@@ -260,6 +261,9 @@ function settingsPage(){const v=$('view'),t=theme(),A=SA(),p=PROF;
    <div class="grp-h">هذا الجهاز</div><div class="grp-b">${row('wipe',TRASH,'امسح بياناتي من هذا الجهاز',ACC?'ويسجّل خروجك هنا. حسابك وما فيه يبقى محفوظ':'مكتبتك وقوائمك تنمسح','','danger')}</div>
    <p class="st-foot">Booksle · نكتشف الكتب، ما نبيعها</p></section>`;
   const q=s=>v.querySelectorAll(s);
+  {const sw=$('swPush'),pn=$('pushN');if(sw&&A&&A.pushState){const say=st=>{sw.checked=st==='on';sw.disabled=st==='unsupported';pn.textContent=st==='need-install'?'أضف Booksle لشاشة جوالك الرئيسية أول، وافتحه من هناك':st==='denied'?'مقفلة من إعدادات الجوال: فعّلها لـ Booksle من هناك':st==='unsupported'?'متصفحك ما يدعم الإشعارات':'لما توصلك رسالة أو طلب متابعة'};
+    A.pushState().then(say);
+    sw.onchange=async()=>{const on=sw.checked;sw.disabled=true;try{const st=on?await A.pushOn():await A.pushOff();say(st);if(on&&st==='on')toast('تمام، بيوصلك إشعار لما يجيك شي');else if(on&&st==='need-install')toast('الإشعارات تشتغل من التطبيق على الشاشة الرئيسية')}catch(e){sw.checked=!on;toast('ما قدرنا نفعّلها، جرّب مرة ثانية')}sw.disabled=false}}}
   q('[data-th]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.th);q('[data-th]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   q('[data-lang]').forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;save();q('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   $('sLikes').onclick=()=>likesSheet();

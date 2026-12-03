@@ -100,6 +100,40 @@ function run() {
         if (error) throw error;
         return data;
       },
+      // Push notifications for messages and follow requests. 'need-install': iPhone/iPad outside the home-screen app.
+      async pushState() {
+        if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+          const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          return ios ? 'need-install' : 'unsupported';
+        }
+        if (Notification.permission === 'denied') return 'denied';
+        try { const reg = await navigator.serviceWorker.getRegistration(); const s = reg && await reg.pushManager.getSubscription(); return s ? 'on' : 'off'; } catch { return 'off'; }
+      },
+      async pushOn() {
+        // the permission prompt must come straight from the tap (iPhone refuses it after any await)
+        if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return api.pushState();
+        if (Notification.permission === 'denied') return 'denied';
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') return perm === 'denied' ? 'denied' : 'off';
+        const reg = await navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready);
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          const { key } = await fetch('/api/push').then((r) => r.json());
+          const raw = atob(key.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - key.length % 4) % 4));
+          sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, (c) => c.charCodeAt(0)) });
+        }
+        const j = sub.toJSON();
+        const { error } = await sb.rpc('push_subscribe', { p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth });
+        if (error) throw error;
+        return 'on';
+      },
+      async pushOff() {
+        try {
+          const reg = await navigator.serviceWorker.getRegistration(); const s = reg && await reg.pushManager.getSubscription();
+          if (s) { await sb.rpc('push_unsubscribe', { p_endpoint: s.endpoint }); await s.unsubscribe(); }
+        } catch { /* already off */ }
+        return 'off';
+      },
       async me() {
         const u = await current(); if (!u) return null;
         const { data, error } = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
@@ -189,6 +223,7 @@ function run() {
       },
       async signOut() {
         signingOut = true;
+        await api.pushOff(); // a signed-out phone gets no more notifications for this account
         try { await sessionApi({ action: 'clear' }); } catch { /* cookie expires on its own */ }
         await sb.auth.signOut();
         signingOut = false; savedRt = '';

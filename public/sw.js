@@ -4,7 +4,7 @@
    - Files whose name carries a version (app.js?v=, /_next/static, /api/catalog?v=, covers, icons?v=): saved once, served
      from the phone after that.
    - Everything else (sign-in, the reading partner, reviews, messages, other sites) always goes to the network. */
-const V = 'booksle-v2'; // bump to drop everything saved by older versions
+const V = 'booksle-v3'; // bump to drop everything saved by older versions
 const PAGE = V + '-page', FILES = V + '-files';
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -51,4 +51,23 @@ self.addEventListener('fetch', (e) => {
       return res;
     })());
   }
+});
+
+/* Push: a message or follow request arrived. Tapping it opens the chat (or the requests) in the app. */
+self.addEventListener('push', (e) => {
+  let m = {};
+  try { m = e.data ? e.data.json() : {}; } catch { m = { title: 'Booksle', body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(m.title || 'Booksle', {
+    body: m.body || '', tag: m.tag, renotify: !!m.tag, icon: '/icon-192.png?v=2', badge: '/icon-192.png?v=2',
+    lang: 'ar', dir: 'rtl', data: { url: m.url || '/' }
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || '/', location.origin).href;
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const w of wins) if (new URL(w.url).origin === location.origin) { await w.focus(); return w.navigate ? w.navigate(url) : null; }
+    return self.clients.openWindow(url);
+  })());
 });
