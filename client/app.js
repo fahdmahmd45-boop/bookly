@@ -757,6 +757,21 @@ if(window.visualViewport){let full=visualViewport.height;visualViewport.addEvent
   else if(h>=full-60&&HTML.classList.contains('kb'))requestAnimationFrame(()=>scrollTo(scrollX,scrollY))})}
 route();
 authBoot();
+/* Updates: the home-screen app opens from the saved page, so after each launch (and on coming back to it) ask the
+   server for the current page; if its app or catalog version differs, save it and reload once (straight away right
+   after launch or after a long time away, otherwise offer a button). A session flag stops any reload loop. */
+{const T0=Date.now(),sig=h=>{const a=h.match(/BOOKLY_V=(\{[^;<]*?\});/),c=h.match(/\/api\/catalog\?v=([\w-]+)/);return a&&c?a[1]+'|'+c[1]:''},CUR=sig(document.documentElement.innerHTML);
+ let busy=0,hid=0;
+ const chk=async soon=>{if(busy||!CUR||!navigator.onLine)return;busy=1;try{const r=await fetch('/',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;
+   const n=sig(await r.clone().text());if(!n||n===CUR)return;
+   let done;try{done=sessionStorage.getItem('bk-upd')===n}catch(e){}if(done)return;
+   try{const c=await caches.open('booksle-v4-page');await c.put('/',r)}catch(e){}
+   try{sessionStorage.setItem('bk-upd',n)}catch(e){}
+   soon?location.reload():toast('فيه نسخة أحدث من بوكسل',{t:'حدّث',h:'#__reload'})}catch(e){}finally{busy=0}};
+ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('a[href="#__reload"]')){e.preventDefault();location.reload()}});
+ setTimeout(()=>chk(Date.now()-T0<9000),1200);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();return}
+   navigator.serviceWorker?.getRegistration().then(r=>r&&r.update()).catch(()=>{});chk(hid&&Date.now()-hid>10*60e3)})}
 if('serviceWorker' in navigator){const swr=()=>navigator.serviceWorker.register('/sw.js').then(()=>navigator.serviceWorker.ready).then(r=>{const urls=performance.getEntriesByType('resource').map(x=>x.name).concat([...document.images].map(i=>i.currentSrc||i.src));(r.active||r.waiting||r.installing)?.postMessage({type:'precache',urls})}).catch(()=>{});document.readyState==='complete'?setTimeout(swr,1500):addEventListener('load',swr)}
 try{if(localStorage.getItem('bookly-moved')==='1'){localStorage.setItem('bookly-moved','2');setTimeout(()=>toast('انتقلنا لعنوان جديد ومكتبتك معك. لو مضيف الموقع لشاشة جوالك، أضفه من جديد.',{h:'#home',t:'تمام'}),1200)}}catch(e){}
 
