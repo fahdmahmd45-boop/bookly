@@ -34,11 +34,13 @@ async function main() {
     { name: 'سياسة الخليج', body: { transcript: R('أبي أفهم سياسة الخليج') } },
     { name: 'وش تنصحني (عنده ٥ روايات)', body: { transcript: R('وش تنصحني أقرا بعدين؟'), read: novels } }
   ];
-  const cfgs = [
+  const only = (process.env.CFG || '').split(',').filter(Boolean);
+  const cfgs0 = [
     { key: 'A', label: 'الحالي (terra)', model: 'gpt-6.1-terra', lite: null as any },
     { key: 'B', label: 'الخفيف + nano', model: 'gpt-5.4-nano', lite: LITE },
     { key: 'C', label: 'الخفيف + mini', model: 'gpt-5.4-mini', lite: LITE }
   ];
+  const cfgs = only.length ? cfgs0.filter((c) => only.includes(c.key)) : cfgs0;
   const tot: Record<string, { cost: number; ms: number; inp: number; out: number; bad: number; noJson: number; recs: number; noCat: number }> = {};
   for (const c of cfgs) tot[c.key] = { cost: 0, ms: 0, inp: 0, out: 0, bad: 0, noJson: 0, recs: 0, noCat: 0 };
   for (const cv of convs) {

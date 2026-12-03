@@ -66,8 +66,10 @@ export function buildAdvisorPrompt(cat: Catalog, b: any, { full = false, lite = 
     ? [RULES, 'ما معك فهرس في هالرسالة لأن القارئ ما وضّح وش يبي للحين: لا ترشّح أي كتاب (recs فاضية [])، واسأل سؤال واحد قصير يوضّح طلبه، مع options مناسبة.']
     : [RULES, `${head}\n${lines}`];
   const sinceRecs = transcript.split('\n').reduce((n, l) => (l.includes('[رشّحت') ? 0 : l.startsWith('القارئ:') ? n + 1 : n), 0);
+  const clearNote = lite && pick && pick.clear && !shelf.length && !focus ? 'طلب القارئ واضح بما يكفي: رشّح الحين ٣ كتب، لا تسأل.\n' : '';
+  const styleNote = lite ? 'الأسلوب: لهجة خليجية سعودية (تبي، ودك، وش)، بدون أي رموز تنسيق مثل ** أو #، وكل خيار في options من كلمتين إلى أربع كلمات بس.\n' : '';
   const turnNote = sinceRecs >= 3 ? 'هذي رسالة القارئ رقم ' + sinceRecs + ' بدون ترشيح: لازم ترشّح الحين، ممنوع تسأل.' : 'رسائل القارئ بعد آخر ترشيح: ' + sinceRecs + '.';
-  const user = `${turnNote}
+  const user = `${clearNote}${styleNote}${turnNote}
 لغة القراءة المفضلة: ${lang} (آخر عمود في الفهرس يوضح اللغات المتاحة).
 ${shelf.length ? 'رف القارئ الحين (آخر ترشيح، وهي المقصودة بـ«الثلاثة» أو «عنهم» أو «رقم كذا»):\n' + shelf.join('\n') + '\n' : ''}${focus ? 'رسالة القارئ الأخيرة عن هذا الكتاب بالذات: ' + focus + (b.wrapped ? ' (ملفوف: لا تذكر اسمه ولا كاتبه)' : '') + '\n' : ''}ملف القارئ: قرأ: ${read.join(', ') || 'لا شيء'} | يبي يقرأ أو يقرأ الحين: ${want.join(', ') || 'لا شيء'} | رفض: ${nope.join(', ') || 'لا شيء'} | اهتمامات: ${likes.join(', ') || 'غير محددة'} | رُشّح له في هذه المحادثة: ${shown.join(', ') || 'لا شيء'}
 

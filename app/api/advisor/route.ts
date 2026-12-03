@@ -21,12 +21,14 @@ function limited(ip: string) {
 }
 
 // Pull the JSON object out of the model's reply; if it isn't valid JSON, keep its text as the answer.
+const plain = (x: unknown) => String(x || '').replace(/\*\*|__|`|^#+\s*/gm, '').trim();
 function parseReply(text: string) {
   const a = text.indexOf('{'), b = text.lastIndexOf('}');
   if (a >= 0 && b > a) {
     try {
       const o = JSON.parse(text.slice(a, b + 1));
-      if (o && typeof o === 'object') return { say: String(o.say || ''), options: Array.isArray(o.options) ? o.options : [], recs: Array.isArray(o.recs) ? o.recs : [], summary: String(o.summary || '') };
+      // the model sometimes writes markdown (**bold**): the chat shows plain text, so it's taken out
+      if (o && typeof o === 'object') return { say: plain(o.say), options: Array.isArray(o.options) ? o.options.map(plain).filter(Boolean) : [], recs: Array.isArray(o.recs) ? o.recs : [], summary: String(o.summary || '') };
     } catch {}
   }
   if (a >= 0) {

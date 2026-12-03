@@ -16,7 +16,7 @@ export type CandidateInput = {
 };
 
 // signal: the reader's words name something to recommend on (a title, author, section, mood or length)
-export type Pick = { works: Work[]; must: number; reasons: Record<string, string>; signal: boolean };
+export type Pick = { works: Work[]; must: number; reasons: Record<string, string>; signal: boolean; clear: boolean };
 
 export const CANDIDATE_LIMIT = 120;
 
@@ -248,6 +248,9 @@ export function selectCandidates(cat: Catalog, inp: CandidateInput, limit = CAND
     if (!added) break;
   }
   for (const { w } of scored) { if (out.length >= limit) break; if (!taken.has(w.id)) take(w); }
+  const named = must.some((id) => reasons[id] === 'title') || namedAuthors.size > 0;
+  // clear enough to recommend without asking: a book or author named, or two things said (section + mood/length, ...)
+  const clear = named || [wantCats.size > 0, wantMoods.size > 0, !!(wantShort || wantLong)].filter(Boolean).length >= 2;
   const hasSignal = must.some((id) => reasons[id] !== 'shelf') || wantCats.size > 0 || wantMoods.size > 0 || !!wantShort || !!wantLong || namedAuthors.size > 0;
-  return { works: out.slice(0, Math.max(limit, must.length)), must: must.length, reasons, signal: hasSignal };
+  return { works: out.slice(0, Math.max(limit, must.length)), must: must.length, reasons, signal: hasSignal, clear };
 }
