@@ -4,8 +4,9 @@
    - Files whose name carries a version (app.js?v=, /_next/static, /api/catalog?v=, covers, icons?v=): saved once, served
      from the phone after that.
    - Everything else (sign-in, the reading partner, reviews, messages, other sites) always goes to the network. */
-const V = 'booksle-v3'; // bump to drop everything saved by older versions
-const PAGE = V + '-page', FILES = V + '-files';
+const V = 'booksle-v4'; // bump to drop everything saved by older versions
+const PAGE = V + '-page', FILES = V + '-files', COVERS = V + '-covers';
+const COVER_HOST = 'zreeujxmqdlelgqjgzhu.supabase.co', COVER_PATH = '/storage/v1/object/public/covers/', COVER_MAX = 600;
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
@@ -23,6 +24,22 @@ self.addEventListener('fetch', (e) => {
   const r = e.request;
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
+  if (u.host === COVER_HOST && u.pathname.startsWith(COVER_PATH)) {
+    e.respondWith((async () => {
+      const c = await caches.open(COVERS);
+      const hit = await c.match(r.url);
+      if (hit) return hit;
+      // ask in cors mode so the saved copy has its real size (an opaque one is counted as megabytes)
+      let res;
+      try { res = await fetch(r.url, { mode: 'cors', credentials: 'omit' }); } catch { return fetch(r); }
+      if (res.ok) {
+        await c.put(r.url, res.clone());
+        const ks = await c.keys(); for (let i = 0; i < ks.length - COVER_MAX; i++) await c.delete(ks[i]);
+      }
+      return res;
+    })());
+    return;
+  }
   if (u.origin !== location.origin) return;
 
   if (r.mode === 'navigate' && u.pathname === '/') {
@@ -51,6 +68,28 @@ self.addEventListener('fetch', (e) => {
       return res;
     })());
   }
+});
+
+/* First run: the page lists what it already loaded, so the app works offline from the very next launch
+   (otherwise only the second launch would be saved, since the first one happens before this worker is in charge). */
+self.addEventListener('message', (e) => {
+  const d = e.data || {};
+  if (d.type !== 'precache' || !Array.isArray(d.urls)) return;
+  e.waitUntil((async () => {
+    const page = await caches.open(PAGE), files = await caches.open(FILES), covers = await caches.open(COVERS);
+    try { const r = await fetch('/', { cache: 'no-cache' }); if (r.ok) await page.put('/', r); } catch { /* offline */ }
+    for (const s of d.urls.slice(0, 120)) {
+      try {
+        const u = new URL(s, location.origin);
+        const cov = u.host === COVER_HOST && u.pathname.startsWith(COVER_PATH);
+        if (!cov && (u.origin !== location.origin || !versioned(u))) continue;
+        const c = cov ? covers : files;
+        if (await c.match(u.href)) continue;
+        const r = await fetch(u.href, cov ? { mode: 'cors', credentials: 'omit' } : {});
+        if (r.ok) await c.put(u.href, r);
+      } catch { /* skip */ }
+    }
+  })());
 });
 
 /* Push: a message or follow request arrived. Tapping it opens the chat (or the requests) in the app. */
