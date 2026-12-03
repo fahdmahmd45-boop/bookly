@@ -71,6 +71,20 @@ def _clean_url(u):
     return urlunsplit((p.scheme, p.netloc, p.path, urlencode(q), ''))
 
 
+def isbn13_ok(s):
+    d = re.sub(r'[^0-9Xx]', '', s or '')
+    if len(d) == 10:
+        if not re.fullmatch(r'\d{9}[\dXx]', d):
+            return None
+        d = '978' + d[:9]
+        d += str((10 - sum(int(c) * (1 if i % 2 == 0 else 3) for i, c in enumerate(d)) % 10) % 10)
+    if len(d) != 13 or not d.isdigit() or not d.startswith(('978', '979')):
+        return None
+    if sum(int(c) * (1 if i % 2 == 0 else 3) for i, c in enumerate(d)) % 10:
+        return None
+    return d
+
+
 def _check(r, ids):
     errs = []
     if r.get('id') not in ids:
@@ -91,6 +105,11 @@ def _check(r, ids):
             errs.append('الرابط صفحة نتائج بحث، مو صفحة الكتاب')
         if r.get('confidence') not in ('high', 'medium'):
             errs.append('confidence لازم high أو medium')
+    if r.get('isbn'):
+        if not isbn13_ok(r['isbn']):
+            errs.append('ISBN غير صحيح (رقم التحقق ما يطابق)')
+        if not (r.get('isbn_url') or '').startswith('http'):
+            errs.append('ISBN بدون isbn_url (رابط الصفحة اللي فيها الرقم)')
     return errs
 
 
@@ -109,9 +128,12 @@ def save(results):
         if errs:
             bad.append((r.get('id'), errs))
             continue
+        if r.get('isbn'):
+            r['isbn'] = isbn13_ok(r['isbn'])
+            r['isbn_url'] = _clean_url(r.get('isbn_url'))
         r.setdefault('note', '')
         r.setdefault('confidence', '' if not r['found'] else 'medium')
-        s['results'][r['id']] = {k: r.get(k, '') for k in ('id', 'found', 'description', 'source_url', 'confidence', 'note')}
+        s['results'][r['id']] = {k: r.get(k, '') for k in ('id', 'found', 'description', 'source_url', 'confidence', 'isbn', 'isbn_url', 'note')}
         ok += 1
     _store()
     print(f'انحفظ {ok}.' + (f' مرفوض {len(bad)}:' if bad else ''))
