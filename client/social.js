@@ -489,22 +489,33 @@ function bookPickSheet(){if(!ACC){accountSheet('signin');return}if(!needUser(()=
   $('bpr').onclick=()=>requestSheet($('bpq').value.trim())}
 
 /* ---------- ask for a book that isn't in the catalogue (a person checks it before it goes in) ---------- */
+/* request a book: title required; author, ISBN (typed or scanned), a cover photo and a note are optional */
+async function shrinkCover(file){try{const bm=await createImageBitmap(file),k=Math.min(1,1200/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+  c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close&&bm.close();return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){return null}}
 function requestSheet(title,msg,draft){if(!ACC){toast('سجّل دخول عشان تطلب كتاب');accountSheet('signin');return}if(!needUser(()=>requestSheet(title)))return;
-  const d=draft||{title:title||'',author:'',isbn:'',note:''};
+  const d=draft||{title:title||'',author:'',isbn:'',note:'',cover:null};
+  if(requestSheet.url){URL.revokeObjectURL(requestSheet.url);requestSheet.url=null}const cu=d.cover?(requestSheet.url=URL.createObjectURL(d.cover)):'';
   openSheet(shHead('اطلب إضافة كتاب')+`<p class="sub" style="margin-top:0">نراجع البيانات ونتأكد منها، وإذا اعتمدناه يصير في Booksle للكل وتقدر تقيّمه.</p>
     <form id="rqf"><label class="field"><span>اسم الكتاب</span><input id="rqt" maxlength="160" value="${esc(d.title)}" dir="auto" required></label>
-    <label class="field"><span>الكاتب</span><input id="rqa" maxlength="120" value="${esc(d.author)}" dir="auto"></label>
-    <label class="field"><span>ISBN <small>إن وجد</small></span><input id="rqi" maxlength="20" value="${esc(d.isbn)}" dir="ltr" inputmode="numeric"></label>
+    <label class="field"><span>الكاتب <small>اختياري</small></span><input id="rqa" maxlength="120" value="${esc(d.author)}" dir="auto"></label>
+    <div class="rq-cv">${cu?`<img src="${cu}" alt="صورة الغلاف"><span><b>صورة الغلاف</b><small>تسرّع إضافته</small></span><button type="button" class="btn sm" id="rqcx">شيلها</button>`
+      :`<span class="rq-cv-i">${CAM}</span><span><b>صوّر الغلاف</b><small>اختياري، يسرّع إضافته</small></span><button type="button" class="btn sm" id="rqc">صوّر</button>`}</div>
+    <label class="field"><span>ISBN <small>إن وجد</small></span><span class="rq-isbn"><input id="rqi" maxlength="20" value="${esc(d.isbn)}" dir="ltr" inputmode="numeric"><button type="button" class="btn sm" id="rqs" aria-label="امسح الباركود">${IC.scan}<span>امسح</span></button></span></label>
     <label class="field"><span>ملاحظة <small>الناشر، الطبعة، أي شي يساعدنا</small></span><textarea id="rqn" rows="2" maxlength="500">${esc(d.note)}</textarea></label>
     ${authMsg(msg)}<button class="btn acc wide" id="rqb">أرسل الطلب</button></form>
     <button class="req-l" id="rqm">طلباتي السابقة</button>`);
+  const cur=()=>({title:$('rqt').value.trim(),author:$('rqa').value.trim(),isbn:$('rqi').value.trim(),note:$('rqn').value.trim(),cover:d.cover,_dup:d._dup});
   $('rqm').onclick=()=>myRequestsSheet();
-  $('rqf').onsubmit=async e=>{e.preventDefault();const c={title:$('rqt').value.trim(),author:$('rqa').value.trim(),isbn:$('rqi').value.trim(),note:$('rqn').value.trim()};
+  const rc=$('rqc');if(rc)rc.onclick=()=>{const c=cur(),i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');i.style.cssText='position:fixed;left:-9999px;opacity:0';document.body.appendChild(i);
+    i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;const b=await shrinkCover(f);if(!b){toast('ما قدرنا نقرأ الصورة، جرّب ثانية');return}requestSheet(null,null,{...c,cover:b})};i.click()};
+  const rx=$('rqcx');if(rx)rx.onclick=()=>requestSheet(null,null,{...cur(),cover:null});
+  $('rqs').onclick=()=>{const c=cur();SCAN_CB={hit:is=>requestSheet(null,null,{...c,isbn:is}),cancel:()=>requestSheet(null,null,c)};liveScan()};
+  $('rqf').onsubmit=async e=>{e.preventDefault();const c=cur();
     if(c.title.length<2)return requestSheet(null,'اكتب اسم الكتاب.',c);
     const dup=catalog().find(w=>!w.custom&&Object.values(w.eds).some(x=>norm(x.t)===norm(c.title)));
-    if(dup&&!draft)return requestSheet(null,'فيه كتاب بنفس الاسم في Booksle: «'+edOf(dup).t+'» لـ'+aName(dup,'ar')+'. إذا هو غيره اضغط أرسل مرة ثانية.',{...c,_dup:1});
-    busyBtn('rqb','نرسل…');
-    try{await SA().requestBook(c);closeSheet();toast('وصل طلبك. تلقاه في الإعدادات ← طلباتي')}
+    if(dup&&!c._dup)return requestSheet(null,'فيه كتاب بنفس الاسم في Booksle: «'+edOf(dup).t+'» لـ'+aName(dup,'ar')+'. إذا هو غيره اضغط أرسل مرة ثانية.',{...c,_dup:1});
+    busyBtn('rqb',c.cover?'نرفع الصورة ونرسل…':'نرسل…');
+    try{await SA().requestBook(c);closeSheet();toast('وصل طلبك. تلقاه في «حسابي» ← طلبات الكتب')}
     catch(x){requestSheet(null,/too_many/.test(x.message)?'وصلت حد الطلبات اليوم، جرّب بكرة.':'ما قدرنا نرسله. جرّب مرة ثانية.',c)}}}
 async function myRequestsSheet(){openSheet(shHead('طلباتي')+'<div class="up-load"><i></i></div>');let list=[];try{list=await SA().myRequests()}catch(e){}
   const st={pending:['تنتظر المراجعة','p'],approved:['انضاف','a'],rejected:['ما انضاف','r']};
@@ -634,7 +645,7 @@ async function adminPage(tab){const v=$('view');tab=tab||adminPage.tab||'req';ad
   v.innerHTML=`<section class="scr adm">${tb}
     <div class="seg" role="group" style="margin-top:6px"><button data-at="req" aria-pressed="${tab==='req'}">طلبات الكتب ${rq.length?'('+num(rq.length)+')':''}</button><button data-at="rv" aria-pressed="${tab==='rv'}">المراجعات ${rv.length?'('+num(rv.length)+')':''}</button><button data-at="ai" aria-pressed="${tab==='ai'}">استهلاك الذكاء</button></div>
     ${tab==='ai'?'<div id="aiRep"><div class="up-load"><i></i></div></div>':tab==='req'?(rq.length?rq.map(r=>`<form class="adm-c" data-rq="${r.id}">
-        <div class="adm-h"><b>${esc(r.title)}</b><small>${esc(r.author||'بدون كاتب')} · طلبه <bdi dir="ltr">@${esc(r.username)}</bdi> · ${dShort(r.created_at)}</small>${r.isbn?`<small dir="ltr">ISBN ${esc(r.isbn)}</small>`:''}${r.note?`<p>${esc(r.note)}</p>`:''}</div>
+        ${r.cover_path&&SA().requestCoverUrl?`<a class="adm-cv" href="${esc(SA().requestCoverUrl(r.cover_path))}" target="_blank" rel="noopener"><img src="${esc(SA().requestCoverUrl(r.cover_path))}" alt="الغلاف اللي صوّره القارئ" loading="lazy"></a>`:''}<div class="adm-h"><b>${esc(r.title)}</b><small>${esc(r.author||'بدون كاتب')} · طلبه <bdi dir="ltr">@${esc(r.username)}</bdi> · ${dShort(r.created_at)}</small>${r.isbn?`<small dir="ltr">ISBN ${esc(r.isbn)}</small>`:''}${r.note?`<p>${esc(r.note)}</p>`:''}</div>
         <p class="sub">تأكد من البيانات من مصدر موثوق قبل ما تعتمد.</p>
         <label class="field"><span>العنوان</span><input name="t" value="${esc(r.title)}" dir="auto" required></label>
         <div class="adm-2"><label class="field"><span>الكاتب بالعربي</span><input name="aa" value="${esc(r.author||'')}" required></label><label class="field"><span>بالإنجليزي</span><input name="ae" dir="ltr"></label></div>

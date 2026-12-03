@@ -186,11 +186,20 @@ function run() {
         if (error) throw error;
         return data;
       },
-      async requestBook(req: { title: string; author?: string; isbn?: string; note?: string }) {
+      // An optional cover photo goes to the reader's own folder in the public «requests» bucket first; a failed upload
+      // still sends the request without it.
+      async requestBook(req: { title: string; author?: string; isbn?: string; note?: string; cover?: Blob | null }) {
         const u = await current(); if (!u) throw new Error('auth');
-        const { error } = await sb.from('book_requests').insert({ user_id: u.id, title: req.title, author: req.author || null, isbn: req.isbn || null, note: req.note || null });
+        let cover_path: string | null = null;
+        if (req.cover) {
+          const path = `${u.id}/${Date.now().toString(36)}.jpg`;
+          const { error: ue } = await sb.storage.from('requests').upload(path, req.cover, { contentType: 'image/jpeg', upsert: false, cacheControl: '31536000' });
+          if (!ue) cover_path = path;
+        }
+        const { error } = await sb.from('book_requests').insert({ user_id: u.id, title: req.title, author: req.author || null, isbn: req.isbn || null, note: req.note || null, cover_path });
         if (error) { const e: any = new Error(error.message); e.code = error.code; throw e; }
       },
+      requestCoverUrl(path: string) { return sb.storage.from('requests').getPublicUrl(path).data.publicUrl; },
       async myRequests() {
         const u = await current(); if (!u) return [];
         const { data } = await sb.from('book_requests').select('id,title,author,status,work_id,admin_note,created_at').eq('user_id', u.id).order('created_at', { ascending: false }).limit(50);
@@ -235,6 +244,8 @@ function run() {
         try {
           const { data: files } = await sb.storage.from('avatars').list(u.id, { limit: 100 });
           if (files && files.length) await sb.storage.from('avatars').remove(files.map((f) => `${u.id}/${f.name}`));
+          const { data: rq } = await sb.storage.from('requests').list(u.id, { limit: 100 });
+          if (rq && rq.length) await sb.storage.from('requests').remove(rq.map((f) => `${u.id}/${f.name}`));
         } catch { /* photos are removed best-effort; the account delete below is what matters */ }
         const { error } = await sb.rpc('delete_my_account');
         if (error) throw error;
