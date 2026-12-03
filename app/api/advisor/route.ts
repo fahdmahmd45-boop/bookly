@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { getCatalog } from '@/lib/catalog';
-import { buildAdvisorPrompt } from '@/lib/advisor-prompt';
+import { buildAdvisorPrompt, LITE } from '@/lib/advisor-prompt';
+// The reading partner's model. gpt-5.4-nano answered 12 test conversations as well as gpt-6.1-terra at ~1/16 of the
+// cost (scripts/qa/advisor-cost.ts, Dec 2026); ADVISOR_MODEL in Vercel switches it back without a deploy.
+const ADVISOR_MODEL = process.env.ADVISOR_MODEL || 'gpt-5.4-nano';
 import { SB_URL, SB_KEY } from '@/lib/supabase';
 import { aiText, aiReady, AIError } from '@/lib/ai';
 import { refundAdvisor } from '@/lib/ai-usage';
@@ -21,14 +24,14 @@ function limited(ip: string) {
 }
 
 // Pull the JSON object out of the model's reply; if it isn't valid JSON, keep its text as the answer.
-const plain = (x: unknown) => String(x || '').replace(/\*\*|__|`|^#+\s*/gm, '').trim();
+const noMd = (x: unknown) => String(x || '').replace(/\*\*|__|`|^#+\s*/gm, '').trim();
 function parseReply(text: string) {
   const a = text.indexOf('{'), b = text.lastIndexOf('}');
   if (a >= 0 && b > a) {
     try {
       const o = JSON.parse(text.slice(a, b + 1));
       // the model sometimes writes markdown (**bold**): the chat shows plain text, so it's taken out
-      if (o && typeof o === 'object') return { say: plain(o.say), options: Array.isArray(o.options) ? o.options.map(plain).filter(Boolean) : [], recs: Array.isArray(o.recs) ? o.recs : [], summary: String(o.summary || '') };
+      if (o && typeof o === 'object') return { say: noMd(o.say), options: Array.isArray(o.options) ? o.options.map(noMd).filter(Boolean) : [], recs: Array.isArray(o.recs) ? o.recs : [], summary: String(o.summary || '') };
     } catch {}
   }
   if (a >= 0) {
@@ -94,13 +97,13 @@ export async function POST(req: Request) {
   let b: any;
   try { b = await req.json(); } catch { return NextResponse.json({ error: 'bad_json' }, { status: 400 }); }
   const cat = await getCatalog();
-  const built = buildAdvisorPrompt(cat, b);
+  const built = buildAdvisorPrompt(cat, b, { lite: LITE });
   if (!built) return NextResponse.json({ error: 'empty' }, { status: 400 });
   const { system, user } = built;
 
   try {
     let text: string;
-    try { text = await aiText({ system, user, maxTokens: 3000, fn: 'advisor', userId: uid }); }
+    try { text = await aiText({ system, user, maxTokens: 3000, fn: 'advisor', userId: uid, model: ADVISOR_MODEL }); }
     catch (e) {
       refundAdvisor(uid);
       if (e instanceof AIError) {
@@ -112,6 +115,8 @@ export async function POST(req: Request) {
       throw e;
     }
     const reply = parseReply(text);
+    // no catalogue was sent, so any book it names would be made up
+    if (reply && built.noCat) reply.recs = [];
     if (!reply) { console.warn('advisor: unparseable reply', text.slice(0, 300)); refundAdvisor(uid); }
     return NextResponse.json(reply ? { reply } : { text });
   } catch (e) {
