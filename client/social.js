@@ -499,14 +499,14 @@ function requestSheet(title,msg,draft){if(!ACC){toast('سجّل دخول عشا�
     <form id="rqf"><label class="field"><span>اسم الكتاب</span><input id="rqt" maxlength="160" value="${esc(d.title)}" dir="auto" required></label>
     <label class="field"><span>الكاتب <small>اختياري</small></span><input id="rqa" maxlength="120" value="${esc(d.author)}" dir="auto"></label>
     <div class="rq-cv">${cu?`<img src="${cu}" alt="صورة الغلاف"><span><b>صورة الغلاف</b><small>تسرّع إضافته</small></span><button type="button" class="btn sm" id="rqcx">شيلها</button>`
-      :`<span class="rq-cv-i">${CAM}</span><span><b>صوّر الغلاف</b><small>اختياري، يسرّع إضافته</small></span><button type="button" class="btn sm" id="rqc">صوّر</button>`}</div>
+      :`<span class="rq-cv-i">${CAM}</span><span><b>صورة الغلاف</b><small>صوّره أو اختاره من الصور، اختياري ويسرّع إضافته</small></span><button type="button" class="btn sm" id="rqc">أضف</button>`}</div>
     <label class="field"><span>ISBN <small>إن وجد</small></span><span class="rq-isbn"><input id="rqi" maxlength="20" value="${esc(d.isbn)}" dir="ltr" inputmode="numeric"><button type="button" class="btn sm" id="rqs" aria-label="امسح الباركود">${IC.scan}<span>امسح</span></button></span></label>
     <label class="field"><span>ملاحظة <small>الناشر، الطبعة، أي شي يساعدنا</small></span><textarea id="rqn" rows="2" maxlength="500">${esc(d.note)}</textarea></label>
     ${authMsg(msg)}<button class="btn acc wide" id="rqb">أرسل الطلب</button></form>
     <button class="req-l" id="rqm">طلباتي السابقة</button>`);
   const cur=()=>({title:$('rqt').value.trim(),author:$('rqa').value.trim(),isbn:$('rqi').value.trim(),note:$('rqn').value.trim(),cover:d.cover,_dup:d._dup});
   $('rqm').onclick=()=>myRequestsSheet();
-  const rc=$('rqc');if(rc)rc.onclick=()=>{const c=cur(),i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');i.style.cssText='position:fixed;left:-9999px;opacity:0';document.body.appendChild(i);
+  const rc=$('rqc');if(rc)rc.onclick=()=>{const c=cur(),i=document.createElement('input');i.type='file';i.accept='image/*';/* no «capture»: the phone then offers both the camera and the photo library */i.style.cssText='position:fixed;left:-9999px;opacity:0';document.body.appendChild(i);
     i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;const b=await shrinkCover(f);if(!b){toast('ما قدرنا نقرأ الصورة، جرّب ثانية');return}requestSheet(null,null,{...c,cover:b})};i.click()};
   const rx=$('rqcx');if(rx)rx.onclick=()=>requestSheet(null,null,{...cur(),cover:null});
   $('rqs').onclick=()=>{const c=cur();SCAN_CB={hit:is=>requestSheet(null,null,{...c,isbn:is}),cancel:()=>requestSheet(null,null,c)};liveScan()};
