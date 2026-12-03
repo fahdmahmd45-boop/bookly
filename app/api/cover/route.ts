@@ -20,7 +20,7 @@ export async function GET(req: Request) {
   if (src.startsWith('/')) return Response.redirect(new URL(src, u.origin), 302);
   if (!/^https:\/\//.test(src)) return new Response('no cover', { status: 404 });
   try {
-    const r = await fetch(src, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; Booksle/1.0; +https://readbookly.vercel.app)' }, signal: AbortSignal.timeout(8000) });
+    const r = await fetch(src, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; Booksle/1.0; +https://booksle.vercel.app)' }, signal: AbortSignal.timeout(8000) });
     const type = r.headers.get('content-type') || '';
     if (!r.ok || !type.startsWith('image/')) return new Response('cover unavailable', { status: 502 });
     const buf = await r.arrayBuffer();

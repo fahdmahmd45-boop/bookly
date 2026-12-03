@@ -5,6 +5,18 @@ import { createClient } from '@supabase/supabase-js';
 // Exposes a tiny auth + sync API to the vanilla app (public/app.js) as window.BooklyAuth.
 export default function AuthBridge() {
   useEffect(() => {
+    const w = window as any;
+    if (w.__BOOKLY_MOVING) return;
+    let off = () => {};
+    const start = () => { off = run() || (() => {}); };
+    if (w.__mvp) w.__mvp.then(start, start); else start();
+    return () => off();
+  }, []);
+  return null;
+}
+
+function run() {
+  {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!url || !key) return;
@@ -227,11 +239,12 @@ export default function AuthBridge() {
     (async () => {
       try {
         const { data } = await sb.auth.getSession();
-        if (!data.session && remember()) await restoreSession();
+        const carried = (window as any).__mvSession;
+        if (!data.session && carried) { (window as any).__mvSession = null; await sb.auth.setSession(carried); }
+        else if (!data.session && remember()) await restoreSession();
       } catch { /* start signed out */ }
       window.dispatchEvent(new Event('bookly-auth-ready'));
     })();
     return () => sub.subscription.unsubscribe();
-  }, []);
-  return null;
+  }
 }

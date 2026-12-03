@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
+import { moveScript } from '@/lib/move';
 
 // Thmanyah Sans, regular weight only (bundled and hashed by Next, not served under its own name)
 const thm = localFont({ src: './fonts/thmanyahsans-Regular.woff2', weight: '400', style: 'normal', display: 'swap', variable: '--font-thm', fallback: ['Tahoma', 'sans-serif'] });
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ar" dir="rtl" className={thm.variable}>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: moveScript }} />
         <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('bookly-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}" }} />
         <link rel="preconnect" href="https://zreeujxmqdlelgqjgzhu.supabase.co" />
         <link rel="preconnect" href="https://zreeujxmqdlelgqjgzhu.supabase.co" crossOrigin="" />

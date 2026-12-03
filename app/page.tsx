@@ -12,7 +12,7 @@ export default async function Home() {
   const url = `/api/catalog?v=${v}`;
   const app = `/app.js?v=${assets.app}`;
   const boot = `window.BOOKLY_SOURCE=${JSON.stringify(source)};window.BOOKLY_V=${JSON.stringify(assets)};
-(function(){var n=0;function go(){fetch(${JSON.stringify(url)}).then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(d){window.BOOKLY_DATA=d;var s=document.createElement('script');s.src=${JSON.stringify(app)};document.body.appendChild(s)}).catch(function(){n++;if(n<6)setTimeout(go,Math.min(8000,700*n));else{var e=document.getElementById('view');if(e)e.innerHTML='<div class="empty"><b>ما قدرنا نحمّل الكتب</b><span>تأكد من الاتصال وحدّث الصفحة.</span></div>'}})}go()})();`;
+(function(){var n=0;function go(){fetch(${JSON.stringify(url)}).then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(d){window.BOOKLY_DATA=d;var s=document.createElement('script');s.src=${JSON.stringify(app)};document.body.appendChild(s)}).catch(function(){n++;if(n<6)setTimeout(go,Math.min(8000,700*n));else{var e=document.getElementById('view');if(e)e.innerHTML='<div class="empty"><b>ما قدرنا نحمّل الكتب</b><span>تأكد من الاتصال وحدّث الصفحة.</span></div>'}})}if(window.__BOOKLY_MOVING)return;(window.__mvp||Promise.resolve()).then(go)})();`;
   return (
     <>
       <link rel="preload" href={url} as="fetch" crossOrigin="anonymous" />

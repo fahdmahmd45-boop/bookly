@@ -754,6 +754,7 @@ if(window.visualViewport){let full=visualViewport.height;visualViewport.addEvent
   else if(h>=full-60&&HTML.classList.contains('kb'))requestAnimationFrame(()=>scrollTo(scrollX,scrollY))})}
 route();
 authBoot();
+try{if(localStorage.getItem('bookly-moved')==='1'){localStorage.setItem('bookly-moved','2');setTimeout(()=>toast('انتقلنا لعنوان جديد ومكتبتك معك. لو مضيف الموقع لشاشة جوالك، أضفه من جديد.',{h:'#home',t:'تمام'}),1200)}}catch(e){}
 
 
 }

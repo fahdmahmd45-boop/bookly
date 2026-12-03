@@ -2,8 +2,8 @@
 // code-only Arabic emails, site URL, redirect allow-list, 6-digit codes, password rules.
 // Needs SUPABASE_ACCESS_TOKEN (a personal access token) — stored as a GitHub secret only.
 const REF = 'zreeujxmqdlelgqjgzhu';
-const SITE = 'https://readbookly.vercel.app';
-const OLD = 'https://bookly-jet-theta.vercel.app';
+const SITE = 'https://booksle.vercel.app';
+const OLD = 'https://readbookly.vercel.app';
 const token = process.env.SUPABASE_ACCESS_TOKEN;
 if (!token) { console.error('Missing SUPABASE_ACCESS_TOKEN'); process.exit(1); }
 
