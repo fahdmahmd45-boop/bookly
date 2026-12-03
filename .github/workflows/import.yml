@@ -14,7 +14,7 @@ on:
         default: '150'
   push:
     branches: [main]
-    paths: ['data/jarir/**']
+    paths: ['data/jarir/**', 'data/import/run.json']   # run.json: start a run by commit (source, cmd, limit)
   schedule:
     - cron: '23 */3 * * *'   # every 3 hours (public repo: Actions minutes are free). Edited to re-register: GitHub never fired the first one
 
@@ -36,10 +36,19 @@ jobs:
       GOOGLE_BOOKS_API_KEY: ${{ secrets.GOOGLE_BOOKS_API_KEY }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Image tools
         run: npm i --no-save --no-audit --no-fund sharp@0.34
       - name: Import
-        run: node scripts/import/run.mjs ${{ github.event.inputs.cmd || 'all' }} --source "${{ github.event_name == 'push' && 'jarir' || github.event.inputs.source || 'raff,dbj,ol,gb' }}" --limit "${{ github.event_name == 'push' && '2000' || github.event.inputs.limit || '200' }}"
+        run: |
+          SRC="${{ github.event.inputs.source }}"; CMD="${{ github.event.inputs.cmd }}"; LIM="${{ github.event.inputs.limit }}"
+          if [ "${{ github.event_name }}" = "push" ]; then
+            if git diff --name-only HEAD~1 HEAD | grep -qx 'data/import/run.json'; then
+              SRC=$(jq -r '.source // "raff,dbj"' data/import/run.json); CMD=$(jq -r '.cmd // "all"' data/import/run.json); LIM=$(jq -r '.limit // 200' data/import/run.json)
+            else SRC=jarir; LIM=2000; fi
+          fi
+          node scripts/import/run.mjs "${CMD:-all}" --source "${SRC:-raff,dbj,ol,gb}" --limit "${LIM:-200}"
