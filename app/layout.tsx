@@ -26,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ar" dir="rtl" className={thm.variable}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: moveScript }} />
-        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('bookly-theme');if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}" }} />
+        <script dangerouslySetInnerHTML={{ __html: "try{var EN_READY=false;if(EN_READY&&localStorage.getItem('bookly-ui-lang')==='en'){document.documentElement.lang='en';document.documentElement.dir='ltr'}}catch(e){}try{var t=localStorage.getItem('bookly-theme');if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}" }} />
         <link rel="preconnect" href="https://zreeujxmqdlelgqjgzhu.supabase.co" />
         <link rel="preconnect" href="https://zreeujxmqdlelgqjgzhu.supabase.co" crossOrigin="" />
       </head>

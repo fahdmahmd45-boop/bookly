@@ -785,7 +785,9 @@ button.me-ring{border:0;cursor:pointer;font:inherit}
 
 /* share card sheet (client/share.js) */
 .shc{display:flex;flex-direction:column;align-items:center;gap:12px}
-.shc-pv canvas{display:block;width:150px;height:267px;border-radius:12px;box-shadow:0 16px 30px -14px rgba(20,20,20,.45);background:var(--soft)}
+.shc-size{align-self:stretch;display:grid;grid-template-columns:1fr 1fr}
+.shc-pv canvas{display:block;width:152px;height:270px;border-radius:12px;box-shadow:0 16px 30px -14px rgba(20,20,20,.45);background:var(--soft)}
+.shc-pv canvas.post{width:202px}
 .shc-looks{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .shc-looks .chip{min-height:44px;padding:0 15px}
 .shc-h{align-self:stretch;font-size:13px;color:var(--mut)}
@@ -864,3 +866,14 @@ button.me-ring{border:0;cursor:pointer;font:inherit}
 .sh-pick button:active{background:var(--line)}.sh-pick button b{display:block}.sh-pick button small{display:block;color:var(--mut);font-size:12px}
 
 .bk-act2{display:flex;gap:8px;margin-top:10px}.bk-act2 .btn{flex:1 1 0;min-width:0}.bk-act2 .btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+
+/* settings: notes under a group, the lone log-out group, delete account set apart (40px, light red edge) */
+.grp-n{margin:8px 8px 0;font-size:12px;line-height:1.6;color:var(--mut)}
+.grp-b.solo-g{margin-top:22px}
+.grp-b.del{margin-top:40px;box-shadow:inset 0 0 0 1px rgba(229,72,77,.35)}
+.st-sub>.grp-b:first-child{margin-top:18px}
+.me-br{margin-top:14px}
+/* English (left to right): arrows point the other way */
+[dir=ltr] .chev,[dir=ltr] .tb-i[data-back] svg{transform:scaleX(-1)}
+.seg .soon{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--acc2);color:var(--acc);margin-inline-start:4px}
+.seg button[data-ui=en]:not([aria-pressed=true]){color:var(--mut)}

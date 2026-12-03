@@ -1,9 +1,9 @@
-/* ================= SHARE CARD: a reader's review as a 1080×1920 story picture =================
-   Loaded on demand. Draws on a canvas at the design's 540×960 size, ×2.
+/* ================= SHARE CARD: a reader's review as a story (1080×1920) or a post (1080×1440) picture =================
+   Loaded on demand. Draws on a canvas at the design's 540×960 or 540×720 size, ×2.
    Four looks (light, dark, ticket, quote); the reader picks what shows. Cover, title, author, stars,
    review text and the Booksle mark always show. Fonts: Thmanyah Sans regular only. */
 (()=>{
-const W=540,H=960,X=2;
+const W=540,X=2;let H=960;/* H: 960 for a story, 720 for a post */
 const APP='Booksle';/* the app's name on every card: change it here if the name changes */
 const MORE='…التقييم كامل في '+APP;
 const C={bg:'#f7f6f2',page:'#e9e7e2',card:'#ffffff',ink:'#141414',mut:'#6f6c66',line:'#e7e4dd',soft:'#efede7',acc:'#cc3d1c',acc2:'#fff0ec',star:'#f5a524'};
@@ -174,14 +174,101 @@ function quote(ctx,d,im){ctx.fillStyle=C.acc2;ctx.fillRect(0,0,W,H);const L=44,R
     y+=ls.length*24+8})}}
 
 const LOOKS={light:['فاتح',light],dark:['داكن',dark],ticket:['تذكرة',ticket],quote:['اقتباس',quote]};
+/* ---------- the four looks as a 3:4 post (540×720 → 1080×1440). The review stops at a fixed number of lines with «…» ---------- */
+/* the reader line used in posts: avatar (optional), name + @username, the reading date under them; from the right edge */
+function whoLine(ctx,d,im,xRight,yMid,{av=0,avBg,avInk,ink,mut}){const showWho=!!(d.name||d.username);let x=xRight;
+  if(showWho&&av){avatar(ctx,im.avatar,d.initial,x-av/2,yMid,av,avBg,avInk);x-=av+10}
+  if(showWho&&d.dateLine){who(ctx,d,x,yMid-9,15,13,ink,mut);text(ctx,d.dateLine,12,x,yMid+9-12*.65,{color:mut})}
+  else if(showWho)who(ctx,d,x,yMid,15,13,ink,mut);else if(d.dateLine)text(ctx,d.dateLine,12,x,yMid-12*.65,{color:mut})}
+const clampL=(ctx,s,size,maxW,n)=>clip(ctx,wrap(ctx,s,size,maxW),n,size,maxW);
+
+function postLight(ctx,d,im){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);const L=40,R=W-40,iw=R-L;
+  whoLine(ctx,d,im,R,34+19,{av:36,avBg:C.acc2,avInk:C.acc,ink:C.ink,mut:C.mut});
+  brand(ctx,L,34+19,15,C.mut,C.bg,12);
+  /* the details strip on the bottom edge */
+  const det=d.details,n=det.length,cw=n?W/n:0;let stripT=H-30;
+  if(n){const cells=det.map(x=>({lab:x.label,val:clampL(ctx,x.value,15,cw-24,2)}));const sh=18+12*1.3+4+Math.max(...cells.map(c=>c.val.length))*15*1.45+22;stripT=H-sh;
+    ctx.fillStyle=C.card;ctx.fillRect(0,stripT,W,sh);ctx.fillStyle=C.line;ctx.fillRect(0,stripT,W,1);
+    cells.forEach((c,i)=>{const x=W-(i+1)*cw;if(i)ctx.fillRect(x+cw,stripT,1,sh);text(ctx,c.lab,12,x+cw/2,stripT+18,{color:C.mut,align:'center'});lines(ctx,c.val,15,1.45,x+cw/2,stripT+18+12*1.3+4,{align:'center'})})}
+  /* book row and review, centred between the header and the strip */
+  const cvW=124,cvH=186,colW=iw-cvW-22,tl=clampL(ctx,d.title,30,colW,2),au=clampL(ctx,d.author,16,colW,2);
+  const colH=tl.length*30*1.25+4+au.length*16*1.3+8+26,rowH=Math.max(cvH,colH);
+  const body=d.body?clampL(ctx,d.body,19,iw,5):[],bh=body.length*19*1.75;
+  const top=72+18,bot=stripT-18,total=rowH+(bh?22+bh:0);let y=top+Math.max(0,(bot-top-total)/2);
+  cover(ctx,im.cover,R-cvW,y+(rowH-cvH)/2,cvW,cvH,{blur:28,dy:18,shadow:'rgba(20,20,20,.45)',title:d.title});
+  let cy=y+(rowH-colH)/2;const cx=R-cvW-22;cy+=lines(ctx,tl,30,1.25,cx,cy)+4;cy+=lines(ctx,au,16,1.3,cx,cy,{color:C.mut})+8;stars(ctx,d.rating,26,cx,cy+13,C.line);
+  if(bh)lines(ctx,body,19,1.75,R,y+rowH+22)}
+
+function postDark(ctx,d,im){const hl=(540*.342+720*.94)/2,lg=ctx.createLinearGradient(270-.342*hl,360-.94*hl,270+.342*hl,360+.94*hl);lg.addColorStop(0,'#1d1a1a');lg.addColorStop(1,'#2b1913');ctx.fillStyle=lg;ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.scale(1,340/420);const rg=ctx.createRadialGradient(0,0,0,0,0,420);rg.addColorStop(0,'rgba(204,61,28,.6)');rg.addColorStop(.5,'rgba(204,61,28,.14)');rg.addColorStop(.75,'rgba(204,61,28,0)');rg.addColorStop(1,'rgba(204,61,28,0)');ctx.fillStyle=rg;ctx.fillRect(0,0,W,H*420/340);ctx.restore();
+  const L=42,R=W-42,iw=R-L,ink='#f6f1ea',mut='#a19d96';
+  /* footer */
+  const fMid=H-30-17,line=fMid-17-16;ctx.fillStyle='rgba(246,241,234,.12)';ctx.fillRect(L,line,iw,1);
+  whoLine(ctx,d,im,R,fMid,{av:32,avBg:C.acc,avInk:'#1d1a1a',ink,mut});brand(ctx,L,fMid,15,'#cfc8bd','#261814',12);
+  /* measure the middle */
+  const cvW=150,cvH=225,colW=iw-cvW-26,tl=clampL(ctx,d.title,32,colW,2),au=clampL(ctx,d.author,17,colW,2);
+  const colH=(d.kicker?13*1.3+6:0)+tl.length*32*1.2+6+au.length*17*1.3+6+26+6;
+  const body=d.body?clampL(ctx,d.body,21,iw,4):[],bh=body.length*21*1.7;
+  const st={bg:'rgba(255,255,255,.08)',border:'rgba(255,255,255,.16)',ink,mut};const chH=d.details.length?chips(ctx,d.details,14,R,0,iw,st,false):0;
+  const total=cvH+(bh?30+bh:0)+(chH?22+chH:0),top=40,bot=line-16;let y=top+Math.max(0,(bot-top-total)/2);
+  ctx.save();ctx.translate(R-cvW/2,y+cvH/2);ctx.rotate(-4*Math.PI/180);cover(ctx,im.cover,-cvW/2,-cvH/2,cvW,cvH,{shadow:'rgba(0,0,0,.75)',blur:36,dy:24,title:d.title});ctx.restore();
+  let cy=y+cvH-colH;const cx=R-cvW-26;
+  if(d.kicker){text(ctx,d.kicker,13,cx,cy,{color:mut});cy+=13*1.3+6}
+  cy+=lines(ctx,tl,32,1.2,cx,cy,{color:ink})+6;cy+=lines(ctx,au,17,1.3,cx,cy,{color:'#cfc8bd'})+6;stars(ctx,d.rating,26,cx,cy+13,'rgba(246,241,234,.2)');
+  y+=cvH;if(bh){y+=30;y+=lines(ctx,body,21,1.7,R,y,{color:ink})}
+  if(chH)chips(ctx,d.details,14,R,y+22,iw,st,true)}
+
+function postTicket(ctx,d,im){ctx.fillStyle=C.page;ctx.fillRect(0,0,W,H);const tx=30,tw=W-60,L=tx+24,R=tx+tw-24,iw=R-L;
+  const dates=d.dates||[];ctx.font=f(14);const dW=dates.length?16+Math.max(...dates.map(x=>Math.max(measure(ctx,x.value,14),measure(ctx,x.label,11)))):0;
+  const cvW=92,cvH=138,colW=iw-cvW-18-(dW?dW+18:0),tl=clampL(ctx,d.title,27,colW,2),au=clampL(ctx,d.author,15,colW,2);
+  const colH=tl.length*27*1.25+3+au.length*15*1.3+6+22,rowH=Math.max(cvH,colH,dates.length?dates.length*(11*1.3+14*1.3)+(dates.length-1)*8:0);
+  const body=d.body?clampL(ctx,d.body,17,iw,5):[],bh=body.length*17*1.75;
+  const st={bg:C.bg,border:C.line,ink:C.ink,mut:C.mut};const chH=d.details.length?chips(ctx,d.details,13,R,0,iw,st,false):0;
+  const headH=18+20+10,stripH=14+30+14;
+  const th=Math.min(H-56,headH+4+rowH+18+2+(bh?16+bh+2:0)+(chH?12+chH:0)+16+stripH),ty=(H-th)/2;
+  ctx.save();ctx.shadowColor='rgba(20,20,20,.35)';ctx.shadowBlur=50;ctx.shadowOffsetY=30;rr(ctx,tx,ty,tw,th,24);ctx.fillStyle=C.card;ctx.fill();ctx.restore();
+  ctx.save();rr(ctx,tx,ty,tw,th,24);ctx.clip();
+  let y=ty+18;const bwid=brandW(ctx,14,12);brand(ctx,R-bwid,y+10,14,C.ink,C.card,12);text(ctx,d.ticketNo,13,L,y+10-13*.65,{color:C.mut,align:'left'});y+=20+10+4;
+  cover(ctx,im.cover,R-cvW,y+(rowH-cvH)/2,cvW,cvH,{blur:20,dy:12,shadow:'rgba(20,20,20,.45)',title:d.title});
+  let cy=y+(rowH-colH)/2;const cx=R-cvW-18;cy+=lines(ctx,tl,27,1.25,cx,cy)+3;cy+=lines(ctx,au,15,1.3,cx,cy,{color:C.mut})+6;stars(ctx,d.rating,22,cx,cy+11,C.line);
+  if(dW){const dx=L+dW;ctx.save();ctx.strokeStyle=C.line;ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(dx+1,y);ctx.lineTo(dx+1,y+rowH);ctx.stroke();ctx.restore();
+    const dh=dates.length*(11*1.3+14*1.3)+(dates.length-1)*8;let yy=y+(rowH-dh)/2;dates.forEach(x=>{text(ctx,x.label,11,dx-16,yy,{color:C.mut});yy+=11*1.3;text(ctx,x.value,14,dx-16,yy);yy+=14*1.3+8})}
+  y+=rowH+18;
+  ctx.save();ctx.strokeStyle=C.line;ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(tx+18,y);ctx.lineTo(tx+tw-18,y);ctx.stroke();ctx.restore();
+  ctx.fillStyle=C.page;[tx-2,tx+tw+2].forEach(x=>{ctx.beginPath();ctx.arc(x,y,12,0,Math.PI*2);ctx.fill()});y+=2;
+  if(bh){y+=16;y+=lines(ctx,body,17,1.75,R,y)+2}
+  if(chH){y+=12;chips(ctx,d.details,13,R,y,iw,st,true);y+=chH}
+  y+=16;ctx.fillStyle=C.soft;ctx.fillRect(tx,y,tw,ty+th-y);
+  const by=y+14;ctx.fillStyle=C.ink;for(let x=0;x<140;x+=14){[[0,2],[5,6],[9,12]].forEach(([a,b])=>{if(x+a<140)ctx.fillRect(R-140+x+a,by,Math.min(b,140-x)-a,30)})}
+  if(d.name||d.username){let x=L;if(d.username){const s='@'+d.username;text(ctx,s,13,x,by+15-13*.65,{color:C.mut,align:'left',dir:'ltr'});x+=measure(ctx,s,13)+6}
+    if(d.name)text(ctx,d.name,15,x+measure(ctx,d.name,15),by+15-15*.65)}
+  ctx.restore()}
+
+function postQuote(ctx,d,im){ctx.fillStyle=C.acc2;ctx.fillRect(0,0,W,H);const L=40,R=W-40,iw=R-L;
+  whoLine(ctx,d,im,R,32+18,{ink:C.ink,mut:C.mut});stars(ctx,d.rating,24,L+starsW(24),32+18,'#e7d6cf');
+  /* the white book strip on the bottom edge, cover standing 40px above it */
+  const sh=16+50+18,sT=H-sh;ctx.fillStyle=C.card;ctx.fillRect(0,sT,W,sh);ctx.fillStyle=C.line;ctx.fillRect(0,sT,W,1);
+  cover(ctx,im.cover,R-60,sT+16-40,60,90,{blur:16,dy:10,shadow:'rgba(20,20,20,.5)',title:d.title});
+  const bw=brandW(ctx,15,12),tw=iw-60-14-bw-14,tl=clampL(ctx,d.title,20,tw,1)[0]||'',au=clampL(ctx,d.author,14,tw,1)[0]||'';
+  const tm=sT+16+25;text(ctx,tl,20,R-74,tm-20*1.3+2-20*.15);text(ctx,au,14,R-74,tm+2,{color:C.mut});brand(ctx,L,tm,15,C.mut,C.card,12);
+  /* quote mark, review, details */
+  const body=clampL(ctx,d.body,25,iw,5),bh=body.length*25*1.6;
+  const det=d.details.map(x=>({x,l:clampL(ctx,x.label+': '+x.value,15,iw,1)[0]})),dh=det.length?20+det.length*15*1.5+(det.length-1)*5:0;
+  const qh=96*.55,top=32+36,bot=sT-20,total=qh+10+bh+dh;let y=top+Math.max(0,(bot-top-total)/2);
+  ctx.font=f(96);ctx.fillStyle=C.acc;ctx.textAlign='right';ctx.direction='rtl';ctx.textBaseline='top';ctx.fillText('”',R,y-10);y+=qh+10;
+  y+=lines(ctx,body,25,1.6,R,y);
+  if(det.length){y+=20;det.forEach(({x,l})=>{const lab=x.label+': ';if(l.startsWith(lab)){text(ctx,lab,15,R,y+(15*1.5-15*1.3)/2,{color:C.mut});text(ctx,l.slice(lab.length),15,R-measure(ctx,lab,15),y+(15*1.5-15*1.3)/2)}else text(ctx,l,15,R,y+(15*1.5-15*1.3)/2);y+=15*1.5+5})}}
+
+const POSTS={light:postLight,dark:postDark,ticket:postTicket,quote:postQuote};
+
 
 /* ---------- images: same-origin cover, CORS avatar; a failure just draws the fallback ---------- */
 const imgCache={};
 function load(src){if(!src)return Promise.resolve(null);if(imgCache[src])return imgCache[src];
   return imgCache[src]=new Promise(ok=>{const i=new Image();i.crossOrigin='anonymous';i.decoding='async';i.onload=()=>ok(i);i.onerror=()=>{delete imgCache[src];ok(null)};i.src=src;setTimeout(()=>ok(null),9000)})}
 
-function render(canvas,look,d,im){FONT=getComputedStyle(document.body).fontFamily||FONT;canvas.width=W*X;canvas.height=H*X;const ctx=canvas.getContext('2d');canvas.dir='rtl';ctx.setTransform(X,0,0,X,0,0);ctx.direction='rtl';
-  LOOKS[look][1](ctx,d,im)}
+function render(canvas,look,d,im,size){FONT=getComputedStyle(document.body).fontFamily||FONT;const post=size==='post';H=post?720:960;canvas.width=W*X;canvas.height=H*X;const ctx=canvas.getContext('2d');canvas.dir='rtl';ctx.setTransform(X,0,0,X,0,0);ctx.direction='rtl';
+  (post?POSTS[look]:LOOKS[look][1])(ctx,d,im)}
 
 /* ---------- the sheet ---------- */
 const DL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>';
@@ -191,24 +278,26 @@ async function open(data,ui){
   const fields=[['name','الاسم',!!data.name],['username','اليوزرنيم',!!data.username],['date','تاريخ القراءة',!!data.readOn],
     ['liked','أعجبني',!!data.liked],['disliked','ما أعجبني',!!data.disliked],['suits','يناسب مين',!!data.forWhom]].filter(x=>x[2]);
   const on={};fields.forEach(([k])=>on[k]=true);
-  const looks=Object.keys(LOOKS).filter(k=>k!=='quote'||data.body);let look='ticket';
+  const looks=Object.keys(LOOKS).filter(k=>k!=='quote'||data.body);let look='ticket',size='post';
   ui.openSheet(ui.shHead('شارك تقييمك')+`<div class="shc">
+    <div class="seg shc-size" role="radiogroup" aria-label="مقاس الصورة">${[['story','ستوري 9:16'],['post','بوست 3:4']].map(([k,l])=>`<button type="button" role="radio" data-size="${k}" aria-pressed="${k===size}" aria-checked="${k===size}">${l}</button>`).join('')}</div>
     <div class="shc-pv"><canvas id="shcC" role="img" aria-label="معاينة الكرت"></canvas></div>
     <div class="shc-looks" role="radiogroup" aria-label="شكل الكرت">${looks.map(k=>`<button type="button" class="chip" role="radio" data-look="${k}" aria-pressed="${k===look}" aria-checked="${k===look}">${LOOKS[k][0]}</button>`).join('')}</div>
     ${fields.length?`<div class="shc-h">وش يطلع في الكرت</div><div class="shc-tg">${fields.map(([k,t])=>`<button type="button" data-tg="${k}" aria-pressed="true">${TICK}<span>${t}</span></button>`).join('')}</div>`:''}
     <p class="shc-n">الغلاف والنجوم والتقييم وشعار Booksle ثابتة دايم.${data.spoilerNote?' '+data.spoilerNote:''}</p>
     <button type="button" class="btn pri wide shc-save" id="shcSave">${DL}حفظ الصورة</button>
-    <div class="shc-go"><button type="button" class="btn" data-go="ig">ستوري إنستقرام</button><button type="button" class="btn" data-go="tt">تيك توك</button><button type="button" class="btn" data-go="more">المزيد</button></div></div>`);
+    <div class="shc-go"><button type="button" class="btn" data-go="ig" id="shcIg">إنستقرام</button><button type="button" class="btn" data-go="tt">تيك توك</button><button type="button" class="btn" data-go="more">المزيد</button></div></div>`);
   const cv=document.getElementById('shcC'),box=document.getElementById('sheetIn');
   const im={cover:await load(data.cover),avatar:await load(data.avatar)};
   const card=()=>{const dl=[];const fin=on.date&&data.readOn;
     if(on.liked&&data.liked)dl.push({label:'أعجبني',value:data.liked});if(on.disliked&&data.disliked)dl.push({label:'ما أعجبني',value:data.disliked});if(on.suits&&data.forWhom)dl.push({label:'يناسب',value:data.forWhom});
     return{title:data.title,author:data.author,rating:data.rating,body:data.body,kicker:data.kicker,initial:data.initial,
       name:on.name?data.name:'',username:on.username?data.username:'',dateLine:fin?data.dateLine:'',dates:fin?data.dates:[],ticketNo:data.ticketNo,details:dl}};
-  const draw=()=>render(cv,look,card(),im);draw();
+  const draw=()=>{render(cv,look,card(),im,size);cv.classList.toggle('post',size==='post');const ig=document.getElementById('shcIg');if(ig)ig.textContent=size==='post'?'إنستقرام':'ستوري إنستقرام'};draw();
+  box.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{size=b.dataset.size;box.querySelectorAll('[data-size]').forEach(x=>{x.setAttribute('aria-pressed',x===b);x.setAttribute('aria-checked',x===b)});draw()});
   box.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{look=b.dataset.look;box.querySelectorAll('[data-look]').forEach(x=>{x.setAttribute('aria-pressed',x===b);x.setAttribute('aria-checked',x===b)});draw()});
   box.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const k=b.dataset.tg;on[k]=!on[k];b.setAttribute('aria-pressed',on[k]);draw()});
-  const file=()=>new Promise(ok=>{const c=document.createElement('canvas');render(c,look,card(),im);c.toBlob(b=>ok(b?new File([b],`bookly-${data.slug||'review'}.png`,{type:'image/png'}):null),'image/png')});
+  const file=()=>new Promise(ok=>{const c=document.createElement('canvas');render(c,look,card(),im,size);c.toBlob(b=>ok(b?new File([b],`booksle-${data.slug||'review'}-${size}.png`,{type:'image/png'}):null),'image/png')});
   const canFile=fl=>{try{return!!(fl&&navigator.canShare&&navigator.canShare({files:[fl]}))}catch(e){return false}};
   const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const download=fl=>{const u=URL.createObjectURL(fl),a=document.createElement('a');a.href=u;a.download=fl.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
@@ -221,8 +310,8 @@ async function open(data,ui){
     download(fl);ui.toast('حفظنا الصورة')});
   box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>busy(b,async()=>{const fl=await file();if(!fl){ui.toast('ما قدرنا نجهّز الصورة');return}const g=b.dataset.go;
     const app=g==='ig'?'إنستقرام':g==='tt'?'تيك توك':'';
-    if(canFile(fl)){if(app)ui.toast(`اختار ${app} من القائمة، وبعدها ستوري`);if(await share(fl))return}
-    download(fl);ui.toast(app?`حفظنا الصورة. افتح ${app} وارفعها ستوري`:'حفظنا الصورة')}))}
+    if(canFile(fl)){if(app)ui.toast(`اختار ${app} من القائمة، وبعدها ${size==='post'?'بوست':'ستوري'}`);if(await share(fl))return}
+    download(fl);ui.toast(app?`حفظنا الصورة. افتح ${app} وارفعها ${size==='post'?'بوست':'ستوري'}`:'حفظنا الصورة')}))}
 
-window.BooklyShare={open,render,LOOKS};
+window.BooklyShare={open,render,LOOKS,POSTS};
 })();

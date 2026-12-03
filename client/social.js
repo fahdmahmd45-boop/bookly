@@ -27,6 +27,8 @@ const BLOCKI='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d=
 const PLUSB='<svg viewBox="0 0 24 24"><path d="M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M11.5 9v6M8.5 12h6"/></svg>';
 const LISTI='<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>';
 const TRASH='<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+const GLOBEI='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"/></svg>';
+const SHIELD='<svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></svg>';
 function rvParts(r,full){const cut=t=>{t=String(t);return esc(full||t.length<=200?t:t.slice(0,200)+'…')};
   return (r.body?`<p class="rv-p">${cut(r.body)}</p>`:'')+(r.liked?`<p class="rv-q"><b>عجبني</b> ${cut(r.liked)}</p>`:'')+(r.disliked?`<p class="rv-q"><b>ما عجبني</b> ${cut(r.disliked)}</p>`:'')+(r.for_whom?`<p class="rv-q"><b>أنصح فيه</b> ${cut(r.for_whom)}</p>`:'')}
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -210,12 +212,15 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
     <div class="me-act"><button class="btn acc" id="meRev">اكتب مراجعة</button><a class="btn" href="#edit">عدّل الملف</a><button class="btn sq" id="meShare" aria-label="شارك صفحتك">${SHARE}</button><button class="btn sq" id="meFind" aria-label="ابحث عن قرّاء">${ADDP}</button></div>
     ${reqs.length?`<div class="sec"><h2>طلبات المتابعة <span class="sec-n">${num(reqs.length)}</span></h2></div><div class="grp-b me-req">${reqs.map(x=>`<div class="ul-row"><a href="#u-${esc(x.username)}">${avatarHTML(x)}<span><b>${esc(x.display_name||x.username||'قارئ')}</b><small dir="ltr">${x.username?'@'+esc(x.username):''}</small></span></a><span class="ul-act"><button class="btn sm acc" data-ok="${x.id}">وافق</button><button class="btn sm" data-no="${x.id}">لا</button></span></div>`).join('')}</div>`:''}
     <a class="me-pv" href="#settings">${p.is_private?LOCK+'<span>حسابك <b>خاص</b>: يومياتك يشوفها بس اللي توافق عليهم.</span>':GLOBE+'<span>حسابك <b>عام</b>: أي أحد يشوف يومياتك.</span>'}<em>غيّر</em></a>
+    <div id="meBR"></div>
     <div class="shelves">${shelvesHTML(p,shTab(p))}</div>
     <div class="sec" id="diary"><h2>يومياتي</h2><span class="sub">مراجعاتك وتقييماتك</span></div>${diaryHTML(diary,true)}
     </section>`;
     v.querySelector('[data-ul=diary]').onclick=e=>{e.preventDefault();$('diary').scrollIntoView({behavior:'smooth'})};wireShelves(v,p);
     v.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{const r=(diary||[]).find(x=>String(x.id)===b.dataset.sh);if(r)shareReview(r.work_id,r)});
     v.querySelectorAll('button[data-ul]').forEach(b=>b.onclick=()=>followListSheet(p,b.dataset.ul));
+    SA().myRequests().then(l=>{const b=$('meBR');if(!b||!l||!l.length||route.cur!=='me')return;const open=l.filter(r=>!r.status||r.status==='pending').length;
+      b.outerHTML=`<button class="row solo me-br" id="meBRb"><span class="row-i">${LISTI}</span><span class="row-t">طلبات الكتب<small>${open?num(open)+' تحت المراجعة':'كل طلباتك انردّ عليها'}</small></span><span class="row-v">${num(l.length)}</span>${CHEV}</button>`;$('meBRb').onclick=()=>myRequestsSheet()}).catch(()=>{});
     $('meShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Booksle');{const ma=$('meAv');if(ma)ma.onclick=()=>pickAvatar(()=>{if(route.cur==='me')mePage()})}$('meFind').onclick=()=>findReadersSheet();$('meRev').onclick=()=>bookPickSheet();
     v.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().acceptFollower(b.dataset.ok);toast('وافقت');mePage.at=0;mePage()}catch(e){b.disabled=false;toast('ما قدرنا')}});
     v.querySelectorAll('[data-no]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().removeFollower(b.dataset.no);mePage.at=0;mePage()}catch(e){b.disabled=false;toast('ما قدرنا')}})};
@@ -228,64 +233,77 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
 function paintBadges(){reqBadge(BADGE.req+BADGE.dm+(BADGE.nt||0));document.querySelectorAll('[data-dmn]').forEach(e=>e.textContent=BADGE.dm?num(BADGE.dm):'');document.querySelectorAll('[data-ntn]').forEach(e=>e.textContent=BADGE.nt?num(BADGE.nt):'')}
 function reqBadge(n){const t=document.querySelector('.tabbar [data-v=me]');if(t)t.dataset.n=n?num(n):''}
 
-/* ---------- settings: #settings ---------- */
-function settingsPage(){const v=$('view'),t=theme(),A=SA(),p=PROF;
-  const row=(id,ic,label,sub,val,cls)=>`<button class="row${cls?' '+cls:''}" id="${id}"><span class="row-i">${ic}</span><span class="row-t">${label}${sub?`<small>${sub}</small>`:''}</span>${val!=null?`<span class="row-v">${val}</span>`:''}${cls==='danger'?'':CHEV}</button>`;
-  const likesN=S.likes.length;
-  v.innerHTML=`<section class="scr st">${topbar({back:1,title:'الإعدادات',noProf:1})}
-   ${ACC?`<a class="row prof" href="${p&&p.username?'#edit':'#me'}">${avatarHTML(p,'lg')}<span class="row-t"><b>${esc((p&&p.display_name)||ACC.name||'قارئ Booksle')}</b><small dir="ltr">${p&&p.username?'@'+esc(p.username):'اختار يوزرك'}</small></span><span class="row-v">عدّل</span>${CHEV}</a>`
-     :`<div class="row prof"><span class="av lg me-ghost">${ICO.user}</span><span class="row-t"><b>ما سجّلت دخول</b><small>سجّل عشان تنحفظ مكتبتك وتصير لك صفحة</small></span><button class="btn sm acc" id="sIn">دخول</button></div>`}
-   ${ACC&&p&&p.username?`<div class="grp-h">الخصوصية</div><div class="grp-b">
-     <label class="row sw-row"><span class="row-i">${LOCK}</span><span class="row-t">حساب خاص<small id="pvn"></small></span><input type="checkbox" class="sw" id="swPriv" ${p.is_private?'checked':''}></label>
-     ${[['followers_vis','مين يشوف قائمة متابعيني',[['everyone','الكل'],['nobody','ولا أحد']]],['following_vis','مين يشوف قائمة اللي أتابعهم',[['everyone','الكل'],['nobody','ولا أحد']]],['dm_policy','مين يقدر يراسلني',[['everyone','الكل'],['following','اللي أتابعهم'],['nobody','ولا أحد']]]]
-       .map(([k,l,opts])=>`<div class="row col"><span class="row-t">${l}</span><div class="seg" role="group">${opts.map(([v,n])=>`<button data-pv="${k}" data-v="${v}" aria-pressed="${(p[k]||'everyone')===v}">${n}</button>`).join('')}</div></div>`).join('')}
-     ${row('sBlk',BLOCKI,'الحسابات المحظورة')}</div>
-    <div class="grp-h">الكتب</div><div class="grp-b">
-     ${row('sReqB',PLUSB,'اطلب إضافة كتاب','ما لقيت كتابك في Booksle؟ نراجعه ونضيفه')}
-     ${row('sMyReq',LISTI,'طلباتي')}</div>
-    <div class="grp-h">القرّاء</div><div class="grp-b">
-     ${row('sMsg',MSG,'الرسائل','','<span class="req-n" data-dmn></span>')}
-     ${row('sReq',PEOPLE,'طلبات المتابعة','','<span class="req-n" id="reqN"></span>')}
-     <label class="row sw-row"><span class="row-i">${BELL}</span><span class="row-t">الإشعارات<small id="pushN">لما توصلك رسالة أو طلب متابعة</small></span><input type="checkbox" class="sw" id="swPush"></label>
-     ${row('sFind',ADDP,'ابحث عن قرّاء')}
-     ${row('sShare',SHARE,'شارك صفحتك','',`<bdi dir="ltr">@${esc(p.username)}</bdi>`)}</div>`:''}
-   <div class="grp-h">العرض</div><div class="grp-b">
-     <div class="row col"><span class="row-t">المظهر</span><div class="seg" role="group">${[['auto','تلقائي'],['light','فاتح'],['dark','داكن']].map(([k,l])=>`<button data-th="${k}" aria-pressed="${t===k}">${l}</button>`).join('')}</div></div>
-     <div class="row col"><span class="row-t">لغة الكتب<small>أي الطبعات نوريك أول</small></span><div class="seg" role="group">${[['ar','عربي'],['en','English'],['both','الاثنين']].map(([k,l])=>`<button data-lang="${k}" aria-pressed="${S.lang===k}">${l}</button>`).join('')}</div></div></div>
-   <div class="grp-h">الترشيحات</div><div class="grp-b">${row('sLikes',SPARK,'وش يعجبك','شريك القراءة والمختارات تتبعها',likesN?num(likesN)+' مختار':'ولا شي')}</div>
-   ${ACC?`<div class="grp-h">الحساب</div><div class="grp-b">
-     <div class="row"><span class="row-i">${MAIL}</span><span class="row-t">الإيميل</span><span class="row-v" dir="ltr">${esc(ACC.email)}</span></div>
-     <label class="row sw-row"><span class="row-i">${KEY}</span><span class="row-t">خلّني مسجّل في هذا الجهاز<small>ما نسألك عن الدخول مرة ثانية لين تسجّل خروج بنفسك.</small></span><input type="checkbox" class="sw" id="swRem" ${(()=>{try{return localStorage.getItem('bookly-remember')!=='0'}catch(e){return true}})()?'checked':''}></label>
-     ${row('sPw',KEY,'غيّر كلمة المرور')}
-     ${row('sOut',OUT,'تسجيل خروج','','','danger')}${row('sDel',TRASH,'احذف حسابي','حسابك وكل بياناته تنحذف نهائيًا','','danger')}</div>`:''}
-   <div class="grp-h">هذا الجهاز</div><div class="grp-b">${row('wipe',TRASH,'امسح بياناتي من هذا الجهاز',ACC?'ويسجّل خروجك هنا. حسابك وما فيه يبقى محفوظ':'مكتبتك وقوائمك تنمسح','','danger')}</div>
-   <p class="st-foot">Booksle · نكتشف الكتب، ما نبيعها</p></section>`;
+/* ---------- settings: #settings, #settings-lang, #settings-privacy, #settings-account ----------
+   The main page holds settings only (navigation lives in «حسابي», the inbox and search). What changes often sits on top;
+   what rarely changes sits in a sub-page. «حذف الحساب» stays one tap from here (Apple 5.1.1(v)) but apart from the rest. */
+function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
+  if(sub&&!['lang','privacy','account'].includes(sub)){location.replace('#settings');return}
+  if((sub==='privacy'&&!(ACC&&p&&p.username))||(sub==='account'&&!ACC)){if(ACC&&!p&&sub==='privacy'){loadProfile().then(()=>{if(route.cur==='settings')settingsPage(sub)})}else location.replace('#settings');if(!(ACC&&!p))return}
+  const row=(id,ic,label,sub,val,o)=>{o=o||{};return `<button class="row${o.danger?' danger':''}" id="${id}"><span class="row-i">${ic}</span><span class="row-t">${label}${sub?`<small>${sub}</small>`:''}</span>${val!=null&&val!==''?`<span class="row-v">${val}</span>`:''}${o.noChev?'':CHEV}</button>`};
+  const seg=(label,sub,key,opts,cur)=>`<div class="row col"><span class="row-t">${label}${sub?`<small>${sub}</small>`:''}</span><div class="seg" role="group" aria-label="${label}">${opts.map(([k,l])=>`<button data-${key}="${k}" aria-pressed="${cur===k}">${l}</button>`).join('')}</div></div>`;
+  const grp=(h,body,hint,cls)=>`${h?`<div class="grp-h">${h}</div>`:''}<div class="grp-b${cls?' '+cls:''}">${body}</div>${hint?`<p class="grp-n">${hint}</p>`:''}`;
+  const remOn=(()=>{try{return localStorage.getItem('bookly-remember')!=='0'}catch(e){return true}})();
+  const wipeRow=()=>row('wipe',TRASH,T('wipe'),ACC?T('wipe.acc'):T('wipe.guest'),'',{danger:1,noChev:1});
+  const title={lang:T('lang'),privacy:T('privacy'),account:T('signsec')}[sub]||T('set.title');
+  let body='';
+  if(!sub){const likesN=S.likes.length;
+    body=(ACC?`<a class="row prof" href="${p&&p.username?'#edit':'#me'}">${avatarHTML(p,'lg')}<span class="row-t"><b dir="auto">${esc((p&&p.display_name)||ACC.name||T('set.reader'))}</b><small dir="ltr">${p&&p.username?'@'+esc(p.username):T('set.pickUser')}</small></span><span class="row-v">${T('set.edit')}</span>${CHEV}</a>`
+      :`<div class="row prof"><span class="av lg me-ghost">${ICO.user}</span><span class="row-t"><b>${T('set.guestT')}</b><small>${T('set.guestS')}</small></span><button class="btn sm acc" id="sIn">${T('set.signin')}</button></div>`)
+     +grp(T('g.prefs'),seg(T('theme'),'','th',[['auto',T('th.auto')],['light',T('th.light')],['dark',T('th.dark')]],theme())
+       +(ACC?`<label class="row sw-row"><span class="row-i">${BELL}</span><span class="row-t">${T('push')}<small id="pushN">${T('push.sub')}</small></span><input type="checkbox" class="sw" id="swPush" aria-label="${T('push')}"></label>`:'')
+       +row('sLang',GLOBEI,T('lang'),T('lang.sub'),UIL==='en'?'English':'العربية')
+       +row('sLikes',SPARK,T('interests'),T('interests.sub'),likesN?T('picked',num(likesN)):T('none')))
+     +(ACC?grp(T('g.privsec'),(p&&p.username?row('sPriv',SHIELD,T('privacy'),T('privacy.sub')):'')+row('sAcc',LOCK,T('signsec'),T('signsec.sub'))):'')
+     +(ACC?`<div id="admSlot"></div>`+grp('',row('sOut',OUT,T('logout'),'','',{noChev:1}),'','solo-g')
+       +grp('',row('sDel',TRASH,T('del'),T('del.sub'),'',{danger:1}),T('del.hint'),'del'):grp(T('g.device'),wipeRow()));
+  }else if(sub==='lang'){
+    body=`<div class="st-sub">`+grp('',seg(T('applang'),T('applang.sub'),'ui',[['ar','العربية'],['en',EN_READY?'English':`English <span class="soon">${T('soon')}</span>`]],UIL),T('applang.hint'))
+      +grp('',seg(T('booklang'),T('booklang.sub'),'lang',[['ar',T('bl.ar')],['en','English'],['both',T('bl.both')]],S.lang),T('booklang.hint'))+`</div>`;
+  }else if(sub==='privacy'){const ev=[['everyone',T('everyone')],['nobody',T('nobody')]];
+    body=`<div class="st-sub">`+grp(T('g.yours'),`<label class="row sw-row"><span class="row-i">${LOCK}</span><span class="row-t">${T('priv')}<small id="pvn"></small></span><input type="checkbox" class="sw" id="swPriv" aria-label="${T('priv')}" ${p.is_private?'checked':''}></label>`)
+      +grp(T('g.lists'),[['followers_vis',T('fvis'),ev],['following_vis',T('fgvis'),ev]].map(([k,l,o])=>seg(l,'','pv-'+k,o,p[k]||'everyone')).join(''),T('lists.hint'))
+      +grp(T('g.msgs'),seg(T('dmp'),'','pv-dm_policy',[['everyone',T('everyone')],['following',T('following')],['nobody',T('nobody')]],p.dm_policy||'everyone'))
+      +grp(T('g.block'),row('sBlk',BLOCKI,T('blocked'),'','<span id="blkN"></span>'),T('block.hint'))+`</div>`;
+  }else if(sub==='account'){
+    body=`<div class="st-sub">`+grp(T('g.signin'),`<div class="row"><span class="row-i">${MAIL}</span><span class="row-t">${T('email')}</span><span class="row-v" dir="ltr">${esc(ACC.email)}</span></div>`
+        +row('sPw',KEY,T('pw'))
+        +`<label class="row sw-row"><span class="row-i">${KEY}</span><span class="row-t">${T('rem')}<small>${T('rem.sub')}</small></span><input type="checkbox" class="sw" id="swRem" aria-label="${T('rem')}" ${remOn?'checked':''}></label>`)
+      +grp(T('g.device'),wipeRow())+`</div>`}
+  v.innerHTML=`<section class="scr st">${topbar({back:1,title,noProf:1})}${body}${sub?'':`<p class="st-foot">${T('foot')}</p>`}</section>`;
   const q=s=>v.querySelectorAll(s);
-  {const sw=$('swPush'),pn=$('pushN');if(sw&&A&&A.pushState){const say=st=>{sw.checked=st==='on';sw.disabled=st==='unsupported';pn.textContent=st==='need-install'?'أضف Booksle لشاشة جوالك الرئيسية أول، وافتحه من هناك':st==='denied'?'مقفلة من إعدادات الجوال: فعّلها لـ Booksle من هناك':st==='unsupported'?'متصفحك ما يدعم الإشعارات':'لما توصلك رسالة أو طلب متابعة'};
-    A.pushState().then(say);
-    sw.onchange=async()=>{const on=sw.checked;sw.disabled=true;try{const st=on?await A.pushOn():await A.pushOff();say(st);if(on&&st==='on')toast('تمام، بيوصلك إشعار لما يجيك شي');else if(on&&st==='need-install')toast('الإشعارات تشتغل من التطبيق على الشاشة الرئيسية')}catch(e){sw.checked=!on;toast('ما قدرنا نفعّلها، جرّب مرة ثانية')}sw.disabled=false}}}
-  q('[data-th]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.th);q('[data-th]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-  q('[data-lang]').forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;save();q('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-  $('sLikes').onclick=()=>likesSheet();
-  const wipe=$('wipe');wipe.onclick=()=>{if(wipe.dataset.armed){wipeDevice();location.hash='#home'}else{wipe.dataset.armed=1;wipe.querySelector('.row-t').firstChild.textContent='اضغط مرة ثانية للتأكيد'}};
-  if(!ACC){$('sIn').onclick=()=>accountSheet('signin');return}
-  $('sPw').onclick=()=>accountSheet('newpass');
-  $('swRem').onchange=e=>{A.setRemember&&A.setRemember(e.target.checked);toast(e.target.checked?'بنخليك مسجّل في هذا الجهاز':'بنطلب منك الدخول إذا انمسحت بيانات المتصفح')};
-  $('sOut').onclick=async()=>{await push();await A.signOut();toast('سجّلت خروج');location.hash='#home'};
-  const sd=$('sDel');if(sd)sd.onclick=()=>deleteAccountSheet();
-  if(!p){loadProfile().then(()=>{if(route.cur==='settings'&&PROF)settingsPage()});return}
-  if(!p.username)return;
-  const pvn=on=>$('pvn').textContent=on?'يومياتك وريفيوهاتك يشوفها بس اللي توافق على متابعتهم، وتقييمك يدخل في متوسط الكتاب بدون اسمك.':'أي أحد يشوف صفحتك ويومياتك، والريفيو اللي تختار له «تحت الكتاب» يطلع لكل القرّاء.';pvn(p.is_private);
-  const sw=$('swPriv');sw.onchange=async()=>{const on=sw.checked;pvn(on);sw.disabled=true;
-    if(!on&&!confirm('تخلّي حسابك عام؟ أي أحد بيشوف يومياتك، وأي طلبات متابعة معلّقة تنقبل.')){sw.checked=true;pvn(true);sw.disabled=false;return}
-    try{PROF=await SA().updateProfile({is_private:on});mePage.c=null;toast(on?'صار حسابك خاص':'صار حسابك عام')}catch(e){sw.checked=!on;pvn(!on);toast('ما قدرنا نغيّرها، جرّب مرة ثانية')}sw.disabled=false};
-  $('sReq').onclick=()=>requestsSheet();$('sBlk').onclick=()=>blocksSheet();$('sReqB').onclick=()=>requestSheet('');$('sMyReq').onclick=()=>myRequestsSheet();$('sMsg').onclick=()=>{location.hash='#inbox'};
-  v.querySelectorAll('[data-pv]').forEach(b=>b.onclick=async()=>{const k=b.dataset.pv,val=b.dataset.v,grp=v.querySelectorAll(`[data-pv="${k}"]`),was=PROF[k];
-    grp.forEach(x=>x.setAttribute('aria-pressed',x===b));try{PROF=await SA().updateProfile({[k]:val});toast('حفظناها')}catch(e){grp.forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===(was||'everyone')));toast('ما قدرنا نحفظها')}});
-  A.rpc('is_admin').then(ok=>{if(!ok||route.cur!=='settings')return;const f=v.querySelector('.st-foot');f&&f.insertAdjacentHTML('beforebegin',`<div class="grp-h">الإدارة</div><div class="grp-b"><a class="row" href="#admin"><span class="row-i">${GEAR}</span><span class="row-t">طلبات الكتب والمراجعات<small>تشوفها أنت بس</small></span>${CHEV}</a></div>`)}).catch(()=>{});$('sFind').onclick=()=>findReadersSheet();$('sShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Booksle');
-  A.rpc('follow_requests').then(r=>{const n=$('reqN');if(n)n.textContent=r&&r.length?num(r.length):'';reqBadge(r&&r.length)}).catch(()=>{})}
-function likesSheet(){openSheet(shHead('وش يعجبك')+`<p class="sub" style="margin-top:0">اختار اللي يشدّك، ونرشّح لك على أساسه.</p><div class="chips">${[...MOODS,...CATS.map(c=>c[0])].map(x=>`<button class="chip" data-like="${x}" aria-pressed="${S.likes.includes(x)}">${CATBY[x]?CATBY[x][1]:x}</button>`).join('')}</div><button class="btn acc wide" data-close style="margin-top:16px">تم</button>`);
-  $('sheetIn').querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>{const x=b.dataset.like;S.likes.includes(x)?S.likes=S.likes.filter(y=>y!==x):S.likes.push(x);save();b.setAttribute('aria-pressed',S.likes.includes(x));const rv=document.querySelector('#sLikes .row-v');if(rv)rv.textContent=S.likes.length?num(S.likes.length)+' مختار':'ولا شي'})}
+  /* shared: the device wipe (account page, or the main page for guests) */
+  const wipe=$('wipe');if(wipe)wipe.onclick=()=>{if(wipe.dataset.armed){wipeDevice();location.hash='#home'}else{wipe.dataset.armed=1;wipe.querySelector('.row-t').firstChild.textContent=T('wipe.confirm')}};
+  if(!sub){
+    q('[data-th]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.th);q('[data-th]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+    $('sLang').onclick=()=>{location.hash='#settings-lang'};$('sLikes').onclick=()=>likesSheet();
+    {const sw=$('swPush'),pn=$('pushN');if(sw&&A&&A.pushState){const say=st=>{sw.checked=st==='on';sw.disabled=st==='unsupported';pn.textContent=st==='need-install'?T('push.install'):st==='denied'?T('push.denied'):st==='unsupported'?T('push.unsup'):T('push.sub')};
+      A.pushState().then(say);
+      sw.onchange=async()=>{const on=sw.checked;sw.disabled=true;try{const st=on?await A.pushOn():await A.pushOff();say(st);if(on&&st==='on')toast(T('push.okT'));else if(on&&st==='need-install')toast(T('push.installT'))}catch(e){sw.checked=!on;toast(T('push.failT'))}sw.disabled=false}}}
+    if(!ACC){$('sIn').onclick=()=>accountSheet('signin');return}
+    const sp=$('sPriv');if(sp)sp.onclick=()=>{location.hash='#settings-privacy'};$('sAcc').onclick=()=>{location.hash='#settings-account'};
+    $('sOut').onclick=async()=>{await push();await A.signOut();toast(T('loggedOut'));location.hash='#home'};
+    $('sDel').onclick=()=>deleteAccountSheet();
+    A.rpc('is_admin').then(ok=>{const s=$('admSlot');if(!ok||route.cur!=='settings'||!s)return;s.outerHTML=grp(`${T('g.admin')}`,`<a class="row" href="#admin"><span class="row-i">${GEAR}</span><span class="row-t">${T('admin.row')}<small>${T('admin.sub')}</small></span>${CHEV}</a>`)}).catch(()=>{});
+    if(!p)loadProfile().then(()=>{if(route.cur==='settings'&&PROF&&!location.hash.includes('-'))settingsPage()});
+    return}
+  if(sub==='lang'){
+    q('[data-ui]').forEach(b=>b.onclick=()=>{const l=b.dataset.ui;if(l===UIL)return;if(!EN_READY){toast(T('soonT'));return}q('[data-ui]').forEach(x=>x.setAttribute('aria-pressed',x===b));setUiLang(l)});
+    q('[data-lang]').forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;save();q('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',x===b))});return}
+  if(sub==='account'){
+    $('sPw').onclick=()=>accountSheet('newpass');
+    $('swRem').onchange=e=>{A.setRemember&&A.setRemember(e.target.checked);toast(e.target.checked?T('rem.onT'):T('rem.offT'))};return}
+  if(sub==='privacy'){
+    const pvn=on=>$('pvn').textContent=on?T('priv.on'):T('priv.off');pvn(p.is_private);
+    const sw=$('swPriv');sw.onchange=async()=>{const on=sw.checked;pvn(on);sw.disabled=true;
+      if(!on&&!confirm(T('priv.confirm'))){sw.checked=true;pvn(true);sw.disabled=false;return}
+      try{PROF=await SA().updateProfile({is_private:on});mePage.c=null;toast(on?T('priv.onT'):T('priv.offT'))}catch(e){sw.checked=!on;pvn(!on);toast(T('saveFail'))}sw.disabled=false};
+    $('sBlk').onclick=()=>blocksSheet();
+    SA().rpc('my_blocks').then(l=>{const n=$('blkN');if(n&&l&&l.length)n.textContent=num(l.length)}).catch(()=>{});
+    v.querySelectorAll('.seg button').forEach(b=>{const a=[...b.attributes].find(x=>x.name.startsWith('data-pv-'));if(!a)return;const k=a.name.slice(8),val=a.value;
+      b.onclick=async()=>{const grpB=v.querySelectorAll(`[data-pv-${k}]`),was=PROF[k];grpB.forEach(x=>x.setAttribute('aria-pressed',x===b));
+        try{PROF=await SA().updateProfile({[k]:val});toast(T('saved'))}catch(e){grpB.forEach(x=>x.setAttribute('aria-pressed',x.getAttribute('data-pv-'+k)===(was||'everyone')));toast(T('saveFail'))}}})}}
+function likesSheet(){openSheet(shHead(T('interests'))+`<p class="sub" style="margin-top:0">اختار اللي يشدّك، ونرشّح لك على أساسه.</p><div class="chips">${[...MOODS,...CATS.map(c=>c[0])].map(x=>`<button class="chip" data-like="${x}" aria-pressed="${S.likes.includes(x)}">${CATBY[x]?CATBY[x][1]:x}</button>`).join('')}</div><button class="btn acc wide" data-close style="margin-top:16px">تم</button>`);
+  $('sheetIn').querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>{const x=b.dataset.like;S.likes.includes(x)?S.likes=S.likes.filter(y=>y!==x):S.likes.push(x);save();b.setAttribute('aria-pressed',S.likes.includes(x));const rv=document.querySelector('#sLikes .row-v');if(rv)rv.textContent=S.likes.length?T('picked',num(S.likes.length)):T('none')})}
 
 /* ---------- reader page: #u-username ---------- */
 const UCACHE={};RESETS.push(()=>{for(const k in UCACHE)delete UCACHE[k];for(const k in SHT)delete SHT[k];mePage.c=mePage.r=mePage.d=null;mePage.at=0});function ucache(list){(list||[]).forEach(x=>{if(x&&x.username)UCACHE[x.username]=x})}

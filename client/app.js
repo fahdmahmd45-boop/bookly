@@ -4,6 +4,58 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const AD=new Intl.NumberFormat('ar-SA',{useGrouping:false});
 const num=n=>AD.format(n);
+/* ---------- app language (عربي / English) ----------
+   T('key', ...values) returns the text in the reader's app language; {0}, {1}… are filled from values. A key missing in
+   English falls back to Arabic. Phase 1 covers settings and the tab bar; the rest of the app is still Arabic only.
+   Names, reviews and book titles are never translated. */
+/* EN_READY: English shows in settings but stays locked until every screen is translated (phase 2). To open it, set this to
+   true here AND the same flag in app/layout.tsx. */
+const EN_READY=false;
+const UIL=EN_READY?(()=>{try{return localStorage.getItem('bookly-ui-lang')==='en'?'en':'ar'}catch(e){return 'ar'}})():'ar';
+const STR={ar:{
+ 'tab.home':'الرئيسية','tab.advisor':'شريك القراءة','tab.browse':'تصفّح','tab.library':'مكتبتي','tab.me':'حسابي','tab.nav':'التنقل','back':'رجوع',
+ 'set.title':'الإعدادات','set.edit':'عدّل الملف','set.pickUser':'اختار يوزرك','set.guestT':'ما سجّلت دخول','set.guestS':'سجّل عشان تنحفظ مكتبتك وتصير لك صفحة','set.signin':'دخول','set.reader':'قارئ Booksle',
+ 'g.prefs':'التفضيلات','theme':'المظهر','th.auto':'تلقائي','th.light':'فاتح','th.dark':'داكن',
+ 'push':'الإشعارات','push.sub':'لما توصلك رسالة أو طلب متابعة','push.install':'أضف Booksle لشاشة جوالك الرئيسية أول، وافتحه من هناك','push.denied':'مقفلة من إعدادات الجوال: فعّلها لـ Booksle من هناك','push.unsup':'متصفحك ما يدعم الإشعارات',
+ 'push.okT':'تمام، بيوصلك إشعار لما يجيك شي','push.installT':'الإشعارات تشتغل من التطبيق على الشاشة الرئيسية','push.failT':'ما قدرنا نفعّلها، جرّب مرة ثانية',
+ 'lang':'اللغة','lang.sub':'Language · لغة التطبيق ولغة الكتب','interests':'اهتمامات القراءة','interests.sub':'شريك القراءة والمختارات تتبعها','picked':'{0} مختار','none':'ولا شي',
+ 'g.privsec':'الخصوصية والأمان','privacy':'الخصوصية','privacy.sub':'حساب خاص، مين يشوفك ويراسلك، والحظر','signsec':'تسجيل الدخول والأمان','signsec.sub':'الإيميل، كلمة المرور، وتذكّر الجهاز',
+ 'g.admin':'الإدارة','admin.row':'طلبات الكتب والمراجعات','admin.sub':'تشوفها أنت بس','logout':'تسجيل الخروج','loggedOut':'سجّلت خروج',
+ 'del':'حذف الحساب','del.sub':'حسابك ويومياتك ومراجعاتك تنحذف نهائيًا','del.hint':'يفتح صفحة تأكيد. ما ينحذف شي من ضغطة وحدة.','foot':'Booksle · نكتشف الكتب، ما نبيعها',
+ 'applang':'لغة التطبيق','applang.sub':'App language','applang.hint':'الأزرار والقوائم والصفحات. لما تختار English، التطبيق كله ينقلب ويصير من اليسار.','soon':'قريبًا','soonT':'الإنجليزي قريبًا، نخلّص ترجمة باقي التطبيق أول',
+ 'booklang':'لغة الكتب','booklang.sub':'أي طبعات الكتب نوريك أول','booklang.hint':'مراجعات القرّاء تبقى باللغة اللي انكتبت فيها.','bl.ar':'عربي','bl.both':'الاثنين',
+ 'g.yours':'حسابك','priv':'حساب خاص','priv.on':'يومياتك وريفيوهاتك يشوفها بس اللي توافق على متابعتهم، وتقييمك يدخل في متوسط الكتاب بدون اسمك.','priv.off':'أي أحد يشوف صفحتك ويومياتك، والريفيو اللي تختار له «تحت الكتاب» يطلع لكل القرّاء.',
+ 'priv.confirm':'تخلّي حسابك عام؟ أي أحد بيشوف يومياتك، وأي طلبات متابعة معلّقة تنقبل.','priv.onT':'صار حسابك خاص','priv.offT':'صار حسابك عام',
+ 'g.lists':'قوائمك','fvis':'مين يشوف قائمة متابعيني','fgvis':'مين يشوف قائمة اللي أتابعهم','everyone':'الكل','nobody':'ولا أحد','following':'اللي أتابعهم','lists.hint':'لو حسابك خاص، القوائم تنقفل عن غير المتابِعين مهما اخترت هنا.',
+ 'g.msgs':'الرسائل','dmp':'مين يقدر يراسلني','g.block':'الحظر','blocked':'الحسابات المحظورة','block.hint':'اللي تحظره ما يشوف صفحتك ولا يقدر يراسلك.',
+ 'g.signin':'الدخول','email':'الإيميل','pw':'غيّر كلمة المرور','rem':'خلّني مسجّل في هذا الجهاز','rem.sub':'ما نسألك عن الدخول مرة ثانية لين تسجّل خروج بنفسك.','rem.onT':'بنخليك مسجّل في هذا الجهاز','rem.offT':'بنطلب منك الدخول إذا انمسحت بيانات المتصفح',
+ 'g.device':'هذا الجهاز','wipe':'امسح بياناتي من هذا الجهاز','wipe.acc':'ويسجّل خروجك هنا. حسابك وما فيه يبقى محفوظ','wipe.guest':'مكتبتك وقوائمك تنمسح','wipe.confirm':'اضغط مرة ثانية للتأكيد',
+ 'saved':'حفظناها','saveFail':'ما قدرنا نحفظها'
+},en:{
+ 'tab.home':'Home','tab.advisor':'Reading partner','tab.browse':'Browse','tab.library':'Library','tab.me':'Profile','tab.nav':'Navigation','back':'Back',
+ 'set.title':'Settings','set.edit':'Edit profile','set.pickUser':'Choose a username','set.guestT':'You’re not signed in','set.guestS':'Sign in to save your library and get your own page','set.signin':'Sign in','set.reader':'Booksle reader',
+ 'g.prefs':'Preferences','theme':'Appearance','th.auto':'Auto','th.light':'Light','th.dark':'Dark',
+ 'push':'Notifications','push.sub':'When you get a message or a follow request','push.install':'Add Booksle to your home screen first, then open it from there','push.denied':'Turned off in your phone settings: turn them on for Booksle there','push.unsup':'Your browser doesn’t support notifications',
+ 'push.okT':'Done, we’ll notify you when something comes in','push.installT':'Notifications work from the home-screen app','push.failT':'Couldn’t turn them on, try again',
+ 'lang':'Language','lang.sub':'اللغة · App and book language','interests':'Reading interests','interests.sub':'Your reading partner and picks follow these','picked':'{0} picked','none':'None',
+ 'g.privsec':'Privacy & security','privacy':'Privacy','privacy.sub':'Private account, who can see and message you, blocking','signsec':'Sign-in & security','signsec.sub':'Email, password and remember this device',
+ 'g.admin':'Admin','admin.row':'Book requests and reviews','admin.sub':'Only you can see this','logout':'Log out','loggedOut':'You’re signed out',
+ 'del':'Delete account','del.sub':'Your account, diary and reviews are deleted for good','del.hint':'Opens a confirmation page. Nothing is deleted in one tap.','foot':'Booksle · We help you find books. We don’t sell them.',
+ 'applang':'App language','applang.sub':'لغة التطبيق','applang.hint':'Buttons, menus and pages. With English, the whole app flips to left-to-right.','soon':'Soon','soonT':'English is coming soon',
+ 'booklang':'Book language','booklang.sub':'Which editions we show you first','booklang.hint':'Readers’ reviews stay in the language they were written in.','bl.ar':'Arabic','bl.both':'Both',
+ 'g.yours':'Your account','priv':'Private account','priv.on':'Only people you approve see your diary and reviews. Your rating still counts in the book’s average, without your name.','priv.off':'Anyone can see your page and diary, and reviews you post «under the book» show to every reader.',
+ 'priv.confirm':'Make your account public? Anyone will see your diary, and pending follow requests will be accepted.','priv.onT':'Your account is now private','priv.offT':'Your account is now public',
+ 'g.lists':'Your lists','fvis':'Who can see my followers','fgvis':'Who can see who I follow','everyone':'Everyone','nobody':'No one','following':'People I follow','lists.hint':'If your account is private, your lists are hidden from non-followers whatever you pick here.',
+ 'g.msgs':'Messages','dmp':'Who can message me','g.block':'Blocking','blocked':'Blocked accounts','block.hint':'People you block can’t see your page or message you.',
+ 'g.signin':'Sign-in','email':'Email','pw':'Change password','rem':'Keep me signed in on this device','rem.sub':'We won’t ask you to sign in again until you sign out yourself.','rem.onT':'You’ll stay signed in on this device','rem.offT':'We’ll ask you to sign in if browser data is cleared',
+ 'g.device':'This device','wipe':'Clear my data from this device','wipe.acc':'And signs you out here. Your account and everything in it stays saved','wipe.guest':'Your library and lists are cleared','wipe.confirm':'Tap again to confirm',
+ 'saved':'Saved','saveFail':'Couldn’t save it'
+}};
+function T(k,...a){let s=STR[UIL][k]??STR.ar[k]??k;a.forEach((x,i)=>{s=s.split('{'+i+'}').join(x)});return s}
+/* switching reloads the app so every screen (and the tab bar from the server) redraws in the new language */
+function setUiLang(l){try{localStorage.setItem('bookly-ui-lang',l==='en'?'en':'ar')}catch(e){}location.reload()}
+document.documentElement.lang=UIL;document.documentElement.dir=UIL==='en'?'ltr':'rtl';
+{const nav=document.querySelector('.tabbar');if(nav){nav.setAttribute('aria-label',T('tab.nav'));if(UIL!=='ar')nav.querySelectorAll('a[data-v]').forEach(a=>{const n=[...a.childNodes].find(x=>x.nodeType===3&&x.textContent.trim());if(n)n.textContent=T('tab.'+a.dataset.v)})}}
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const OL={ar:'العربية',en:'الإنجليزية',zh:'الصينية',ja:'اليابانية',ko:'الكورية',tr:'التركية',fa:'الفارسية',ur:'الأردية',hi:'الهندية',sv:'السويدية',da:'الدنماركية',nl:'الهولندية',pl:'البولندية',cs:'التشيكية',sr:'الصربية',hu:'المجرية',fr:'الفرنسية',ru:'الروسية',es:'الإسبانية',pt:'البرتغالية',de:'الألمانية',no:'النرويجية',it:'الإيطالية',he:'العبرية',el:'اليونانية'};
 const PAL=['#2f5d50','#7a2638','#2f6fa8','#8a5a1f','#5a3d6b','#3c4a5c','#c0662a','#4e7d3a','#54616e','#9c7a2a','#355c7d','#a8452f','#2e7d8c','#6b4a2b','#4a6b8a','#5f7a3a','#8a3b55','#1f6f5c','#5b1f2a','#24384a'];
@@ -136,7 +188,7 @@ function setTheme(t){try{localStorage.setItem('bookly-theme',t)}catch(e){}applyT
 applyTheme();
 const TBI={advisor:'<svg viewBox="0 0 24 24"><path d="M7.3 3h9.4a2.3 2.3 0 0 1 2.3 2.3v10.9a2.3 2.3 0 0 1-2.3 2.3H7.3A2.3 2.3 0 0 1 5 16.2V5.3A2.3 2.3 0 0 1 7.3 3z"/><path d="M15.8 3v15.5"/><path d="M11.6 18.5v2.6l-1.2-.9-1.2.9v-2.6"/><circle cx="8.5" cy="9.8" r="1.1" style="fill:currentColor;stroke:none"/><circle cx="12.3" cy="9.8" r="1.1" style="fill:currentColor;stroke:none"/><path d="M8.5 13c1.1 1.3 2.7 1.3 3.8 0"/></svg>',library:'<svg viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4z"/><path d="m15 5 3.6-.9 3 15.5-3.7.9z"/></svg>',browse:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'};
 function topbar(o){o=o||{};const prof=ACC?avatarHTML(PROF):ICO.user;
-  return `<header class="tb${o.acc?' acc':''}"><div class="tb-in">${o.back?`<button class="tb-i" data-back aria-label="رجوع">${ICO.back}</button>`:''}${o.brand?`<a class="brand" href="#home"><i></i>Booksle</a>`:(o.title&&o.mark?`<h1 class="tb-t mk"><i class="tb-mk" aria-hidden="true"></i><span>${o.title}</span></h1>`:o.title?`<h1 class="tb-t"><span>${o.title}</span>${o.ic==='browse'?`<svg class="tb-ring" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M18 34C12 14 70 4 120 6s76 14 70 30-70 22-120 19S6 44 14 28c6-10 26-16 46-17"/></svg>`:''}</h1>`:'<span class="tb-sp"></span>')}
+  return `<header class="tb${o.acc?' acc':''}"><div class="tb-in">${o.back?`<button class="tb-i" data-back aria-label="${T('back')}">${ICO.back}</button>`:''}${o.brand?`<a class="brand" href="#home"><i></i>Booksle</a>`:(o.title&&o.mark?`<h1 class="tb-t mk"><i class="tb-mk" aria-hidden="true"></i><span>${o.title}</span></h1>`:o.title?`<h1 class="tb-t"><span>${o.title}</span>${o.ic==='browse'?`<svg class="tb-ring" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M18 34C12 14 70 4 120 6s76 14 70 30-70 22-120 19S6 44 14 28c6-10 26-16 46-17"/></svg>`:''}</h1>`:'<span class="tb-sp"></span>')}
    <div class="tb-a">${o.extra||''}<button class="tb-i" data-scan aria-label="امسح باركود كتاب">${IC.scan}</button>${o.noProf?'':`<button class="tb-i tb-p" data-prof aria-label="${ACC?'حسابي':'دخول والإعدادات'}">${prof}</button>`}</div></div></header>`}
 document.addEventListener('click',e=>{const t=e.target;
   if(t.closest('[data-theme-t]')){setTheme(isDark()?'light':'dark');return}
@@ -306,7 +358,7 @@ function results(){const r=$('res'),q=norm(bq.trim());
   r.innerHTML=(auth.length?`<div class="sec"><h2>كتّاب</h2></div>${auth.map(authorRow).join('')}`:'')+
    (subs.length?`<div class="sec"><h2>تصنيفات</h2></div><div class="chips">${subs.map(([k,i,n])=>`<a class="chip" href="#cat-${k}${i!=null?'-'+i:''}">${esc(n)}</a>`).join('')}</div>`:'')+
    (books.length?`<div class="sec"><h2>كتب</h2><span class="sub">${num(books.length)}</span></div>${gridHTML(books)}`:'')+
-   (!books.length&&!auth.length&&!subs.length?`<div class="empty"><b>ما لقينا شي</b>${is?'هذا الـ ISBN مو موجود في Booksle للحين. <button class="btn sm" data-scan style="margin-top:10px">أضفه لمكتبتك</button>':'جرّب كلمة أقصر، أو اسأل شريك القراءة.'}<button class="btn sm acc" data-req style="margin-top:12px">ما لقيته؟ اطلب نضيفه</button></div>`:`<button class="req-l" data-req>ما لقيت الكتاب اللي تدوره؟ <b>اطلب نضيفه</b></button>`);wireGrid(r)}
+   (!books.length&&!auth.length&&!subs.length?`<div class="empty"><b>ما لقينا شي</b>${is?'هذا الـ ISBN مو موجود في Booksle للحين. <button class="btn sm" data-scan style="margin-top:10px">أضفه لمكتبتك</button>':'جرّب كلمة أقصر، أو اسأل شريك القراءة.'}${is||!bq.trim()?`<button class="btn sm acc" data-req style="margin-top:12px">ما لقيته؟ اطلب نضيفه</button>`:`<button class="btn sm acc" data-req="${esc(bq.trim())}" style="margin-top:12px">اطلب إضافة «${esc(bq.trim().slice(0,40))}»</button>`}</div>`:`<button class="req-l" data-req>ما لقيت الكتاب اللي تدوره؟ <b>اطلب نضيفه</b></button>`);wireGrid(r)}
 const authorsTop=()=>{const m=AUC();if(authorsTop.m!==m){authorsTop.m=m;authorsTop.l=Object.keys(AU).sort((a,b)=>(m[b]||0)-(m[a]||0))}return authorsTop.l};
 const authorRow=k=>{const c=AUC()[k]||0;return `<a class="arow" href="#author-${k}"><span class="av" style="background:${PAL[hash(k)%PAL.length]}">${esc(AU[k][0].replace(/^ال/,'')[0])}</span><span><b>${esc(AU[k][0])}</b><small><span dir="ltr">${esc(AU[k][1])}</span> · ${esc(AU[k][2])}</small></span><span class="c">${num(c)}</span></a>`};
 function catPage(k,si){const c=CATBY[k],v=$('view');if(!c){location.hash='#browse';return}
@@ -738,7 +790,7 @@ function route(keep){const h=location.hash.slice(1)||'home';if(!keep)closeSheet(
   let tab=TAB[v]||((v==='u'&&PROF&&PROF.username&&h.slice(2).toLowerCase()===PROF.username)||(v==='shelf'&&PROF&&PROF.username&&h.split('-').slice(2).join('-').toLowerCase()===PROF.username)?'me':route.tab||'home');route.tab=tab;
   document.querySelectorAll('.tabbar a[data-v]').forEach(a=>{a.dataset.v===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
   if(v==='home')home();else if(v==='advisor')advisor();else if(v==='browse')browse();else if(v==='library')library(h.split('-')[1]||'shelf');
-  else if(v==='book')bookPage(h.slice(5));else if(v==='u')userPage(decodeURIComponent(h.slice(2)));else if(v==='me')mePage();else if(v==='settings')settingsPage();else if(v==='edit')editPage();else if(v==='inbox')inboxPage();else if(v==='notifs')notifsPage();else if(v==='admin')adminPage();else if(v==='dm')dmPage(decodeURIComponent(h.slice(3)));else if(v==='shelf'){const kd=h.split('-')[1];shelfPage(kd,decodeURIComponent(h.slice(7+kd.length)))}else if(v==='author')authorPage(h.slice(7));else if(v==='cat'){const[,k,i]=h.split('-');catPage(k,i!=null?+i:null)}else{location.hash='#home';return}
+  else if(v==='book')bookPage(h.slice(5));else if(v==='u')userPage(decodeURIComponent(h.slice(2)));else if(v==='me')mePage();else if(v==='settings')settingsPage(h.split('-')[1]);else if(v==='edit')editPage();else if(v==='inbox')inboxPage();else if(v==='notifs')notifsPage();else if(v==='admin')adminPage();else if(v==='dm')dmPage(decodeURIComponent(h.slice(3)));else if(v==='shelf'){const kd=h.split('-')[1];shelfPage(kd,decodeURIComponent(h.slice(7+kd.length)))}else if(v==='author')authorPage(h.slice(7));else if(v==='cat'){const[,k,i]=h.split('-');catPage(k,i!=null?+i:null)}else{location.hash='#home';return}
   if(!keep)scrollTo(0,0)}
 function render(keep){const y=scrollY;route(!!keep);if(keep)scrollTo(0,y)}
 const RMQ=matchMedia('(prefers-reduced-motion: reduce)');
