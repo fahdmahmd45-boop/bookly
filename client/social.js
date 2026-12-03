@@ -190,14 +190,14 @@ function myWall(){let imgs=[...new Set(Object.keys(S.lib).map(id=>W[id]).filter(
 /* ---------- my page: #me ---------- */
 async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',noProf:1,extra:(ACC?`<a class="tb-i tb-msg" href="#notifs" aria-label="التنبيهات">${BELL}<i data-ntn>${BADGE.nt?num(BADGE.nt):''}</i></a><a class="tb-i tb-msg" href="#inbox" aria-label="الرسائل">${MSG}<i data-dmn>${BADGE.dm?num(BADGE.dm):''}</i></a>`:'')+`<a class="tb-i" href="#settings" aria-label="الإعدادات">${GEAR}</a>`});
   if(!ACC){v.innerHTML=`<section class="scr me">${tb}<div class="me-hero guest">${myWall()}<div class="me-in"><span class="me-ring"><span class="av xl me-ghost">${ICO.user}</span></span>
-      <h1>صفحتك في Bookly</h1><p class="me-bio">يومياتك، تقييماتك، أفضل ٤ كتب عندك، وأصحابك اللي يقرون. ومكتبتك محفوظة في أي جهاز.</p>
+      <h1>صفحتك في Booksle</h1><p class="me-bio">يومياتك، تقييماتك، أفضل ٤ كتب عندك، وأصحابك اللي يقرون. ومكتبتك محفوظة في أي جهاز.</p>
       <div class="me-cta"><button class="btn acc" id="meUp">سوِّ حساب</button><button class="btn glass" id="meIn">عندي حساب</button></div></div></div>
       <a class="row solo" href="#settings"><span class="row-i">${GEAR}</span><span class="row-t">الإعدادات<small>المظهر، لغة القراءة، وش يعجبك</small></span>${CHEV}</a></section>`;
     $('meUp').onclick=()=>accountSheet('signup');$('meIn').onclick=()=>accountSheet('signin');return}
   if(!PROF){v.innerHTML=`<section class="scr me">${tb}<div class="up-load"><i></i></div></section>`;try{PROF=await SA().me()}catch(e){}
     if(route.cur!=='me')return;if(!PROF){v.innerHTML=`<section class="scr me">${tb}<div class="empty"><b>ما قدرنا نجيب صفحتك</b><span>تأكد من الاتصال وجرّب مرة ثانية.</span><a href="#me" onclick="setTimeout(()=>render(),0)">جرّب مرة ثانية</a></div></section>`;return}}
   if(!PROF.username){v.innerHTML=`<section class="scr me">${tb}<div class="me-hero">${myWall()}<div class="me-in"><span class="me-ring">${avatarHTML(PROF,'xl')}</span>
-      <h1>${esc(PROF.display_name||ACC.name||'قارئ Bookly')}</h1><p class="me-bio">اختار يوزر عشان تصير لك صفحة، وتكتب ريفيوهات، ويلقاك أصحابك.</p>
+      <h1>${esc(PROF.display_name||ACC.name||'قارئ Booksle')}</h1><p class="me-bio">اختار يوزر عشان تصير لك صفحة، وتكتب ريفيوهات، ويلقاك أصحابك.</p>
       <div class="me-cta"><button class="btn acc" id="meUn">اختار يوزرك</button></div></div></div></section>`;$('meUn').onclick=()=>usernameSheet(()=>mePage());return}
   const draw=(p,reqs,diary)=>{const c=p.counts||{},name=p.display_name||p.username;
     v.innerHTML=`<section class="scr me">${tb}
@@ -216,7 +216,7 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
     v.querySelector('[data-ul=diary]').onclick=e=>{e.preventDefault();$('diary').scrollIntoView({behavior:'smooth'})};wireShelves(v,p);
     v.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{const r=(diary||[]).find(x=>String(x.id)===b.dataset.sh);if(r)shareReview(r.work_id,r)});
     v.querySelectorAll('button[data-ul]').forEach(b=>b.onclick=()=>followListSheet(p,b.dataset.ul));
-    $('meShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Bookly');{const ma=$('meAv');if(ma)ma.onclick=()=>pickAvatar(()=>{if(route.cur==='me')mePage()})}$('meFind').onclick=()=>findReadersSheet();$('meRev').onclick=()=>bookPickSheet();
+    $('meShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Booksle');{const ma=$('meAv');if(ma)ma.onclick=()=>pickAvatar(()=>{if(route.cur==='me')mePage()})}$('meFind').onclick=()=>findReadersSheet();$('meRev').onclick=()=>bookPickSheet();
     v.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().acceptFollower(b.dataset.ok);toast('وافقت');mePage.at=0;mePage()}catch(e){b.disabled=false;toast('ما قدرنا')}});
     v.querySelectorAll('[data-no]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().removeFollower(b.dataset.no);mePage.at=0;mePage()}catch(e){b.disabled=false;toast('ما قدرنا')}})};
   /* paint at once from what we have, then fill in counts, requests and diary */
@@ -233,7 +233,7 @@ function settingsPage(){const v=$('view'),t=theme(),A=SA(),p=PROF;
   const row=(id,ic,label,sub,val,cls)=>`<button class="row${cls?' '+cls:''}" id="${id}"><span class="row-i">${ic}</span><span class="row-t">${label}${sub?`<small>${sub}</small>`:''}</span>${val!=null?`<span class="row-v">${val}</span>`:''}${cls==='danger'?'':CHEV}</button>`;
   const likesN=S.likes.length;
   v.innerHTML=`<section class="scr st">${topbar({back:1,title:'الإعدادات',noProf:1})}
-   ${ACC?`<a class="row prof" href="${p&&p.username?'#edit':'#me'}">${avatarHTML(p,'lg')}<span class="row-t"><b>${esc((p&&p.display_name)||ACC.name||'قارئ Bookly')}</b><small dir="ltr">${p&&p.username?'@'+esc(p.username):'اختار يوزرك'}</small></span><span class="row-v">عدّل</span>${CHEV}</a>`
+   ${ACC?`<a class="row prof" href="${p&&p.username?'#edit':'#me'}">${avatarHTML(p,'lg')}<span class="row-t"><b>${esc((p&&p.display_name)||ACC.name||'قارئ Booksle')}</b><small dir="ltr">${p&&p.username?'@'+esc(p.username):'اختار يوزرك'}</small></span><span class="row-v">عدّل</span>${CHEV}</a>`
      :`<div class="row prof"><span class="av lg me-ghost">${ICO.user}</span><span class="row-t"><b>ما سجّلت دخول</b><small>سجّل عشان تنحفظ مكتبتك وتصير لك صفحة</small></span><button class="btn sm acc" id="sIn">دخول</button></div>`}
    ${ACC&&p&&p.username?`<div class="grp-h">الخصوصية</div><div class="grp-b">
      <label class="row sw-row"><span class="row-i">${LOCK}</span><span class="row-t">حساب خاص<small id="pvn"></small></span><input type="checkbox" class="sw" id="swPriv" ${p.is_private?'checked':''}></label>
@@ -241,7 +241,7 @@ function settingsPage(){const v=$('view'),t=theme(),A=SA(),p=PROF;
        .map(([k,l,opts])=>`<div class="row col"><span class="row-t">${l}</span><div class="seg" role="group">${opts.map(([v,n])=>`<button data-pv="${k}" data-v="${v}" aria-pressed="${(p[k]||'everyone')===v}">${n}</button>`).join('')}</div></div>`).join('')}
      ${row('sBlk',BLOCKI,'الحسابات المحظورة')}</div>
     <div class="grp-h">الكتب</div><div class="grp-b">
-     ${row('sReqB',PLUSB,'اطلب إضافة كتاب','ما لقيت كتابك في Bookly؟ نراجعه ونضيفه')}
+     ${row('sReqB',PLUSB,'اطلب إضافة كتاب','ما لقيت كتابك في Booksle؟ نراجعه ونضيفه')}
      ${row('sMyReq',LISTI,'طلباتي')}</div>
     <div class="grp-h">القرّاء</div><div class="grp-b">
      ${row('sMsg',MSG,'الرسائل','','<span class="req-n" data-dmn></span>')}
@@ -258,7 +258,7 @@ function settingsPage(){const v=$('view'),t=theme(),A=SA(),p=PROF;
      ${row('sPw',KEY,'غيّر كلمة المرور')}
      ${row('sOut',OUT,'تسجيل خروج','','','danger')}${row('sDel',TRASH,'احذف حسابي','حسابك وكل بياناته تنحذف نهائيًا','','danger')}</div>`:''}
    <div class="grp-h">هذا الجهاز</div><div class="grp-b">${row('wipe',TRASH,'امسح بياناتي من هذا الجهاز',ACC?'ويسجّل خروجك هنا. حسابك وما فيه يبقى محفوظ':'مكتبتك وقوائمك تنمسح','','danger')}</div>
-   <p class="st-foot">Bookly · نكتشف الكتب، ما نبيعها</p></section>`;
+   <p class="st-foot">Booksle · نكتشف الكتب، ما نبيعها</p></section>`;
   const q=s=>v.querySelectorAll(s);
   q('[data-th]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.th);q('[data-th]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   q('[data-lang]').forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;save();q('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
@@ -278,7 +278,7 @@ function settingsPage(){const v=$('view'),t=theme(),A=SA(),p=PROF;
   $('sReq').onclick=()=>requestsSheet();$('sBlk').onclick=()=>blocksSheet();$('sReqB').onclick=()=>requestSheet('');$('sMyReq').onclick=()=>myRequestsSheet();$('sMsg').onclick=()=>{location.hash='#inbox'};
   v.querySelectorAll('[data-pv]').forEach(b=>b.onclick=async()=>{const k=b.dataset.pv,val=b.dataset.v,grp=v.querySelectorAll(`[data-pv="${k}"]`),was=PROF[k];
     grp.forEach(x=>x.setAttribute('aria-pressed',x===b));try{PROF=await SA().updateProfile({[k]:val});toast('حفظناها')}catch(e){grp.forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===(was||'everyone')));toast('ما قدرنا نحفظها')}});
-  A.rpc('is_admin').then(ok=>{if(!ok||route.cur!=='settings')return;const f=v.querySelector('.st-foot');f&&f.insertAdjacentHTML('beforebegin',`<div class="grp-h">الإدارة</div><div class="grp-b"><a class="row" href="#admin"><span class="row-i">${GEAR}</span><span class="row-t">طلبات الكتب والمراجعات<small>تشوفها أنت بس</small></span>${CHEV}</a></div>`)}).catch(()=>{});$('sFind').onclick=()=>findReadersSheet();$('sShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Bookly');
+  A.rpc('is_admin').then(ok=>{if(!ok||route.cur!=='settings')return;const f=v.querySelector('.st-foot');f&&f.insertAdjacentHTML('beforebegin',`<div class="grp-h">الإدارة</div><div class="grp-b"><a class="row" href="#admin"><span class="row-i">${GEAR}</span><span class="row-t">طلبات الكتب والمراجعات<small>تشوفها أنت بس</small></span>${CHEV}</a></div>`)}).catch(()=>{});$('sFind').onclick=()=>findReadersSheet();$('sShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Booksle');
   A.rpc('follow_requests').then(r=>{const n=$('reqN');if(n)n.textContent=r&&r.length?num(r.length):'';reqBadge(r&&r.length)}).catch(()=>{})}
 function likesSheet(){openSheet(shHead('وش يعجبك')+`<p class="sub" style="margin-top:0">اختار اللي يشدّك، ونرشّح لك على أساسه.</p><div class="chips">${[...MOODS,...CATS.map(c=>c[0])].map(x=>`<button class="chip" data-like="${x}" aria-pressed="${S.likes.includes(x)}">${CATBY[x]?CATBY[x][1]:x}</button>`).join('')}</div><button class="btn acc wide" data-close style="margin-top:16px">تم</button>`);
   $('sheetIn').querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>{const x=b.dataset.like;S.likes.includes(x)?S.likes=S.likes.filter(y=>y!==x):S.likes.push(x);save();b.setAttribute('aria-pressed',S.likes.includes(x));const rv=document.querySelector('#sLikes .row-v');if(rv)rv.textContent=S.likes.length?num(S.likes.length)+' مختار':'ولا شي'})}
@@ -319,7 +319,7 @@ async function userPage(u){const v=$('view');u=String(u||'').toLowerCase();const
     if(!p.can_view){toast('الحساب خاص');return}if(p[k+'_hidden']){toast('صاحب الحساب مخفي القائمة');return}followListSheet(p,k)});
   const um=$('upMore');if(um)um.onclick=()=>userMenu(p.username,p.i_blocked,()=>{UCACHE&&delete UCACHE[u];userPage(u)},p.follows_me&&!p.i_blocked?p.id:null);
   const ub=$('upUnblock');if(ub)ub.onclick=()=>userMenu(p.username,true,()=>userPage(u));
-  if(p.me){$('upEdit').onclick=()=>{location.hash='#edit'};$('upShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Bookly');
+  if(p.me){$('upEdit').onclick=()=>{location.hash='#edit'};$('upShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Booksle');
 }
   const fb=$('upFollow');if(fb)fb.onclick=async()=>{if(!ACC){accountSheet('signin');return}if(!needUser(()=>userPage(u)))return;fb.disabled=true;
     try{if(p.follow){if(p.follow==='accepted'&&!confirm('تلغي متابعة @'+p.username+'؟')){fb.disabled=false;return}await SA().unfollow(p.id);toast(p.follow==='pending'?'سحبت الطلب':'ألغيت المتابعة')}
@@ -440,7 +440,7 @@ function bookPickSheet(){if(!ACC){accountSheet('signin');return}if(!needUser(()=
     <button class="req-l" id="bpr">ما لقيت الكتاب؟ <b>اطلب نضيفه</b></button>`);
   const mine=Object.keys(S.lib).filter(id=>W[id]&&!W[id].custom&&L(id).st==='read');
   const list=q=>{const n=norm(q);const ws=(n.length<2?mine.map(id=>W[id]):catalog().filter(w=>!w.custom&&norm(Object.values(w.eds).map(x=>x.t).join(' ')+' '+aName(w,'ar')+' '+aName(w,'en')).includes(n))).slice(0,20);
-    $('bpl').innerHTML=(n.length<2&&ws.length?'<div class="set-h" style="margin-top:4px">من اللي قرأتها</div>':'')+(ws.map(w=>`<button type="button" class="lk-row" data-w="${w.id}"><span class="lk-cov">${face(w,edOf(w))}</span><span><b>${esc(edOf(w).t)}</b><small>${esc(aName(w,'ar'))}</small></span></button>`).join('')||(n.length<2?'':'<p class="sub">ما لقيناه في Bookly.</p>'))};
+    $('bpl').innerHTML=(n.length<2&&ws.length?'<div class="set-h" style="margin-top:4px">من اللي قرأتها</div>':'')+(ws.map(w=>`<button type="button" class="lk-row" data-w="${w.id}"><span class="lk-cov">${face(w,edOf(w))}</span><span><b>${esc(edOf(w).t)}</b><small>${esc(aName(w,'ar'))}</small></span></button>`).join('')||(n.length<2?'':'<p class="sub">ما لقيناه في Booksle.</p>'))};
   list('');$('bpq').oninput=e=>list(e.target.value.trim());
   $('bpl').onclick=e=>{const b=e.target.closest('[data-w]');if(b)reviewSheet(b.dataset.w)};
   $('bpr').onclick=()=>requestSheet($('bpq').value.trim())}
@@ -448,7 +448,7 @@ function bookPickSheet(){if(!ACC){accountSheet('signin');return}if(!needUser(()=
 /* ---------- ask for a book that isn't in the catalogue (a person checks it before it goes in) ---------- */
 function requestSheet(title,msg,draft){if(!ACC){toast('سجّل دخول عشان تطلب كتاب');accountSheet('signin');return}if(!needUser(()=>requestSheet(title)))return;
   const d=draft||{title:title||'',author:'',isbn:'',note:''};
-  openSheet(shHead('اطلب إضافة كتاب')+`<p class="sub" style="margin-top:0">نراجع البيانات ونتأكد منها، وإذا اعتمدناه يصير في Bookly للكل وتقدر تقيّمه.</p>
+  openSheet(shHead('اطلب إضافة كتاب')+`<p class="sub" style="margin-top:0">نراجع البيانات ونتأكد منها، وإذا اعتمدناه يصير في Booksle للكل وتقدر تقيّمه.</p>
     <form id="rqf"><label class="field"><span>اسم الكتاب</span><input id="rqt" maxlength="160" value="${esc(d.title)}" dir="auto" required></label>
     <label class="field"><span>الكاتب</span><input id="rqa" maxlength="120" value="${esc(d.author)}" dir="auto"></label>
     <label class="field"><span>ISBN <small>إن وجد</small></span><input id="rqi" maxlength="20" value="${esc(d.isbn)}" dir="ltr" inputmode="numeric"></label>
@@ -459,7 +459,7 @@ function requestSheet(title,msg,draft){if(!ACC){toast('سجّل دخول عشا�
   $('rqf').onsubmit=async e=>{e.preventDefault();const c={title:$('rqt').value.trim(),author:$('rqa').value.trim(),isbn:$('rqi').value.trim(),note:$('rqn').value.trim()};
     if(c.title.length<2)return requestSheet(null,'اكتب اسم الكتاب.',c);
     const dup=catalog().find(w=>!w.custom&&Object.values(w.eds).some(x=>norm(x.t)===norm(c.title)));
-    if(dup&&!draft)return requestSheet(null,'فيه كتاب بنفس الاسم في Bookly: «'+edOf(dup).t+'» لـ'+aName(dup,'ar')+'. إذا هو غيره اضغط أرسل مرة ثانية.',{...c,_dup:1});
+    if(dup&&!draft)return requestSheet(null,'فيه كتاب بنفس الاسم في Booksle: «'+edOf(dup).t+'» لـ'+aName(dup,'ar')+'. إذا هو غيره اضغط أرسل مرة ثانية.',{...c,_dup:1});
     busyBtn('rqb','نرسل…');
     try{await SA().requestBook(c);closeSheet();toast('وصل طلبك. تلقاه في الإعدادات ← طلباتي')}
     catch(x){requestSheet(null,/too_many/.test(x.message)?'وصلت حد الطلبات اليوم، جرّب بكرة.':'ما قدرنا نرسله. جرّب مرة ثانية.',c)}}}
@@ -599,7 +599,7 @@ async function adminPage(tab){const v=$('view');tab=tab||adminPage.tab||'req';ad
         <div class="adm-2"><label class="field"><span>اللغة</span><select name="l"><option value="ar">عربي</option><option value="en">English</option></select></label><label class="field"><span>سنة النشر</span><input name="y" inputmode="numeric" maxlength="6"></label></div>
         <div class="adm-2"><label class="field"><span>الناشر</span><input name="p"></label><label class="field"><span>ISBN</span><input name="i" value="${esc(r.isbn||'')}" dir="ltr"></label></div>
         <label class="field"><span>نبذة بدون حرق</span><textarea name="d" rows="3" maxlength="1200" placeholder="الموضوع، الفترة، الأسلوب، لمين يناسب"></textarea></label>
-        <label class="field"><span>أو هو موجود أصلًا؟ اكتب رقم الكتاب في Bookly</span><input name="x" dir="ltr" placeholder="مثلًا shaqqa"></label>
+        <label class="field"><span>أو هو موجود أصلًا؟ اكتب رقم الكتاب في Booksle</span><input name="x" dir="ltr" placeholder="مثلًا shaqqa"></label>
         <div class="adm-b"><button class="btn acc" data-ok>اعتمد وأضفه</button><button type="button" class="btn" data-no>ارفض</button></div></form>`).join(''):'<div class="empty"><b>ما فيه طلبات</b></div>')
     :(rv.length?rv.map(r=>{const w=W[r.work_id];return `<div class="adm-c" data-rv="${r.id}"><div class="adm-h"><b>${w?esc(edOf(w).t):esc(r.work_id)}</b><small><bdi dir="ltr">@${esc(r.username)}</bdi> · ${{pending:'تنتظر',hidden:'مخفية',published:'منشورة'}[r.status]}${r.report_count?' · '+num(r.report_count)+' بلاغ':''}</small>${r.mod_note?`<small class="adm-why">${esc(r.mod_note)}</small>`:''}${(r.reports||[]).length?`<small class="adm-why">البلاغات: ${r.reports.map(esc).join('، ')}</small>`:''}</div>
         ${r.rating?starsHTML(r.rating):''}<div class="rvw-b">${rvParts(r,1)}</div>

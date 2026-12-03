@@ -1,4 +1,4 @@
-/* Bookly — the shelf reveal ("الرف").
+/* Booksle — the shelf reveal ("الرف").
    Lives inside the reading-partner chat. A wooden shelf full of real books from the catalogue; the
    three picks sit on it wrapped in kraft paper, sticking out a little. Tap one: it slides off the
    shelf, turns and stands in front of you (the page dims, no new screen). The clue is printed on a
@@ -208,7 +208,7 @@ function wrapCanvas(rec, num) {
   x.fillStyle = '#2b2620'; lines.forEach((l, i) => { let fs = 30; x.font = `${fs}px ${F}`; while (x.measureText(l).width > lw - 40 && fs > 18) { fs -= 2; x.font = `${fs}px ${F}`; } x.fillText(l, 0, -lh / 2 + 88 + i * 46); });
   x.restore();
   x.save(); x.translate(W * 0.76, H * 0.16); x.rotate(0.28); x.strokeStyle = 'rgba(176,52,34,.72)'; x.lineWidth = 4; x.beginPath(); x.arc(0, 0, 50, 0, 7); x.stroke(); x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 41, 0, 7); x.stroke();
-  x.fillStyle = 'rgba(176,52,34,.8)'; x.font = `22px ${F}`; x.textAlign = 'center'; x.fillText('Bookly', 0, 8); x.restore();
+  x.fillStyle = 'rgba(176,52,34,.8)'; x.font = `22px ${F}`; x.textAlign = 'center'; x.fillText('Booksle', 0, 8); x.restore();
   return cv;
 }
 

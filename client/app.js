@@ -136,7 +136,7 @@ function setTheme(t){try{localStorage.setItem('bookly-theme',t)}catch(e){}applyT
 applyTheme();
 const TBI={advisor:'<svg viewBox="0 0 24 24"><path d="M7.3 3h9.4a2.3 2.3 0 0 1 2.3 2.3v10.9a2.3 2.3 0 0 1-2.3 2.3H7.3A2.3 2.3 0 0 1 5 16.2V5.3A2.3 2.3 0 0 1 7.3 3z"/><path d="M15.8 3v15.5"/><path d="M11.6 18.5v2.6l-1.2-.9-1.2.9v-2.6"/><circle cx="8.5" cy="9.8" r="1.1" style="fill:currentColor;stroke:none"/><circle cx="12.3" cy="9.8" r="1.1" style="fill:currentColor;stroke:none"/><path d="M8.5 13c1.1 1.3 2.7 1.3 3.8 0"/></svg>',library:'<svg viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4z"/><path d="m15 5 3.6-.9 3 15.5-3.7.9z"/></svg>',browse:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'};
 function topbar(o){o=o||{};const prof=ACC?avatarHTML(PROF):ICO.user;
-  return `<header class="tb${o.acc?' acc':''}"><div class="tb-in">${o.back?`<button class="tb-i" data-back aria-label="رجوع">${ICO.back}</button>`:''}${o.brand?`<a class="brand" href="#home"><i></i>Bookly</a>`:(o.title&&o.mark?`<h1 class="tb-t mk"><i class="tb-mk" aria-hidden="true"></i><span>${o.title}</span></h1>`:o.title?`<h1 class="tb-t"><span>${o.title}</span>${o.ic==='browse'?`<svg class="tb-ring" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M18 34C12 14 70 4 120 6s76 14 70 30-70 22-120 19S6 44 14 28c6-10 26-16 46-17"/></svg>`:''}</h1>`:'<span class="tb-sp"></span>')}
+  return `<header class="tb${o.acc?' acc':''}"><div class="tb-in">${o.back?`<button class="tb-i" data-back aria-label="رجوع">${ICO.back}</button>`:''}${o.brand?`<a class="brand" href="#home"><i></i>Booksle</a>`:(o.title&&o.mark?`<h1 class="tb-t mk"><i class="tb-mk" aria-hidden="true"></i><span>${o.title}</span></h1>`:o.title?`<h1 class="tb-t"><span>${o.title}</span>${o.ic==='browse'?`<svg class="tb-ring" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M18 34C12 14 70 4 120 6s76 14 70 30-70 22-120 19S6 44 14 28c6-10 26-16 46-17"/></svg>`:''}</h1>`:'<span class="tb-sp"></span>')}
    <div class="tb-a">${o.extra||''}<button class="tb-i" data-scan aria-label="امسح باركود كتاب">${IC.scan}</button>${o.noProf?'':`<button class="tb-i tb-p" data-prof aria-label="${ACC?'حسابي':'دخول والإعدادات'}">${prof}</button>`}</div></div></header>`}
 document.addEventListener('click',e=>{const t=e.target;
   if(t.closest('[data-theme-t]')){setTheme(isDark()?'light':'dark');return}
@@ -181,7 +181,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 const shHead=t=>`<div class="sh-h"><h3>${t}</h3><button class="x" data-close aria-label="إغلاق">×</button></div>`;
 
 /* ================= HOME ================= */
-/* Bookly picks: a fresh set every week (weeks start Sunday, Riyadh time), always one Ghazi book */
+/* Booksle picks: a fresh set every week (weeks start Sunday, Riyadh time), always one Ghazi book */
 function weekNo(){return Math.floor((Date.now()+3*36e5+4*864e5)/(7*864e5))}
 function seeded(n){let a=n>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 function weekPicks(){if(PICKS&&PICKS.ids&&PICKS.ids.length){const p=PICKS.ids.map(id=>W[id]).filter(w=>w&&edOf(w).img);if(p.length>=3)return p}
@@ -278,7 +278,7 @@ function authorPage(ak){const a=AU[ak],v=$('view');if(!a){v.innerHTML='<section 
   v.innerHTML=`<section class="scr">${topbar({back:1})}
   <div class="au-h"><span class="av" style="background:${PAL[hash(ak)%PAL.length]}">${esc(a[0].replace(/^ال/,'')[0])}</span><div><h1>${esc(a[0])}</h1><p><span dir="ltr">${esc(a[1])}</span> · ${esc(a[2])}</p></div></div>
   <p class="desc">${esc(a[3])}</p>
-  <div class="stats" style="margin-top:14px"><div><b>${num(books.length)}</b><span>كتب في Bookly</span></div><div><b>${num(books.filter(w=>L(w.id).st==='read').length)}</b><span>قرأتها</span></div><div><b>${num(new Set(books.flatMap(catOf)).size)}</b><span>مجالات</span></div></div>
+  <div class="stats" style="margin-top:14px"><div><b>${num(books.length)}</b><span>كتب في Booksle</span></div><div><b>${num(books.filter(w=>L(w.id).st==='read').length)}</b><span>قرأتها</span></div><div><b>${num(new Set(books.flatMap(catOf)).size)}</b><span>مجالات</span></div></div>
   <button class="btn acc" id="askA" style="width:100%;margin-top:14px">اسأل شريك القراءة عن كتب ${esc(a[0])}</button>
   <div class="sec"><h2>كتبه</h2></div><div class="grid">${books.map(w=>{const ed=edOf(w);return `<a class="bc" href="#book-${w.id}">${face(w,ed)}<b ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</b><span>${typeof w.y==='number'?num(w.y):esc(w.y||'')}</span></a>`}).join('')}</div>
   ${rel.length?`<div class="sec"><h2>كتّاب قريبين منه</h2></div>${rel.map(k=>`<a class="arow" href="#author-${k}"><span class="av" style="background:${PAL[hash(k)%PAL.length]}">${esc(AU[k][0].replace(/^ال/,'')[0])}</span><span><b>${esc(AU[k][0])}</b><small><span dir="ltr">${esc(AU[k][1])}</span> · ${esc(AU[k][2])}</small></span><span class="c">←</span></a>`).join('')}`:''}</section>`;
@@ -303,7 +303,7 @@ function results(){const r=$('res'),q=norm(bq.trim());
   r.innerHTML=(auth.length?`<div class="sec"><h2>كتّاب</h2></div>${auth.map(authorRow).join('')}`:'')+
    (subs.length?`<div class="sec"><h2>تصنيفات</h2></div><div class="chips">${subs.map(([k,i,n])=>`<a class="chip" href="#cat-${k}${i!=null?'-'+i:''}">${esc(n)}</a>`).join('')}</div>`:'')+
    (books.length?`<div class="sec"><h2>كتب</h2><span class="sub">${num(books.length)}</span></div>${gridHTML(books)}`:'')+
-   (!books.length&&!auth.length&&!subs.length?`<div class="empty"><b>ما لقينا شي</b>${is?'هذا الـ ISBN مو موجود في Bookly للحين. <button class="btn sm" data-scan style="margin-top:10px">أضفه لمكتبتك</button>':'جرّب كلمة أقصر، أو اسأل شريك القراءة.'}<button class="btn sm acc" data-req style="margin-top:12px">ما لقيته؟ اطلب نضيفه</button></div>`:`<button class="req-l" data-req>ما لقيت الكتاب اللي تدوره؟ <b>اطلب نضيفه</b></button>`);wireGrid(r)}
+   (!books.length&&!auth.length&&!subs.length?`<div class="empty"><b>ما لقينا شي</b>${is?'هذا الـ ISBN مو موجود في Booksle للحين. <button class="btn sm" data-scan style="margin-top:10px">أضفه لمكتبتك</button>':'جرّب كلمة أقصر، أو اسأل شريك القراءة.'}<button class="btn sm acc" data-req style="margin-top:12px">ما لقيته؟ اطلب نضيفه</button></div>`:`<button class="req-l" data-req>ما لقيت الكتاب اللي تدوره؟ <b>اطلب نضيفه</b></button>`);wireGrid(r)}
 const authorsTop=()=>{const m=AUC();if(authorsTop.m!==m){authorsTop.m=m;authorsTop.l=Object.keys(AU).sort((a,b)=>(m[b]||0)-(m[a]||0))}return authorsTop.l};
 const authorRow=k=>{const c=AUC()[k]||0;return `<a class="arow" href="#author-${k}"><span class="av" style="background:${PAL[hash(k)%PAL.length]}">${esc(AU[k][0].replace(/^ال/,'')[0])}</span><span><b>${esc(AU[k][0])}</b><small><span dir="ltr">${esc(AU[k][1])}</span> · ${esc(AU[k][2])}</small></span><span class="c">${num(c)}</span></a>`};
 function catPage(k,si){const c=CATBY[k],v=$('view');if(!c){location.hash='#browse';return}
@@ -419,7 +419,7 @@ function accountSheet(step,email,msg){const A=window.BooklyAuth;if(!A){toast('ت
   const wireGo=()=>document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 
   if(step==='account'){const name=ACC.name||'';
-    openSheet(shHead('حسابي')+`<div class="acc-card"><span class="av lg">${esc(((name||ACC.email)[0]||'?').toUpperCase())}</span><div><b>${esc(name||'قارئ Bookly')}</b><small dir="ltr" style="display:block;text-align:right">${esc(ACC.email)}</small><small>مكتبتك وقوائمك وتقييماتك محفوظة في حسابك، وتلقاها في أي جهاز.</small></div></div>
+    openSheet(shHead('حسابي')+`<div class="acc-card"><span class="av lg">${esc(((name||ACC.email)[0]||'?').toUpperCase())}</span><div><b>${esc(name||'قارئ Booksle')}</b><small dir="ltr" style="display:block;text-align:right">${esc(ACC.email)}</small><small>مكتبتك وقوائمك وتقييماتك محفوظة في حسابك، وتلقاها في أي جهاز.</small></div></div>
      <div class="auth-list"><button class="btn" id="aName">${name?'غيّر اسمك':'أضف اسمك'}</button><button class="btn" id="aPw">غيّر كلمة المرور</button><button class="btn" id="outB">تسجيل خروج</button></div>`);
     $('aName').onclick=()=>accountSheet('name');$('aPw').onclick=()=>accountSheet('newpass');
     $('outB').onclick=async()=>{await push();await A.signOut();closeSheet();toast('سجّلت خروج')};return}
@@ -471,7 +471,7 @@ function accountSheet(step,email,msg){const A=window.BooklyAuth;if(!A){toast('ت
       busyBtn('ab','نحفظ…');try{await A.updatePassword(a);closeSheet();toast('غيّرنا كلمة المرور')}catch(x){accountSheet('newpass','',authErr(x))}};return}}
 function profileSheet(){const A=window.BooklyAuth,t=theme();
   const name=ACC&&ACC.name||'';
-  openSheet(shHead(ACC?'حسابي':'الحساب والإعدادات')+(ACC?`<div class="acc-card">${avatarHTML(PROF,'lg')}<div><b>${esc((PROF&&PROF.display_name)||name||'قارئ Bookly')}</b>${PROF&&PROF.username?`<small dir="ltr" style="display:block;text-align:right">@${esc(PROF.username)}</small>`:''}<small dir="ltr" style="display:block;text-align:right">${esc(ACC.email)}</small></div></div>
+  openSheet(shHead(ACC?'حسابي':'الحساب والإعدادات')+(ACC?`<div class="acc-card">${avatarHTML(PROF,'lg')}<div><b>${esc((PROF&&PROF.display_name)||name||'قارئ Booksle')}</b>${PROF&&PROF.username?`<small dir="ltr" style="display:block;text-align:right">@${esc(PROF.username)}</small>`:''}<small dir="ltr" style="display:block;text-align:right">${esc(ACC.email)}</small></div></div>
       ${PROF&&PROF.username?`<div class="auth-list two"><a class="btn acc" href="#u-${esc(PROF.username)}" data-close>صفحتي</a><button class="btn" id="aEdit">عدّل صفحتي</button></div>`:`<button class="btn acc wide" id="aUser">اختار يوزرك</button><p class="auth-note">عشان يكون لك صفحة، وتكتب ريفيوهات، ويلقاك أصحابك.</p>`}
       <div class="auth-list two"><button class="btn" id="aFind">ابحث عن قرّاء</button><button class="btn" id="aReq">طلبات المتابعة<span class="req-n" id="reqN"></span></button></div>
       <div class="auth-list two"><button class="btn" id="aPw">غيّر كلمة المرور</button><button class="btn" id="outB">تسجيل خروج</button></div>`
@@ -516,7 +516,7 @@ function scanSheet(msg){openSheet(shHead('أضف كتابًا عندك')+`<p cla
 function manual(q){const d=q.replace(/\D/g,'');if(d.length===10||d.length===13){lookup(d);return}const n=norm(q.trim());if(!n)return;
   const r=WORKS.filter(w=>norm(Object.values(w.eds).map(e=>e.t).join(' ')+' '+aName(w,'ar')+' '+aName(w,'en')).includes(n)).slice(0,8);
   $('mr').innerHTML=r.length?r.map(w=>{const ed=edOf(w);return `<button class="hrowi" style="width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:start" data-pick="${w.id}">${face(w,ed)}<span><b>${esc(ed.t)}</b><small>${esc(aName(w,'ar'))}</small></span><span>←</span></button>`}).join('')
-   :`<div class="empty" style="padding:14px"><b>مو موجود في Bookly</b><button class="btn sm" id="addC" style="margin-top:8px">أضفه بنفسك</button></div>`;
+   :`<div class="empty" style="padding:14px"><b>مو موجود في Booksle</b><button class="btn sm" id="addC" style="margin-top:8px">أضفه بنفسك</button></div>`;
   $('mr').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>found(W[b.dataset.pick]));const a=$('addC');if(a)a.onclick=()=>customForm('',q)}
 /* ================= LIVE SCANNER (full-screen camera, square frame) ================= */
 let SC=null;
@@ -590,7 +590,7 @@ const acts5=id=>{const l=L(id);
 function wire5(id,lang){$('sheetIn').querySelectorAll('[data-a5]').forEach(b=>b.onclick=()=>{const k=b.dataset.a5,v=b.dataset.v,l=L(id);
   if(k==='st'){const st=l.st===v?null:v;setL(id,{st,ed:l.ed||lang,fin:st==='read'?(l.fin||today()):null,start:st==='reading'?(l.start||today()):l.start})}else setL(id,{[k]:l[k]?null:1,ed:l.ed||lang});
   const box=b.closest('.acts5');box.outerHTML=acts5(id);wire5(id,lang);render(true)})}
-function customForm(is,title,g,editId){openSheet(shHead(g?'لقينا الكتاب':'مو موجود في Bookly للحين')+`${g&&g.cover?`<div class="cf-cov"><img src="${esc(g.cover)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></div>`:''}<p class="sub" style="margin-top:0">${g?'لقينا بياناته الأساسية، راجعها وأضفه لمكتبتك. ':is?'ISBN '+is+' ما عندنا بياناته. أضفه بنفسك. ':''}نضيف بياناته الكاملة لما يدخل الفهرس.</p>
+function customForm(is,title,g,editId){openSheet(shHead(g?'لقينا الكتاب':'مو موجود في Booksle للحين')+`${g&&g.cover?`<div class="cf-cov"><img src="${esc(g.cover)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></div>`:''}<p class="sub" style="margin-top:0">${g?'لقينا بياناته الأساسية، راجعها وأضفه لمكتبتك. ':is?'ISBN '+is+' ما عندنا بياناته. أضفه بنفسك. ':''}نضيف بياناته الكاملة لما يدخل الفهرس.</p>
   <form id="cf"><label class="field"><span>العنوان</span><input id="ct" required maxlength="120" value="${esc(title)}"></label><label class="field"><span>الكاتب</span><input id="ca" maxlength="80" value="${esc(g&&g.author||'')}"></label>
   <label class="field"><span>اللغة</span><select id="cl"><option value="ar">العربية</option><option value="en"${g&&g.lang==='en'?' selected':''}>English</option></select></label><button class="btn acc" style="width:100%;margin-top:14px">أضفه</button></form>${is?`<div class="lk"><b>هو موجود عندنا باسم ثاني؟</b><input class="search" id="lkq" placeholder="اكتب اسم الكتاب أو الكاتب" style="margin:8px 0 0;height:46px" value="${esc(title||'')}"><div id="lkr"></div></div>`:''}`);
   $('cf').onsubmit=e=>{e.preventDefault();const t=$('ct').value.trim();if(!t)return;const id=editId||('u'+Date.now().toString(36));S.custom[id]={t,a:$('ca').value.trim(),isbn:is||'',lang:$('cl').value,img:g&&/^https:\/\//.test(g.cover||'')?g.cover:'',pub:g&&g.publisher||'',pages:g&&+g.pages||0};if(!editId)S.lib[id]={own:1,ed:$('cl').value};build();save();found(W[id],null,is);render(true)}
@@ -604,16 +604,19 @@ function customForm(is,title,g,editId){openSheet(shHead(g?'لقينا الكتا
 
 /* ================= ADVISOR ================= */
 let chat=[],busyAI=false,sampleFn=undefined,LS_={};RESETS.push(()=>{chat=[]});
-/* «وش فكرة Bookly؟» is answered from this fixed text, so the idea always comes across right and costs no AI call */
-const ABOUT_Q='وش فكرة Bookly؟';
-const ABOUT_A=`Bookly مكان تلقى فيه كتابك الجاي، وترتّب فيه قراءتك. وما نبيع كتب.
+/* «وش فكرة Booksle؟» is answered from this fixed text, so the idea always comes across right and costs no AI call */
+const ABOUT_Q='وش فكرة Booksle؟';
+const ABOUT_A=`Booksle مكان تلقى فيه كتابك الجاي، وتقيّم الكتب اللي قريتها وتشارك تقييمك، وترتّب قراءتك. وما نبيع كتب.
+
+والاسم؟ Books يعني كتب، و le تعني «لي». يعني Booksle = كتب لي: مكتبتك أنت.
 
 • شريك القراءة (أنا): قل لي وش في بالك، موضوع أو مزاج أو كتاب عجبك. أسألك كم سؤال لين أفهم ذوقك، وبعدها أحط لك ٣ كتب ملفوفة على رف.
 • الكتب الملفوفة: على كل كتاب تلميحات بدون العنوان. تختار من الإحساس، وبعدها تقشّره بنفسك وتعرف وش هو. وتقدر تسألني عنه وهو ملفوف.
+• التقييم والمشاركة: قيّم أي كتاب قريته واكتب مراجعتك، وشاركها كرت جاهز للستوري أو لأصحابك.
 • مكتبتي: رفوف لكتبك (أبي أقرأه، أقرأه الحين، قرأته)، وقوائمك وهدفك السنوي.
 • القرّاء: مراجعات بدون حرق، تتابع ناس ذوقهم يشبهك، وتشوف وش يقرون.
 
-أرشّح بس من كتب موجودة فعلًا في فهرس Bookly، عربية وإنجليزية. نبدأ؟`;
+أرشّح بس من كتب موجودة فعلًا في فهرس Booksle، عربية وإنجليزية. نبدأ؟`;
 const START={role:'ai',text:'هلا! عن وش حاب تقرا؟ قل لي موضوع يشغلك، أو كتاب عجبك، أو حتى مزاجك الحين. أسألك كم سؤال، وبعدها أحط لك ٣ كتب ملفوفة على الرف تقشّرها بنفسك.',options:[ABOUT_Q,'رواية تاخذني لعالم ثاني','أبي أفهم السياسة','شي خفيف وممتع','كتاب يغيّر طريقة تفكيري','فاجئني']};
 function advisor(){const v=$('view');if(!chat.length)chat=[{...START}];
   v.innerHTML=`<section class="scr"><div class="chatwrap">${topbar({title:'شريك القراءة',ic:'advisor',extra:'<button class="tb-i" id="newChat" aria-label="محادثة جديدة" title="محادثة جديدة"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>'})}
@@ -622,9 +625,9 @@ function advisor(){const v=$('view');if(!chat.length)chat=[{...START}];
   $('cmp').onsubmit=e=>{e.preventDefault();const t=$('cin').value.trim();if(t){$('cin').value='';send(t)}};
   $('newChat').onclick=()=>{chat=[{...START}];LS_={};drawChat()};drawChat();getSample()}
 async function getSample(){if(sampleFn!==undefined){note();return}sampleFn=null;try{const r=await fetch('/api/advisor');const j=await r.json();sampleFn=j.ok?true:null}catch(e){sampleFn=null}note()}
-function note(){const n=$('aiNote');if(!n)return;if(sampleFn&&ACC){n.textContent='يرشّح فقط من كتب موجودة في فهرس Bookly، وما يخترع عناوين.';return}
+function note(){const n=$('aiNote');if(!n)return;if(sampleFn&&ACC){n.textContent='يرشّح فقط من كتب موجودة في فهرس Booksle، وما يخترع عناوين.';return}
   if(sampleFn&&!ACC){n.innerHTML='تستخدم الحين النسخة المبسّطة. <button class="linkb" id="aiLogin">سجّل دخول</button> عشان يشتغل لك شريك القراءة الذكي.';$('aiLogin').onclick=()=>accountSheet();return}
-  n.textContent='المستشار الذكي غير متاح الحين، فنستخدم مستشار Bookly المبسّط.'}
+  n.textContent='المستشار الذكي غير متاح الحين، فنستخدم مستشار Booksle المبسّط.'}
 function drawChat(){const c=$('chat');if(!c)return;c.innerHTML='';
   chat.forEach((m,i)=>{const d=document.createElement('div');d.className='msg '+(m.role==='me'?'me':'ai')+(m.typing?' typing':'');d.textContent=m.text;c.appendChild(d);
     if(m.recs&&m.recs.length){const r=document.createElement('div');r.className='sb-host';c.appendChild(r);mountShelf(r,m)}

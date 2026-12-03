@@ -1,7 +1,7 @@
 {
-  "name": "Bookly",
-  "short_name": "Bookly",
-  "description": "اكتشف كتابك الجاي، ورتّب مكتبتك.",
+  "name": "Booksle",
+  "short_name": "Booksle",
+  "description": "اكتشف كتابك الجاي، وقيّم وشارك تقييمك، ورتّب مكتبتك.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/",

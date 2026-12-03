@@ -1,10 +1,10 @@
 /* ================= SHARE CARD: a reader's review as a 1080×1920 story picture =================
    Loaded on demand. Draws on a canvas at the design's 540×960 size, ×2.
    Four looks (light, dark, ticket, quote); the reader picks what shows. Cover, title, author, stars,
-   review text and the Bookly mark always show. Fonts: Thmanyah Sans regular only. */
+   review text and the Booksle mark always show. Fonts: Thmanyah Sans regular only. */
 (()=>{
 const W=540,H=960,X=2;
-const APP='Bookly';/* the app's name on every card: change it here if the name changes */
+const APP='Booksle';/* the app's name on every card: change it here if the name changes */
 const MORE='…التقييم كامل في '+APP;
 const C={bg:'#f7f6f2',page:'#e9e7e2',card:'#ffffff',ink:'#141414',mut:'#6f6c66',line:'#e7e4dd',soft:'#efede7',acc:'#cc3d1c',acc2:'#fff0ec',star:'#f5a524'};
 let FONT='Tahoma, sans-serif';
@@ -38,7 +38,7 @@ function stars(ctx,v,size,xRight,yMid,off,gap){gap=gap??3;const r=size*.42,step=
     if(fill>0){ctx.clip();ctx.fillStyle=C.star;ctx.fillRect(cx+r-2*r*fill,yMid-r,2*r*fill,2*r)}ctx.restore()}
   return 5*step-gap}
 const starsW=(size,gap)=>5*(size*.84+(gap??3))-(gap??3);
-/* the Bookly mark: coral book with a ribbon notch + «Bookly», left to right, from x */
+/* the Booksle mark: coral book with a ribbon notch + «Booksle», left to right, from x */
 function brand(ctx,x,yMid,size,color,notch,book){book=book||size*.8;const bw=book,bh=book*1.25;
   ctx.fillStyle=C.acc;rr(ctx,x,yMid-bh/2,bw,bh,[bw*.17,bw*.25,bw*.25,bw*.17]);ctx.fill();
   const nx=x+bw-bw*.17-bw/3,ny=yMid-bh/2;ctx.fillStyle=notch;ctx.beginPath();ctx.moveTo(nx,ny);ctx.lineTo(nx+bw/3,ny);ctx.lineTo(nx+bw/3,ny+bh*.47);ctx.lineTo(nx+bw/6,ny+bh*.33);ctx.lineTo(nx,ny+bh*.47);ctx.closePath();ctx.fill();
@@ -196,7 +196,7 @@ async function open(data,ui){
     <div class="shc-pv"><canvas id="shcC" role="img" aria-label="معاينة الكرت"></canvas></div>
     <div class="shc-looks" role="radiogroup" aria-label="شكل الكرت">${looks.map(k=>`<button type="button" class="chip" role="radio" data-look="${k}" aria-pressed="${k===look}" aria-checked="${k===look}">${LOOKS[k][0]}</button>`).join('')}</div>
     ${fields.length?`<div class="shc-h">وش يطلع في الكرت</div><div class="shc-tg">${fields.map(([k,t])=>`<button type="button" data-tg="${k}" aria-pressed="true">${TICK}<span>${t}</span></button>`).join('')}</div>`:''}
-    <p class="shc-n">الغلاف والنجوم والتقييم وشعار Bookly ثابتة دايم.${data.spoilerNote?' '+data.spoilerNote:''}</p>
+    <p class="shc-n">الغلاف والنجوم والتقييم وشعار Booksle ثابتة دايم.${data.spoilerNote?' '+data.spoilerNote:''}</p>
     <button type="button" class="btn pri wide shc-save" id="shcSave">${DL}حفظ الصورة</button>
     <div class="shc-go"><button type="button" class="btn" data-go="ig">ستوري إنستقرام</button><button type="button" class="btn" data-go="tt">تيك توك</button><button type="button" class="btn" data-go="more">المزيد</button></div></div>`);
   const cv=document.getElementById('shcC'),box=document.getElementById('sheetIn');

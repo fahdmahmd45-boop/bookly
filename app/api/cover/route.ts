@@ -2,7 +2,7 @@ import { getCatalog } from '@/lib/catalog';
 
 export const runtime = 'nodejs';
 
-// Serves a catalogue book's full cover from Bookly's own address, so the share card can draw it on a canvas
+// Serves a catalogue book's full cover from Booksle's own address, so the share card can draw it on a canvas
 // and still export the picture (a cover drawn straight from a store's server would lock the canvas).
 // It only fetches covers the catalogue already lists, looked up by book id: it never takes a URL from the caller.
 const MAX = 6 * 1024 * 1024;
@@ -20,7 +20,7 @@ export async function GET(req: Request) {
   if (src.startsWith('/')) return Response.redirect(new URL(src, u.origin), 302);
   if (!/^https:\/\//.test(src)) return new Response('no cover', { status: 404 });
   try {
-    const r = await fetch(src, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; Bookly/1.0; +https://readbookly.vercel.app)' }, signal: AbortSignal.timeout(8000) });
+    const r = await fetch(src, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; Booksle/1.0; +https://readbookly.vercel.app)' }, signal: AbortSignal.timeout(8000) });
     const type = r.headers.get('content-type') || '';
     if (!r.ok || !type.startsWith('image/')) return new Response('cover unavailable', { status: 502 });
     const buf = await r.arrayBuffer();

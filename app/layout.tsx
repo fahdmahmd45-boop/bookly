@@ -6,10 +6,10 @@ import './globals.css';
 const thm = localFont({ src: './fonts/thmanyahsans-Regular.woff2', weight: '400', style: 'normal', display: 'swap', variable: '--font-thm', fallback: ['Tahoma', 'sans-serif'] });
 
 export const metadata: Metadata = {
-  title: 'Bookly',
-  description: 'اكتشف كتابك الجاي، ورتّب مكتبتك. كتب عربية وإنجليزية، وشريك قراءة يسألك قبل ما يرشّح.',
+  title: 'Booksle',
+  description: 'اكتشف كتابك الجاي، وقيّم الكتب اللي قريتها وشارك تقييمك، ورتّب مكتبتك. كتب عربية وإنجليزية، وشريك قراءة يسألك قبل ما يرشّح.',
   manifest: '/manifest.webmanifest',
-  appleWebApp: { capable: true, title: 'Bookly', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'Booksle', statusBarStyle: 'default' },
   icons: { icon: '/icon.svg', apple: '/apple-icon.png' }
 };
 

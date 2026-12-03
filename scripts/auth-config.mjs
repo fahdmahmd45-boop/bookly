@@ -8,7 +8,7 @@ const token = process.env.SUPABASE_ACCESS_TOKEN;
 if (!token) { console.error('Missing SUPABASE_ACCESS_TOKEN'); process.exit(1); }
 
 const mail = (title, line) => `<div dir="rtl" style="font-family:-apple-system,'Segoe UI',Tahoma,sans-serif;max-width:480px;margin:0 auto;padding:28px 24px;color:#1b1b1f">
-<div style="font-size:22px;font-weight:800;letter-spacing:-.3px">Bookly</div>
+<div style="font-size:22px;font-weight:800;letter-spacing:-.3px">Booksle</div>
 <h2 style="font-size:18px;margin:22px 0 8px">${title}</h2>
 <p style="margin:0 0 18px;color:#555;line-height:1.7">${line}</p>
 <div style="font-size:36px;font-weight:700;letter-spacing:10px;direction:ltr;text-align:center;background:#f4f1ea;border-radius:14px;padding:18px 8px">{{ .Token }}</div>
@@ -21,16 +21,16 @@ const body = {
   mailer_otp_length: 6,
   mailer_otp_exp: 900,
   password_min_length: 8,
-  mailer_subjects_confirmation: 'رمز تفعيل حسابك في Bookly',
-  mailer_templates_confirmation_content: mail('فعّل حسابك', 'اكتب هذا الرمز في Bookly عشان نفعّل حسابك:'),
-  mailer_subjects_magic_link: 'رمز الدخول إلى Bookly',
-  mailer_templates_magic_link_content: mail('رمز الدخول', 'اكتب هذا الرمز في Bookly عشان تدخل حسابك:'),
-  mailer_subjects_recovery: 'رمز تغيير كلمة المرور في Bookly',
-  mailer_templates_recovery_content: mail('تغيير كلمة المرور', 'اكتب هذا الرمز في Bookly، وبعدها اختار كلمة مرور جديدة:'),
-  mailer_subjects_email_change: 'أكّد إيميلك الجديد في Bookly',
-  mailer_templates_email_change_content: mail('تأكيد الإيميل الجديد', 'اكتب هذا الرمز في Bookly عشان نعتمد إيميلك الجديد:'),
-  mailer_subjects_reauthentication: 'رمز التأكيد من Bookly',
-  mailer_templates_reauthentication_content: mail('تأكيد العملية', 'اكتب هذا الرمز في Bookly عشان نكمل:')
+  mailer_subjects_confirmation: 'رمز تفعيل حسابك في Booksle',
+  mailer_templates_confirmation_content: mail('فعّل حسابك', 'اكتب هذا الرمز في Booksle عشان نفعّل حسابك:'),
+  mailer_subjects_magic_link: 'رمز الدخول إلى Booksle',
+  mailer_templates_magic_link_content: mail('رمز الدخول', 'اكتب هذا الرمز في Booksle عشان تدخل حسابك:'),
+  mailer_subjects_recovery: 'رمز تغيير كلمة المرور في Booksle',
+  mailer_templates_recovery_content: mail('تغيير كلمة المرور', 'اكتب هذا الرمز في Booksle، وبعدها اختار كلمة مرور جديدة:'),
+  mailer_subjects_email_change: 'أكّد إيميلك الجديد في Booksle',
+  mailer_templates_email_change_content: mail('تأكيد الإيميل الجديد', 'اكتب هذا الرمز في Booksle عشان نعتمد إيميلك الجديد:'),
+  mailer_subjects_reauthentication: 'رمز التأكيد من Booksle',
+  mailer_templates_reauthentication_content: mail('تأكيد العملية', 'اكتب هذا الرمز في Booksle عشان نكمل:')
 };
 
 const api = (method, b) => fetch(`https://api.supabase.com/v1/projects/${REF}/config/auth`, {
