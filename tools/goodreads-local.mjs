@@ -41,13 +41,13 @@ async function get(url) {
 
 // ---------- reading a book page ----------
 function jsonLd(html) {
-  for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+  for (const m of html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)) {
     try { const j = JSON.parse(m[1]); const b = [].concat(j['@graph'] || j).find((x) => x && [].concat(x['@type'] || []).includes('Book')); if (b) return b; } catch {}
   }
   return {};
 }
 function nextData(html) {
-  const m = html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
+  const m = html.match(/<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
   if (!m) return null;
   try { return JSON.parse(m[1])?.props?.pageProps?.apolloState || null; } catch { return null; }
 }
@@ -133,9 +133,10 @@ try {
     const html = await get(url); await sleep(DELAY);
     saved.queue.shift();
     tried++;
+    if (!html || !bookFrom(html, id, url)) { if (tried <= 3) console.log(`  ما انقرى ${id}: ${html ? `صفحة ${html.length} حرف، next_data=${html.includes('__NEXT_DATA__')}, ld=${html.includes('ld+json')}` : 'ما رجعت صفحة'}`) }
     if (html) { const b = bookFrom(html, id, url); if (b) { saved.books.push(b); done.add(id); if (!shown) { shown = true; console.log(`  أول كتاب: «${b.title}» لـ${b.author || '؟'} · ${b.pages || '؟'} صفحة · ${b.cover ? 'فيه غلاف' : 'بدون غلاف'}`) } } }
     if (tried >= 10 && !shown) throw new Refused('ما قدرنا نقرأ صفحات الكتب (يمكن تغيّر شكلها). صوّر الشاشة وأرسلها');
-    if (saved.books.length % 25 === 0) { await save(); console.log(`  ${saved.books.length} كتاب`); }
+    if (saved.books.length && saved.books.length % 25 === 0 && html) { await save(); console.log(`  ${saved.books.length} كتاب`); }
   }
 } catch (e) {
   if (e instanceof Refused) stopped = e.message; else throw e;
