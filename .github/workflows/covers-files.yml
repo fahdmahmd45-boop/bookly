@@ -1,0 +1,27 @@
+name: Covers from files
+
+# Uploads the covers kept in data/covers/files (see list.json) and makes their thumbnails.
+on:
+  push:
+    branches: [main]
+    paths: ['data/covers/files/**']
+  workflow_dispatch:
+
+concurrency:
+  group: covers-files
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_URL: https://zreeujxmqdlelgqjgzhu.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-audit --no-fund sharp@0.34
+      - run: node scripts/import/covers-files.mjs && node scripts/import/thumbs.mjs
