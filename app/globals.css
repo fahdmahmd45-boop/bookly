@@ -835,9 +835,7 @@ button.me-ring{border:0;cursor:pointer;font:inherit}
 .wq[aria-pressed=true] svg{fill:currentColor}
 .bcw,.shl-i{container-type:inline-size}
 .bcw{position:relative;flex:0 0 120px}.bcw>.bc{flex:none}.grid .bcw{flex:none}
-.bcw>.wq,.wq.on-cov{position:absolute;left:6px;top:calc(150cqw - 50px);width:44px;height:44px;border-radius:50%;border:0;background:rgba(20,20,20,.72);color:#fff;z-index:1}
-.bcw>.wq[aria-pressed=true],.wq.on-cov[aria-pressed=true]{background:var(--acc)}
-.rq-sh.wq[aria-pressed=true]{border-color:var(--acc);background:var(--acc2)}.rq-sh.wq[aria-pressed=true] svg{color:var(--acc-ink)}
+
 /* toast with a link */
 .toast.act{pointer-events:auto;display:flex;gap:14px;align-items:center;justify-content:space-between;width:max-content;max-width:min(90vw,420px)}.toast a{color:#ff8a6e;text-decoration:none;white-space:nowrap}
 /* after the reveal: add the other two */
@@ -885,3 +883,30 @@ button.me-ring{border:0;cursor:pointer;font:inherit}
 .rq-cv-i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--soft)}.rq-cv-i svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .field .rq-isbn{display:flex;gap:8px;align-items:stretch;margin:0;font-size:inherit;color:inherit}.field .rq-isbn .btn span{display:inline;margin:0;font-size:14px;color:inherit}.rq-isbn input{flex:1;min-width:0}.rq-isbn .btn{display:inline-flex;align-items:center;gap:5px;flex:none}.rq-isbn .btn svg{width:18px;height:18px}
 .adm-cv{float:inline-end;margin:0 0 8px 12px}.adm-cv img{width:70px;height:105px;object-fit:cover;border-radius:3px 8px 8px 3px;box-shadow:0 8px 16px -8px rgba(0,0,0,.45)}
+
+
+
+/* «أبي أقرأه» (claude/want-button.md) — over covers: a 44px see-through button, the visible 34px circle is ::before */
+.bcw>.wq,.wq.on-cov{position:absolute;left:1px;top:calc(150cqw - 45px);width:44px;height:44px;padding:0;border:0;background:none;color:#fff;z-index:1;display:grid;place-items:center}
+.bcw>.wq::before,.wq.on-cov::before{content:"";position:absolute;left:5px;top:5px;width:34px;height:34px;border-radius:50%;background:rgba(20,20,20,.8);box-shadow:0 0 0 1px rgba(255,255,255,.28)}
+.bcw>.wq svg,.wq.on-cov svg{position:relative;width:13px;height:15px}
+.bcw>.wq[aria-pressed=true]::before,.wq.on-cov[aria-pressed=true]::before{background:var(--acc);box-shadow:0 0 0 1.5px rgba(255,255,255,.6)}
+.shl-i .wq.on-cov::before{left:7px;top:7px;width:30px;height:30px}
+.shl-i .wq.on-cov svg{width:12px;height:14px}
+/* — in a review card on a reader's page: a row under the card: date … ribbon | heart */
+.rq-w.ot{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.rq-w.ot>.rq{border:0;background:none;padding-bottom:4px}
+.rq-ft{display:flex;align-items:center;min-height:44px;padding:0 12px 2px;margin-inline-end:-6px}
+.rq-ft>small{font-size:12px;color:var(--mut)}
+.rq-ft .rq-acts{margin-inline-start:auto;display:flex;align-items:center}
+.rq-sep{width:1px;height:18px;background:var(--line);margin:0 6px}
+.wq.rq-want{min-height:44px;padding:0 8px;border:0;background:none;color:var(--mut);font-size:13px;gap:6px}
+.wq.rq-want svg{width:14px;height:16px}
+.wq.rq-want[aria-pressed=true]{color:var(--acc-ink)}.wq.rq-want[aria-pressed=true] svg{fill:var(--acc);stroke:var(--acc)}
+.rq-lk{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:44px;padding:0 8px;border:0;background:none;color:var(--mut);font:inherit;font-size:13px;cursor:pointer}
+.rq-lk svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+.rq-lk[aria-pressed=true]{color:var(--acc-ink)}.rq-lk[aria-pressed=true] svg{fill:var(--acc);stroke:var(--acc)}
+/* one pulse when it turns on: the circle over covers, the icon in review cards */
+@keyframes wqpop{0%{transform:scale(1)}40%{transform:scale(1.28)}100%{transform:scale(1)}}
+.bcw>.wq.pop::before,.wq.on-cov.pop::before,.wq.rq-want.pop svg,.rq-lk.pop svg{animation:wqpop .34s ease-out}
+@media (prefers-reduced-motion:reduce){.bcw>.wq.pop::before,.wq.on-cov.pop::before,.wq.rq-want.pop svg,.rq-lk.pop svg{animation:none}}

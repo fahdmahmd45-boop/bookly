@@ -181,8 +181,13 @@ function diaryHTML(diary,me){
   const cards=rows.filter(wrote),shelf=rows.filter(r=>!wrote(r));
   if(!rows.length)return `<div class="empty sm"><b>${me?'يومياتك فاضية':'ما فيه شي للحين'}</b>${me?'<span>قيّم كتاب قرأته أو اكتب عنه ريفيو، ويطلع هنا.</span>':''}</div>`;
   const cardHTML=r=>{const w=W[r.work_id],ed=edOf(w),q=r.spoiler?'<p class="rq-sp">فيه حرق للأحداث، افتحه من صفحة الكتاب</p>':r.body?`<p class="rq-q">${esc(r.body)}</p>`+rvParts({liked:r.liked,disliked:r.disliked,for_whom:r.for_whom}):rvParts(r);
-    const sh=me&&canShare(r)?`<button type="button" class="rq-sh" data-sh="${esc(r.id)}" aria-label="شارك تقييمك لـ${esc(ed.t)}">${SHARE}<span>شارك</span></button>`:!me?wantBtn(r.work_id,'rq-sh',1):'';
-    return `${sh?'<div class="rq-w">':''}<a class="rq" href="#book-${w.id}"><span class="rq-c">${face(w,ed)}</span><span class="rq-t"><b>${esc(ed.t)}</b>${r.rating?starsHTML(r.rating):''}${q}<small class="rq-f"><span>${dShort(r.read_on||r.created_at)}</span>${r.likes?`<span class="rq-l">${HEART}${num(r.likes)}</span>`:''}${me&&r.status==='pending'?'<span class="dy-pend">تنتظر المراجعة</span>':''}</small></span></a>${sh?sh+'</div>':''}`};
+    /* your own review: the share button sits on the card. Someone else's: a row under the card, outside the link:
+       the date, then «أبي أقرأه» | the heart and its count (claude/want-button.md) */
+    if(!me){const wb=wantBtn(r.work_id,'rq-want',1),lk=r.id?`<button type="button" class="rq-lk" data-lk="${esc(r.id)}" aria-pressed="${!!r.liked_by_me}" aria-label="أعجبتني مراجعة ${esc(ed.t)}">${HEART}<span data-n="${r.likes||0}">${r.likes?num(r.likes):''}</span></button>`:'';
+      return `<div class="rq-w ot"><a class="rq" href="#book-${w.id}"><span class="rq-c">${face(w,ed)}</span><span class="rq-t"><b>${esc(ed.t)}</b>${r.rating?starsHTML(r.rating):''}${q}</span></a>
+        <div class="rq-ft"><small>${dShort(r.read_on||r.created_at)}</small><span class="rq-acts">${wb}${wb&&lk?'<span class="rq-sep" aria-hidden="true"></span>':''}${lk}</span></div></div>`}
+    const sh=canShare(r)?`<button type="button" class="rq-sh" data-sh="${esc(r.id)}" aria-label="شارك تقييمك لـ${esc(ed.t)}">${SHARE}<span>شارك</span></button>`:'';
+    return `${sh?'<div class="rq-w">':''}<a class="rq" href="#book-${w.id}"><span class="rq-c">${face(w,ed)}</span><span class="rq-t"><b>${esc(ed.t)}</b>${r.rating?starsHTML(r.rating):''}${q}<small class="rq-f"><span>${dShort(r.read_on||r.created_at)}</span>${r.likes?`<span class="rq-l">${HEART}${num(r.likes)}</span>`:''}${r.status==='pending'?'<span class="dy-pend">تنتظر المراجعة</span>':''}</small></span></a>${sh?sh+'</div>':''}`};
   const shelfHTML=r=>{const w=W[r.work_id],ed=edOf(w);return `<a class="rs" href="#book-${w.id}" aria-label="${esc(ed.t)}، ${num(r.rating||0)} من ٥"><span class="rs-c">${face(w,ed)}</span>${r.rating?`<span class="rs-b">★ ${fmtR(r.rating)}</span>`:''}</a>`};
   return (cards.length?`<div class="rq-list">${cards.map(cardHTML).join('')}</div>`:'')+
     (shelf.length?`<div class="rs-h">${cards.length?'قيّمها بدون مراجعة':''}</div><div class="rs-grid">${shelf.map(shelfHTML).join('')}</div>`:'')}
@@ -415,6 +420,10 @@ async function reviewList(id,off){const el=$('rvList');if(!el)return;el.insertAd
     const lk=e.target.closest('.rvw-like');if(lk){if(!ACC){accountSheet('signin');return}if(!needUser())return;const on=lk.getAttribute('aria-pressed')!=='true',sp=lk.querySelector('span'),n=(+(sp.dataset.n||0))||parseInt(String(sp.textContent).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)))||0;
       lk.setAttribute('aria-pressed',on);const nn=Math.max(0,n+(on?1:-1));sp.dataset.n=nn;sp.textContent=nn?num(nn):'';try{await SA().like(rid,on)}catch(x){lk.setAttribute('aria-pressed',!on);sp.dataset.n=n;sp.textContent=n?num(n):'';toast('ما قدرنا')}return}
     if(e.target.closest('.rvw-more'))reportSheet(rid)}}}
+document.addEventListener('click',async e=>{const lk=e.target.closest&&e.target.closest('.rq-lk');if(!lk)return;e.preventDefault();e.stopPropagation();
+  if(!ACC){accountSheet('signin');return}if(!needUser())return;const on=lk.getAttribute('aria-pressed')!=='true',sp=lk.querySelector('span'),n=+sp.dataset.n||0,nn=Math.max(0,n+(on?1:-1));
+  const show=k=>{sp.dataset.n=k;sp.textContent=k?num(k):''};lk.setAttribute('aria-pressed',on);show(nn);if(on)popOnce(lk);
+  try{await SA().like(lk.dataset.lk,on)}catch(x){lk.setAttribute('aria-pressed',!on);show(n);toast('ما قدرنا')}});
 function reportSheet(rid){if(!ACC){accountSheet('signin');return}
   openSheet(shHead('بلّغ عن المراجعة')+`<p class="sub" style="margin-top:0">نراجع كل بلاغ، وإذا وصلت ٣ بلاغات نخفيها لين نراجعها.</p>${['كلام مسيء','سبام أو دعاية','حرق للأحداث','ما لها علاقة بالكتاب'].map(x=>`<button class="opt" data-rs="${x}"><span><b>${x}</b></span></button>`).join('')}`);
   $('sheetIn').querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{try{await SA().report(rid,b.dataset.rs);closeSheet();toast('وصلنا بلاغك، شكرًا')}catch(e){toast('ما قدرنا')}})}
