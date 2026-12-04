@@ -24,6 +24,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Probe one book page
+        run: |
+          UA='Mozilla/5.0 (compatible; BooksleBot/1.0; +https://booksle.vercel.app)'
+          for id in 2657 11468377; do
+            code=$(curl -s -L -A "$UA" -H 'Accept-Language: ar,en;q=0.8' -o /tmp/b.html -w '%{http_code} %{url_effective} %{size_download}' "https://www.goodreads.com/book/show/$id")
+            { echo "book $id -> $code"; echo "next_data=$(grep -c '__NEXT_DATA__' /tmp/b.html) ldjson=$(grep -c 'application/ld+json' /tmp/b.html)"; grep -o '<title>[^<]*</title>' /tmp/b.html | head -1; head -c 600 /tmp/b.html | tr '\n' ' '; echo; echo; } >> /tmp/probe.txt
+            sleep 3
+          done
+          cat /tmp/probe.txt
       - name: Collect
         run: |
           LIMIT=$(jq -r '.limit // 10' data/goodreads-run.json)
@@ -33,6 +42,7 @@ jobs:
         run: |
           mkdir -p data/goodreads-probe
           cp /tmp/gr/log.txt data/goodreads-probe/log.txt
+          cp /tmp/probe.txt data/goodreads-probe/probe.txt || true
           [ -f /tmp/gr/goodreads-books.json ] && cp /tmp/gr/goodreads-books.json data/goodreads-probe/books.json || true
           git config user.name "booksle-bot"; git config user.email "actions@users.noreply.github.com"
           git add data/goodreads-probe && git commit -m "Goodreads collect: results" && git push || echo "nothing to save"
