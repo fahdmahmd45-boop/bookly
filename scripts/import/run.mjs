@@ -5,13 +5,14 @@
 //   node scripts/import/run.mjs promote [--limit 200]      (Claude classification → works/editions)
 //   node scripts/import/run.mjs all     --source raff [--limit 200]
 import { useOpenAI, openaiJSON } from './ai.mjs';
-import { db, dbAll, get, uploadCover, log, sleep, norm, isbn13, slug, hash, need } from './lib.mjs';
+import { db, dbAll, get, uploadCover, coverProblem, log, sleep, norm, isbn13, slug, hash, need } from './lib.mjs';
 import { sallaProducts } from './adapters/salla.mjs';
 import { olBooks } from './adapters/openlibrary.mjs';
 import { jarirBooks } from './adapters/jarir.mjs';
 import { gbBooks } from './adapters/gbooks.mjs';
 import { jarirFileBooks } from './adapters/jarirfile.mjs';
 import { goodreadsFileBooks } from './adapters/goodreadsfile.mjs';
+import { diwanFileBooks } from './adapters/diwanfile.mjs';
 import { sallaApiProducts } from './adapters/salla-api.mjs';
 /* Arabic text from the model must be Arabic: no Cyrillic/Hebrew/CJK letters, no Latin glued to Arabic letters
    (it once wrote «рей برادبري»). Text that fails is dropped, not guessed. */
@@ -25,6 +26,7 @@ const SOURCES = {
   ol: { kind: 'openlibrary', name: 'Open Library' },
   jarir: { kind: 'jarirfile', name: 'جرير (من ملفات data/jarir)' },
   gr: { kind: 'goodreadsfile', name: 'Goodreads (من ملفات data/goodreads)' },
+  diwan: { kind: 'diwanfile', name: 'ديوان للنشر (من ملف data/diwan)' },
   gb: { kind: 'gbooks', name: 'Google Books' }
 };
 const args = Object.fromEntries(process.argv.slice(3).map((a, i, all) => a.startsWith('--') ? [a.slice(2), all[i + 1] && !all[i + 1].startsWith('--') ? all[i + 1] : true] : null).filter(Boolean));
@@ -37,7 +39,7 @@ async function crawl(key) {
   const have = await dbAll(`import_items?select=url,source_id&source=eq.${key}&order=id`);
   const known = new Set(have.map((r) => (src.kind === 'salla' ? r.url : r.source_id)));
   let n = 0;
-  const feed = src.kind === 'sallaapi' ? sallaApiProducts(src.base, { known, limit: LIMIT, first: src.first || [] }) : src.kind === 'salla' ? sallaProducts(src.base, { known, limit: LIMIT }) : src.kind === 'jarirfile' ? jarirFileBooks({ known, limit: LIMIT }) : src.kind === 'goodreadsfile' ? goodreadsFileBooks({ known, limit: LIMIT }) : src.kind === 'jarir' ? jarirBooks({ known, limit: LIMIT }) : src.kind === 'gbooks' ? gbBooks({ known, limit: LIMIT }) : olBooks({ known, limit: LIMIT });
+  const feed = src.kind === 'sallaapi' ? sallaApiProducts(src.base, { known, limit: LIMIT, first: src.first || [] }) : src.kind === 'salla' ? sallaProducts(src.base, { known, limit: LIMIT }) : src.kind === 'jarirfile' ? jarirFileBooks({ known, limit: LIMIT }) : src.kind === 'goodreadsfile' ? goodreadsFileBooks({ known, limit: LIMIT }) : src.kind === 'diwanfile' ? diwanFileBooks({ known, limit: LIMIT }) : src.kind === 'jarir' ? jarirBooks({ known, limit: LIMIT }) : src.kind === 'gbooks' ? gbBooks({ known, limit: LIMIT }) : olBooks({ known, limit: LIMIT });
   for await (const p of feed) {
     await db('import_items?on_conflict=source,source_id', {
       method: 'POST', prefer: 'resolution=ignore-duplicates,return=minimal',   // an item we already have keeps its status
@@ -88,8 +90,10 @@ async function enrich() {
         if (f) { patch.isbn13 = f.isbn; patch.raw = { ...it.raw, isbn_via: f.via, ext_publisher: f.publisher, ext_pages: f.pages }; }
       }
       if (it.cover_src && !it.cover_url) {
-        const img = await get(it.cover_src, { type: 'bytes', delay: 400 });
-        if (img && img.bytes.length > 2000) {
+        const img = await get(it.cover_src, { type: 'bytes', delay: 400, timeout: 60000 });
+        const why = img && img.bytes.length > 2000 ? await coverProblem(img.bytes) : 'too small';
+        if (why) log(`cover skipped for ${it.title}: ${why}`);   // the book still comes in, with the generated cover
+        else {
           const ext = /png/.test(img.type) ? 'png' : /webp/.test(img.type) ? 'webp' : 'jpg';
           patch.cover_url = await uploadCover(`${it.source}/${it.source_id}.${ext}`, img.bytes, img.type.split(';')[0]);
         }
@@ -236,6 +240,17 @@ function matcher({ byIsbn, byName, byTitleAuthor, byTitle, sameAuthorish, eds })
   return { titleKeys, known, hasEdition };
 }
 
+// A publisher's own file (raw.trusted) also fills what an existing book is missing: an empty description gets the
+// publisher's blurb, and its edition in that language gets the publisher's cover when it has none (sent back for the cover check).
+async function fillGaps(wid, lang, it) {
+  if (!it.raw?.trusted) return;
+  try {
+    const d = arOK(it.raw.pub_desc);
+    if (d) await db(`works?id=eq.${encodeURIComponent(wid)}&or=(description.is.null,description.eq.)`, { method: 'PATCH', prefer: 'return=minimal', body: { description: d, desc_source: 'publisher' } });
+    if (it.cover_url) await db(`editions?work_id=eq.${encodeURIComponent(wid)}&lang=eq.${lang}&cover_url=is.null`, { method: 'PATCH', prefer: 'return=minimal', body: { cover_url: it.cover_url, thumb_url: null, cover_check: null } });
+  } catch (e) { log(`fill gaps ${wid}: ${e.message}`); }
+}
+
 async function promote() {
   // items are claimed 12 at a time (claim_for_promote marks them 'promoting', skipping rows another job holds),
   // so two jobs running at once never send the same product to the model
@@ -264,6 +279,7 @@ async function promote() {
       let m = known(it);
       if (!m && it.author) { const ak0 = byName(it.author); if (ak0) { try { const d = await db('rpc/find_duplicate_work', { method: 'POST', body: { p_author: ak0, p_titles: [it.title] } }); if (d) m = { wid: d, how: 'database' }; } catch {} } }
       if (m && hasEdition(m.wid, lang0)) {
+        await fillGaps(m.wid, lang0, it);
         await setStatus([it.id], { status: 'imported', note: `already in catalogue (${m.how}), no model call`, work_id: m.wid });
         stats.noModel++; continue;
       }
@@ -339,7 +355,9 @@ ${lines}
           await db('works', { method: 'POST', prefer: 'return=minimal', body: {
             id: wid, author_key: ak, cats, moods: (r.moods || []).filter((m) => MOODS.includes(m)).slice(0, 3), topics: (r.topics || []).slice(0, 3).map(String),
             year: r.year ? String(r.year) : it.raw?.year ? String(it.raw.year) : null, orig_lang: r.orig_lang || null, difficulty: r.dif || null, length: r.len || null,
-            description: r.known && arOK(r.d) ? String(r.d).slice(0, 400) : null, desc_source: r.known && arOK(r.d) ? 'ai' : null, source: it.source,
+            // the publisher's own blurb comes before anything the model writes
+            description: (it.raw?.trusted && arOK(it.raw.pub_desc)) || (r.known && arOK(r.d) ? String(r.d).slice(0, 400) : null),
+            desc_source: it.raw?.trusted && arOK(it.raw.pub_desc) ? 'publisher' : r.known && arOK(r.d) ? 'ai' : null, source: it.source,
             alt_titles: [...new Set([title, r.title_en].filter(Boolean).map(String))]
           } });
           workIds.add(wid); authorOf.set(wid, ak); created = true;
@@ -349,6 +367,7 @@ ${lines}
         if (!hasLang) {
           const ed = { work_id: wid, lang, title, publisher: it.raw?.ext_publisher || r.publisher || null, pages: it.raw?.ext_pages || it.raw?.pages || null,
             isbn13: it.isbn13 || null, isbn: it.isbn13 || null, cover_url: it.cover_url || null, source: it.source,
+            binding: it.raw?.binding || null, edition: it.raw?.edition || null,
             source_url: it.raw?.canonical || it.url, needs_review: !it.isbn13 };
           try { await db('editions', { method: 'POST', prefer: 'return=minimal', body: ed }); }
           catch (e) {
@@ -365,6 +384,7 @@ ${lines}
           if (it.isbn13) byIsbn.set(it.isbn13, wid);
           byTitleAuthor.set(`${norm(title)}|${ak}`, wid);
         }
+        if (!created) await fillGaps(wid, lang, it);
         await done('imported', hasLang ? 'edition already existed' : null, wid);
       } catch (e) { await done('error', String(e.message).slice(0, 300)); }
     }
