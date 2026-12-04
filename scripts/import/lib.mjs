@@ -50,8 +50,11 @@ try { sharp = (await import('sharp')).default; } catch {}
 export async function coverProblem(bytes) {
   const b = bytes || Buffer.alloc(0);
   const img = (b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b[1] === 0x50) || b.slice(0, 4).toString() === 'GIF8' || b.slice(8, 12).toString() === 'WEBP' || /^(II\*\0|MM\0\*)$/.test(b.slice(0, 4).toString('latin1'));
-  if (!img) return 'not an image';
-  if (sharp) { try { const m = await sharp(b).rotate().metadata(); const w = m.autoOrient?.width || m.width, h = m.autoOrient?.height || m.height; if (w && h && w > h * 1.15) return `wider than tall (${w}x${h})`; } catch {} }
+  let m = null;
+  if (sharp) { try { m = await sharp(b).metadata(); } catch {} }   // also reads AVIF/HEIF that the magic bytes above miss
+  if (!img && !(m && m.width && m.format !== 'svg')) return `not an image (starts ${JSON.stringify(b.slice(0, 4).toString('latin1').replace(/[^\x20-\x7e]/g, '.'))})`;
+  const w = m?.autoOrient?.width || m?.width, h = m?.autoOrient?.height || m?.height;
+  if (w && h && w > h * 1.15) return `wider than tall (${w}x${h})`;
   return null;
 }
 export async function uploadCover(path, bytes, type) {
