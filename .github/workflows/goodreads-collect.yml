@@ -1,0 +1,38 @@
+name: Goodreads collect
+
+# Runs tools/goodreads-local.mjs on GitHub's servers (same honest BooksleBot, same pace, stops if Goodreads refuses).
+# Start it by committing data/goodreads-run.json, e.g. {"limit": 10}. The books and the log are committed to
+# data/goodreads-probe/ so they can be read without signing in to GitHub.
+on:
+  push:
+    branches: [main]
+    paths: ['data/goodreads-run.json']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: goodreads-collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Collect
+        run: |
+          LIMIT=$(jq -r '.limit // 10' data/goodreads-run.json)
+          mkdir -p /tmp/gr && cp tools/goodreads-local.mjs /tmp/gr/gr.mjs
+          (cd /tmp/gr && node gr.mjs "$LIMIT" 2>&1 | tee /tmp/gr/log.txt) || true
+      - name: Save results
+        run: |
+          mkdir -p data/goodreads-probe
+          cp /tmp/gr/log.txt data/goodreads-probe/log.txt
+          [ -f /tmp/gr/goodreads-books.json ] && cp /tmp/gr/goodreads-books.json data/goodreads-probe/books.json || true
+          git config user.name "booksle-bot"; git config user.email "actions@users.noreply.github.com"
+          git add data/goodreads-probe && git commit -m "Goodreads collect: results" && git push || echo "nothing to save"
