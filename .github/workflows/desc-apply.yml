@@ -1,0 +1,26 @@
+name: Apply descriptions
+
+# Adds researched descriptions (data/descriptions/apply/*.json) to works that have none. Never overwrites one.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['data/descriptions/apply/**', 'scripts/import/desc-apply.mjs']
+
+concurrency:
+  group: desc-apply
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_URL: https://zreeujxmqdlelgqjgzhu.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/import/desc-apply.mjs
