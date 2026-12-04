@@ -90,8 +90,8 @@ async function enrich() {
         if (f) { patch.isbn13 = f.isbn; patch.raw = { ...it.raw, isbn_via: f.via, ext_publisher: f.publisher, ext_pages: f.pages }; }
       }
       if (it.cover_src && !it.cover_url) {
-        const img = await get(it.cover_src, { type: 'bytes', delay: 400, timeout: 60000 });
-        const why = img && img.bytes.length > 2000 ? await coverProblem(img.bytes) : 'too small';
+        const img = await get(it.cover_src, { type: 'bytes', delay: 400, timeout: 120000 });
+        const why = img && img.bytes.length > 2000 ? await coverProblem(img.bytes).then((w) => w && `${w} (${img.type.split(';')[0]}, ${Math.round(img.bytes.length / 1024)} KB)`) : 'too small';
         if (why) log(`cover skipped for ${it.title}: ${why}`);   // the book still comes in, with the generated cover
         else {
           const ext = /png/.test(img.type) ? 'png' : /webp/.test(img.type) ? 'webp' : 'jpg';

@@ -18,7 +18,8 @@ export async function* diwanFileBooks({ known = new Set(), limit = 2000 } = {}) 
       yield {
         source_id: b.isbn13, url: b.url || null, title: b.title, author: b.author || null, publisher: b.publisher || 'ديوان للنشر',
         isbn13: b.isbn13, lang: b.lang, store_cats: b.cat ? [b.cat] : [],
-        cover_src: b.cover_drive_id ? `https://drive.google.com/uc?export=download&id=${b.cover_drive_id}` : null,
+        // Drive's direct download link; confirm=t answers Drive's «too large to scan for viruses» notice for big print files
+        cover_src: b.cover_drive_id ? `https://drive.usercontent.google.com/download?id=${b.cover_drive_id}&export=download&confirm=t` : null,
         // a reprint's year is the reprint's, not the book's: only a first edition's year is kept
         raw: { trusted: true, year: !b.edition || /الأولى/.test(b.edition) ? b.year || null : null, pages: b.pages || null, ext_publisher: b.publisher || 'ديوان للنشر', ext_pages: b.pages || null,
           binding: b.binding || null, edition: b.edition || null, pub_desc: b.desc || null }
