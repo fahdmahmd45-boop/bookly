@@ -2,7 +2,8 @@
 //
 // How to run (Node 18 or newer):  node goodreads-local.mjs           → up to 2000 books
 //                                 node goodreads-local.mjs 5000      → up to 5000 books
-// It saves to goodreads-books.json next to this file. Stop any time (Ctrl+C) and run again: it carries on where it stopped.
+// It saves to goodreads-books.json next to this file (every 10 books, and when you press Ctrl+C). Run it again and it
+// carries on where it stopped; a goodreads-books.json from an earlier run (or from Booksle's server) placed next to it is picked up.
 // When it's done (or whenever you like), send goodreads-books.json in the Booksle chat. No passwords or keys are needed or read.
 //
 // Where the books come from: Goodreads book lists tagged Arabic (Listopia), biggest lists first, then each book's page.
@@ -11,10 +12,12 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 
+if (typeof fetch !== 'function' || typeof AbortSignal?.timeout !== 'function') { console.log('تحتاج Node 18 أو أحدث. نزّله من nodejs.org وشغّل السكربت مرة ثانية.'); process.exit(1); }
+
 const LIMIT = process.argv[2] != null && process.argv[2] !== '' && !Number.isNaN(Number(process.argv[2])) ? Math.max(0, Number(process.argv[2])) : 2000;
 const OUT = new URL('./goodreads-books.json', import.meta.url);
 const UA = 'Mozilla/5.0 (compatible; BooksleBot/1.0; +https://booksle.vercel.app)';
-const DELAY = 1800;
+const DELAY = 2200;                  // a gentle pace: about 1,600 pages an hour
 const TAGS = ['arabic', 'arabic-literature', 'arabic-books', 'arabic-novels', 'arab', 'arabic-fiction', 'middle-east', 'saudi', 'egypt'];
 const MAX_LIST_PAGES = 12;           // 100 books a page
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -28,11 +31,14 @@ async function get(url) {
     try {
       const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'ar,en;q=0.8' }, redirect: 'follow', signal: AbortSignal.timeout(25000) });
       if (r.status === 404 || r.status === 410) return null;
-      if (r.status === 403 || r.status === 429 || r.status === 503) throw new Refused(`Goodreads answered ${r.status}`);
+      if (r.status === 403 || r.status === 429 || r.status === 503) throw new Refused(`Goodreads رفض الطلب (${r.status})`);
       if (r.ok) {
         const html = await r.text();
-        if (!html) { LAST = `${r.status}${r.headers.get('x-amzn-waf-action') ? ' (' + r.headers.get('x-amzn-waf-action') + ')' : ''}`; throw new Refused(`Goodreads answered ${LAST} with an empty page: a robot check`); }
-        if (/captcha|robot check|ap\/signin/i.test(r.url) || /<title>[^<]*(Robot Check|Sign in)[^<]*<\/title>/i.test(html)) throw new Refused('Goodreads asked for a sign-in or robot check');
+        const waf = r.headers.get('x-amzn-waf-action');
+        // an empty 202 (or a WAF header) is Goodreads' robot check; an ordinary empty page just has nothing on it
+        if (r.status === 202 || waf) { LAST = `${r.status}${waf ? ' ' + waf : ''}`; throw new Refused(`Goodreads طلب تحقق من الروبوتات (${LAST})`); }
+        if (!html) return null;
+        if (/captcha|robot check|ap\/signin/i.test(r.url) || /<title>[^<]*(Robot Check|Sign in)[^<]*<\/title>/i.test(html)) throw new Refused('Goodreads طلب تسجيل دخول أو تحقق من الروبوتات');
         return html;
       }
     } catch (e) { if (e instanceof Refused) throw e; }
@@ -91,6 +97,8 @@ saved.lists_done ||= []; saved.queue ||= [];
 const done = new Set(saved.books.map((b) => b.gr_id));
 const queued = new Set(saved.queue);
 const save = () => writeFile(OUT, JSON.stringify(saved, null, 1));
+// Ctrl+C: save first, then stop
+process.on('SIGINT', async () => { await save(); console.log(`\nوقفته أنت. حفظنا ${saved.books.length} كتاب، و${saved.queue.length} بالانتظار. شغّله مرة ثانية ويكمل.`); process.exit(0); });
 console.log(`عندك ${saved.books.length} كتاب محفوظ من قبل، و${saved.queue.length} بالانتظار.`);
 
 let stopped = null;
@@ -135,10 +143,12 @@ try {
     const html = await get(url); await sleep(DELAY);
     saved.queue.shift();
     tried++;
-    if (!html || !bookFrom(html, id, url)) { if (tried <= 3) console.log(`  ما انقرى ${id}: ${html ? `صفحة ${html.length} حرف، next_data=${html.includes('__NEXT_DATA__')}, ld=${html.includes('ld+json')}` : 'ما رجعت صفحة'}`) }
-    if (html) { const b = bookFrom(html, id, url); if (b) { saved.books.push(b); done.add(id); if (!shown) { shown = true; console.log(`  أول كتاب: «${b.title}» لـ${b.author || '؟'} · ${b.pages || '؟'} صفحة · ${b.cover ? 'فيه غلاف' : 'بدون غلاف'}`) } } }
+    const b = html ? bookFrom(html, id, url) : null;
+    if (b) { saved.books.push(b); done.add(id); if (!shown) { shown = true; console.log(`  أول كتاب: «${b.title}» لـ${b.author || '؟'} · ${b.pages || '؟'} صفحة · ${b.cover ? 'فيه غلاف' : 'بدون غلاف'}`) } }
+    else if (tried <= 3) console.log(`  ما انقرى ${id}: ${html ? `صفحة ${html.length} حرف` : 'ما رجعت صفحة'}`);
     if (tried >= 10 && !shown) throw new Refused('ما قدرنا نقرأ صفحات الكتب (يمكن تغيّر شكلها). صوّر الشاشة وأرسلها');
-    if (saved.books.length && saved.books.length % 25 === 0 && html) { await save(); console.log(`  ${saved.books.length} كتاب`); }
+    if (tried % 10 === 0) await save();
+    if (b && saved.books.length % 50 === 0) console.log(`  ${saved.books.length} كتاب · ${saved.queue.length} بالانتظار`);
   }
 } catch (e) {
   if (e instanceof Refused) stopped = e.message; else throw e;
