@@ -811,6 +811,17 @@ if(window.visualViewport){let full=visualViewport.height;visualViewport.addEvent
   else if(h>=full-60&&HTML.classList.contains('kb'))requestAnimationFrame(()=>scrollTo(scrollX,scrollY))})}
 route();
 authBoot();
+/* No flicker on redraw: right after launch the page redraws several times (saved copy, sign-in, library sync, profile).
+   Each redraw used to swap every <img> for a new one, which blinks on iPhone. Now a redraw of #view keeps the images that
+   are already loaded (same src) and only moves them into the new markup; everything else is new as before. */
+{const V=document.getElementById('view'),D=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
+ if(V&&D)Object.defineProperty(V,'innerHTML',{configurable:true,get(){return D.get.call(this)},set(html){
+   const keep=new Map();this.querySelectorAll('img').forEach(i=>{if(i.complete&&i.naturalWidth){const k=i.getAttribute('src');if(!keep.has(k))keep.set(k,[]);keep.get(k).push(i)}});
+   if(!keep.size){D.set.call(this,html);return}
+   const t=document.createElement('template');D.set.call(t,html);
+   t.content.querySelectorAll('img').forEach(n=>{const l=keep.get(n.getAttribute('src'));if(!l||!l.length)return;const o=l.shift();
+     [...o.attributes].forEach(a=>{if(!n.hasAttribute(a.name))o.removeAttribute(a.name)});[...n.attributes].forEach(a=>{if(o.getAttribute(a.name)!==a.value)o.setAttribute(a.name,a.value)});n.replaceWith(o)});
+   this.replaceChildren(t.content)}})}
 /* Updates: the home-screen app opens from the saved page, so after each launch (and on coming back to it) ask the
    server for the current page; if its app or catalog version differs, save it and reload once (straight away right
    after launch or after a long time away, otherwise offer a button). A session flag stops any reload loop. */
@@ -818,6 +829,7 @@ authBoot();
  let busy=0,hid=0;
  const chk=async soon=>{if(busy||!CUR||!navigator.onLine)return;busy=1;try{const r=await fetch('/',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;
    const n=sig(await r.clone().text());if(!n||n===CUR)return;
+   const appOnly=x=>x.split('|')[0];if(appOnly(n)===appOnly(CUR)){try{const c=await caches.open('booksle-v4-page');await c.put('/',r)}catch(e){}return}
    let done;try{done=sessionStorage.getItem('bk-upd')===n}catch(e){}if(done)return;
    try{const c=await caches.open('booksle-v4-page');await c.put('/',r)}catch(e){}
    try{sessionStorage.setItem('bk-upd',n)}catch(e){}

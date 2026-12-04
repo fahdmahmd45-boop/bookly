@@ -53,10 +53,13 @@ function wireUn(onState){const i=$('un'),m=$('unm');let t,seq=0;const set=(cls,t
   const check=async()=>{const u=i.value.trim().toLowerCase().replace(/^@/,'');if(i.value!==u)i.value=u;
     if(!u){set('','حروف إنجليزية صغيرة وأرقام و _ و . (٣ إلى ٢٠)',false);return}
     if(!unOk(u)){set('bad','لازم ٣ إلى ٢٠: حروف إنجليزية صغيرة أو أرقام أو _ أو .',false);return}
-    if(PROF&&PROF.username===u){set('ok','هذا يوزرك الحالي',true);return}
-    const me=++seq;set('','نشيّك…',false);try{const ok=await SA().rpc('username_available',{u});if(me!==seq)return;ok?set('ok','✓ متاح','ok'):set('bad','مأخوذ أو محجوز، جرّب غيره',false)}catch(e){if(me===seq)set('bad','ما قدرنا نشيّك، جرّب بعد شوي',false)}};
+    if(PROF&&PROF.username===u){const lk=unLock(PROF);set('ok',lk?'هذا يوزرك الحالي. تقدر تغيّره بعد '+lk:'هذا يوزرك الحالي. تقدر تغيّره مرة كل شهر',true);return}
+    const me=++seq;set('','نشيّك…',false);try{const ok=await SA().rpc('username_available',{u});if(me!==seq)return;ok?set('ok',PROF&&PROF.username?'✓ متاح. بعد ما تحفظه، ما تقدر تغيّره لين شهر':'✓ متاح','ok'):set('bad','مأخوذ أو محجوز، جرّب غيره',false)}catch(e){if(me===seq)set('bad','ما قدرنا نشيّك، جرّب بعد شوي',false)}};
   i.oninput=()=>{clearTimeout(t);t=setTimeout(check,350)};if(i.value)check();return()=>i.value.trim().toLowerCase()}
-function usernameSheet(then,msg){openSheet(shHead('اختار يوزرك')+`<p class="sub" style="margin-top:0">باليوزر يلقاك أصحابك، ويطلع اسمك على ريفيوهاتك. تقدر تغيّره بعدين.</p>
+/* a username can change once every 30 days (the database enforces it); returns the next allowed date, or '' */
+const arDate=d=>new Date(d+'T12:00:00').toLocaleDateString('ar-SA-u-ca-gregory-nu-arab',{day:'numeric',month:'long'});
+function unLock(p){const t=p&&p.username_changed_at&&new Date(p.username_changed_at).getTime();if(!t)return '';const n=t+30*864e5;return n>Date.now()?arDate(new Date(n).toISOString().slice(0,10)):''}
+function usernameSheet(then,msg){openSheet(shHead('اختار يوزرك')+`<p class="sub" style="margin-top:0">باليوزر يلقاك أصحابك، ويطلع اسمك على ريفيوهاتك. تقدر تغيّره بعدين، مرة كل شهر.</p>
   <form id="uf">${unField(PROF&&PROF.username||'')}${authMsg(msg)}<button class="btn acc wide" id="ub">احفظ</button></form>`);
   const get=wireUn();$('uf').onsubmit=async e=>{e.preventDefault();const u=get();if(!unOk(u))return;busyBtn('ub','نحفظ…');
     try{PROF=await SA().updateProfile({username:u});closeSheet();toast('صار يوزرك @'+u);render(true);then&&then()}
@@ -89,8 +92,8 @@ function editPage(msg){const v=$('view');
       <div class="ed-avb"><label for="avf" class="linkb">${p.avatar_url?'غيّر الصورة':'أضف صورة'}</label>${p.avatar_url?'<button type="button" class="linkb mut" id="avx">شيلها</button>':''}</div></div>
     <div class="grp-b fl">
       <label class="frow"><span>الاسم</span><input id="dn" maxlength="40" value="${esc(p.display_name||'')}" placeholder="اسمك اللي يطلع للناس"></label>
-      <label class="frow"><span>اليوزر</span><div class="un-in" dir="ltr"><b>@</b><input id="un" dir="ltr" autocapitalize="none" autocomplete="username" spellcheck="false" maxlength="20" value="${esc(p.username)}"></div></label>
-      <small class="un-m" id="unm"></small>
+      <label class="frow"><span>اليوزر</span><div class="un-in" dir="ltr"><b>@</b><input id="un" dir="ltr" autocapitalize="none" autocomplete="username" spellcheck="false" maxlength="20" value="${esc(p.username)}"${unLock(p)?' readonly aria-readonly="true"':''}></div></label>
+      <small class="un-m" id="unm">${unLock(p)?`تقدر تغيّر يوزرك مرة كل شهر. التغيير الجاي بعد ${unLock(p)}`:'تقدر تغيّر يوزرك مرة وحدة كل شهر'}</small>
       <label class="frow top"><span>النبذة</span><textarea id="bio" rows="3" maxlength="160" placeholder="وش تحب تقرأ؟ وش آخر كتاب علّق فيك؟">${esc(p.bio||'')}</textarea></label>
       <small class="frow-c" id="bic"></small>
     </div>
@@ -117,7 +120,7 @@ function editPage(msg){const v=$('view');
     try{const patch={display_name:$('dn').value.trim()||null,bio:bio.value.trim()||null,top4,username:u};
       if(newAv)patch.avatar_url=await SA().uploadAvatar(newAv);else if(dropAv)patch.avatar_url=null;
       step='save';PROF=await SA().updateProfile(patch)}
-    catch(x){editPage(/23505|duplicate/.test((x.code||'')+x.message)?'هذا اليوزر أخذه أحد قبلك.':step==='photo'?'ما قدرنا نرفع الصورة. جرّب صورة ثانية أو مرة ثانية.':'ما قدرنا نحفظ. جرّب مرة ثانية.');return}
+    catch(x){const cd=/username_cooldown:(\d{4}-\d\d-\d\d)/.exec(x.message||'');editPage(cd?'تقدر تغيّر يوزرك مرة كل شهر. التغيير الجاي بعد '+arDate(cd[1]):/23505|duplicate/.test((x.code||'')+x.message)?'هذا اليوزر أخذه أحد قبلك.':step==='photo'?'ما قدرنا نرفع الصورة. جرّب صورة ثانية أو مرة ثانية.':'ما قدرنا نحفظ. جرّب مرة ثانية.');return}
     if(PROF.display_name&&ACC){ACC.name=PROF.display_name;SA().updateName(PROF.display_name).catch(()=>{})}
     toast('حفظنا صفحتك');location.hash='#me'}}
 

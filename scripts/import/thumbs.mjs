@@ -2,6 +2,7 @@
 // Lists and grids load the thumbnail (~12KB); only the book page loads the full cover.
 // Runs in GitHub Actions with sharp installed. Safe to re-run: it only does editions without a thumbnail,
 // or all of them with --all.
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { db, dbAll, SB_URL, UA, log, need } from './lib.mjs';
 
@@ -23,7 +24,10 @@ async function bytesOf(url) {
 async function one(e) {
   const src = await bytesOf(e.cover_url);
   const out = await sharp(src).rotate().resize({ width: 320, withoutEnlargement: true }).webp({ quality: 72 }).toBuffer();
-  const path = `thumbs/${encodeURIComponent(e.work_id)}-${e.lang}-${e.id}.webp`;
+  // the file name carries a hash of the picture: a changed cover gets a new address, so phones and caches that kept the
+  // old thumbnail (cached for a year) load the new one
+  const hash = createHash('sha1').update(out).digest('hex').slice(0, 8);
+  const path = `thumbs/${encodeURIComponent(e.work_id)}-${e.lang}-${e.id}-${hash}.webp`;
   const h = { apikey: KEY, 'content-type': 'image/webp', 'x-upsert': 'true', 'cache-control': 'max-age=31536000' };
   if (!KEY.startsWith('sb_')) h.Authorization = `Bearer ${KEY}`;
   const r = await fetch(`${SB_URL}/storage/v1/object/covers/${path}`, { method: 'POST', headers: h, body: out });
