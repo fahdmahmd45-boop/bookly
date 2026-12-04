@@ -22,6 +22,7 @@ const dec = (s) => String(s ?? '').replace(/&amp;/g, '&').replace(/&quot;/g, '"'
 const strip = (s) => dec(String(s || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 
 class Refused extends Error {}
+let LAST = '';
 async function get(url) {
   for (let i = 0; i < 3; i++) {
     try {
@@ -30,6 +31,7 @@ async function get(url) {
       if (r.status === 403 || r.status === 429 || r.status === 503) throw new Refused(`Goodreads answered ${r.status}`);
       if (r.ok) {
         const html = await r.text();
+        if (!html) { LAST = `${r.status}${r.headers.get('x-amzn-waf-action') ? ' (' + r.headers.get('x-amzn-waf-action') + ')' : ''}`; throw new Refused(`Goodreads answered ${LAST} with an empty page: a robot check`); }
         if (/captcha|robot check|ap\/signin/i.test(r.url) || /<title>[^<]*(Robot Check|Sign in)[^<]*<\/title>/i.test(html)) throw new Refused('Goodreads asked for a sign-in or robot check');
         return html;
       }
@@ -107,7 +109,7 @@ try {
     }
     // a tag like «arabic» also carries big lists that aren't about Arabic books (e.g. world sci-fi): keep lists whose name
     // is in Arabic or names the Arab world
-    const ARABISH = /[\u0600-\u06FF]|arab|egypt|saudi|leban|syria|iraq|jordan|palestin|gulf|khaleej|kuwait|emirat|qatar|oman|bahrain|yemen|sudan|libya|tunis|alger|morocc|maghreb|middle\s*east|islam|quran|naguib|mahfouz/i;
+    const ARABISH = /[\u0600-\u06FF]|\barab|\begypt|\bsaudi|\bleban|\bsyria|\biraq|\bjordan|\bpalestin|\bgulf\b|\bkhaleej|\bkuwait|\bemirat|\bqatar|\boman\b|\bbahrain|\byemen|\bsudan|\blibya|\btunis|\balger|\bmorocc|\bmaghreb|\bmiddle\s*east|\bislam|\bquran|\bmahfouz/i;
     const order = [...lists].filter(([, info]) => ARABISH.test(info.name)).sort((a, b) => b[1].n - a[1].n).filter(([lid]) => !saved.lists_done.includes(lid));
     console.log(`لقينا ${lists.size} قائمة، منها ${order.length} عن الكتب العربية. نبدأ بالأكبر.`);
     for (const [lid, info] of order) {
