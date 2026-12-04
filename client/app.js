@@ -109,12 +109,16 @@ function mergeState(d){const c=clean(d);c.lib={...S.lib,...c.lib};
 async function syncIn(n){n=n||0;if(!ACC||ACC.synced||!window.BooklyAuth)return;const me=ACC.id;
   try{const d=await window.BooklyAuth.load();if(!ACC||ACC.id!==me)return;if(d&&d.v===2){S=mergeState(d);build()}ACC.synced=true;save();render(true)}
   catch(e){setTimeout(()=>syncIn(n+1),Math.min(2000*2**n,30000))}}
+/* the reader's own profile, kept on this phone so their photo and name show at once on launch (the server copy replaces
+   it a moment later). One profile only; cleared on sign-out. */
+const profCache={get(id){try{const p=JSON.parse(localStorage.getItem('bookly-prof')||'null');return p&&p.id===id?p:null}catch(e){return null}},
+  set(p){try{if(p)localStorage.setItem('bookly-prof',JSON.stringify(p));else localStorage.removeItem('bookly-prof')}catch(e){}}};
 async function setAccount(u){const id=u&&u.id;if((ACC&&ACC.id)===id){if(ACC&&!ACC.synced)syncIn();return}
   clearTimeout(tm);clearTimeout(retryT);again=false;resetSession();if(DIRTY&&DIRTY.id!==id)clearDirty();
-  if(!u){const was=!!ACC;ACC=null;PROF=null;if(was){S={...freshS(),lang:'both'};try{localStorage.removeItem(LS)}catch(e){}build();render(true)}return}
+  if(!u){const was=!!ACC;ACC=null;PROF=null;if(was){profCache.set(null);S={...freshS(),lang:'both'};try{localStorage.removeItem(LS)}catch(e){}build();render(true)}return}
   /* straight from one account to another: start from an empty library, never merge the last reader's into this one */
   if(ACC){S=freshS();try{localStorage.removeItem(LS)}catch(e){}build()}
-  ACC={id,email:u.email||'',name:(u.user_metadata||{}).name||'',synced:false};PROF=null;render(true);note();syncIn();loadProfile()}
+  ACC={id,email:u.email||'',name:(u.user_metadata||{}).name||'',synced:false};PROF=profCache.get(id);render(true);note();syncIn();loadProfile()}
 /* Only an explicit sign-out logs you out. A missing session while a saved one still exists means the token
    refresh hit a network blip (common on phones waking up): keep the account and retry quietly. */
 /* «خلّني مسجّل»: on by default; the server keeps a long-lived sign-in so a wiped browser storage doesn't sign you out */
@@ -788,7 +792,7 @@ function openReveal(){location.hash='#advisor'}
 
 /*@SOCIAL@*/
 /* ================= ROUTER ================= */
-function route(keep){const h=location.hash.slice(1)||'home';if(!keep)closeSheet();let v=h.split('-')[0];if(v==='reveal'){location.replace('#advisor');return}route.cur=v;FACE_N=0;document.querySelector('.sb-ov')?.remove();document.documentElement.classList.remove('sb-lock');
+function route(keep){if(ACC&&PROF&&PROF.id===ACC.id){const j=JSON.stringify(PROF);if(j!==route.pj){route.pj=j;profCache.set(PROF)}}const h=location.hash.slice(1)||'home';if(!keep)closeSheet();let v=h.split('-')[0];if(v==='reveal'){location.replace('#advisor');return}route.cur=v;FACE_N=0;document.querySelector('.sb-ov')?.remove();document.documentElement.classList.remove('sb-lock');
   const TAB={home:'home',advisor:'advisor',browse:'browse',cat:'browse',author:'browse',scan:'browse',library:'library',me:'me',settings:'me',edit:'me',inbox:'me',dm:'me',admin:'me',notifs:'me'};
   /* a book or a reader's page belongs to the tab you opened it from (your own page belongs to «حسابي») */
   let tab=TAB[v]||((v==='u'&&PROF&&PROF.username&&h.slice(2).toLowerCase()===PROF.username)||(v==='shelf'&&PROF&&PROF.username&&h.split('-').slice(2).join('-').toLowerCase()===PROF.username)?'me':route.tab||'home');route.tab=tab;

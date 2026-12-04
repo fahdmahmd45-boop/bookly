@@ -7,6 +7,8 @@
 const V = 'booksle-v4'; // bump to drop everything saved by older versions
 const PAGE = V + '-page', FILES = V + '-files', COVERS = V + '-covers';
 const COVER_HOST = 'zreeujxmqdlelgqjgzhu.supabase.co', COVER_PATH = '/storage/v1/object/public/covers/', COVER_MAX = 600;
+// profile photos get a new file name on every upload, so a saved copy never goes stale
+const AVATAR_PATH = '/storage/v1/object/public/avatars/';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
@@ -24,7 +26,7 @@ self.addEventListener('fetch', (e) => {
   const r = e.request;
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
-  if (u.host === COVER_HOST && u.pathname.startsWith(COVER_PATH)) {
+  if (u.host === COVER_HOST && (u.pathname.startsWith(COVER_PATH) || u.pathname.startsWith(AVATAR_PATH))) {
     e.respondWith((async () => {
       const c = await caches.open(COVERS);
       const hit = await c.match(r.url);

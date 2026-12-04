@@ -33,7 +33,7 @@ function rvParts(r,full){const cut=t=>{t=String(t);return esc(full||t.length<=20
   return (r.body?`<p class="rv-p">${cut(r.body)}</p>`:'')+(r.liked?`<p class="rv-q"><b>عجبني</b> ${cut(r.liked)}</p>`:'')+(r.disliked?`<p class="rv-q"><b>ما عجبني</b> ${cut(r.disliked)}</p>`:'')+(r.for_whom?`<p class="rv-q"><b>أنصح فيه</b> ${cut(r.for_whom)}</p>`:'')}
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 
-async function loadProfile(){if(!ACC||!SA())return;try{PROF=await SA().me();if(route.cur!=='u')render(true)}catch(e){}}
+async function loadProfile(){if(!ACC||!SA())return;try{const was=JSON.stringify(PROF);PROF=await SA().me();if(PROF)profCache.set(PROF);if(route.cur!=='u'&&JSON.stringify(PROF)!==was)render(true)}catch(e){}}
 function avatarHTML(p,cls){const n=(p&&(p.display_name||p.username))||(ACC&&(ACC.name||ACC.email))||'?';
   if(p&&p.avatar_url)return `<img class="av ${cls||''}" src="${esc(p.avatar_url)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="avErr(this)" data-n="${esc((n[0]||'?').toUpperCase())}">`;
   return `<span class="av ${cls||''}" style="background:${PAL[hash(String(p&&p.username||n))%PAL.length]}">${esc((n[0]||'?').toUpperCase())}</span>`}
