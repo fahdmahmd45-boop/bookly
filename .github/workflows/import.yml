@@ -42,7 +42,9 @@ jobs:
         with:
           node-version: 22
       - name: Image tools
-        run: npm i --no-save --no-audit --no-fund sharp@0.34
+        run: |
+          npm i --no-save --no-audit --no-fund sharp@0.34
+          command -v pdftoppm || (sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils)   # some publishers send covers as PDF
       - name: Import
         run: |
           SRC="${{ github.event.inputs.source }}"; CMD="${{ github.event.inputs.cmd }}"; LIM="${{ github.event.inputs.limit }}"

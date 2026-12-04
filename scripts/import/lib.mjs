@@ -45,6 +45,19 @@ export async function dbAll(path, page = 1000) {
 // Covers are shrunk to 480px WebP (~25KB) when sharp is available, so the free storage tier lasts.
 let sharp = null;
 try { sharp = (await import('sharp')).default; } catch {}
+// A publisher's cover sent as a PDF: its first page as a JPEG (needs pdftoppm from poppler-utils), or null.
+export async function pdfToImage(bytes) {
+  if (!bytes || bytes.slice(0, 4).toString('latin1') !== '%PDF') return null;
+  const { execFile } = await import('node:child_process');
+  const { mkdtemp, writeFile, readFile, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const dir = await mkdtemp(`${tmpdir()}/cov-`);
+  try {
+    await writeFile(`${dir}/c.pdf`, bytes);
+    await new Promise((ok, no) => execFile('pdftoppm', ['-jpeg', '-f', '1', '-l', '1', '-scale-to', '1200', '-singlefile', `${dir}/c.pdf`, `${dir}/p`], { timeout: 60000 }, (e) => (e ? no(e) : ok())));
+    return await readFile(`${dir}/p.jpg`);
+  } catch { return null; } finally { await rm(dir, { recursive: true, force: true }).catch(() => {}); }
+}
 // Why a downloaded picture can't be a front cover, or null when it can: not an image at all (a sign-in or warning page,
 // a PDF), or wider than tall (a publisher's print file showing back, spine and front together).
 export async function coverProblem(bytes) {

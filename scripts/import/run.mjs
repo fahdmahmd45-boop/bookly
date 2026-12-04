@@ -5,7 +5,7 @@
 //   node scripts/import/run.mjs promote [--limit 200]      (Claude classification → works/editions)
 //   node scripts/import/run.mjs all     --source raff [--limit 200]
 import { useOpenAI, openaiJSON } from './ai.mjs';
-import { db, dbAll, get, uploadCover, coverProblem, log, sleep, norm, isbn13, slug, hash, need } from './lib.mjs';
+import { db, dbAll, get, uploadCover, coverProblem, pdfToImage, log, sleep, norm, isbn13, slug, hash, need } from './lib.mjs';
 import { sallaProducts } from './adapters/salla.mjs';
 import { olBooks } from './adapters/openlibrary.mjs';
 import { jarirBooks } from './adapters/jarir.mjs';
@@ -91,6 +91,8 @@ async function enrich() {
       }
       if (it.cover_src && !it.cover_url) {
         const img = await get(it.cover_src, { type: 'bytes', delay: 400, timeout: 120000 });
+        const page = img && await pdfToImage(img.bytes);
+        if (page) { img.bytes = page; img.type = 'image/jpeg'; }
         const why = img && img.bytes.length > 2000 ? await coverProblem(img.bytes).then((w) => w && `${w} (${img.type.split(';')[0]}, ${Math.round(img.bytes.length / 1024)} KB)`) : 'too small';
         if (why) log(`cover skipped for ${it.title}: ${why}`);   // the book still comes in, with the generated cover
         else {
