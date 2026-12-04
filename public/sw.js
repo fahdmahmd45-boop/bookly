@@ -1,6 +1,6 @@
 /* Booksle service worker: makes the home-screen app open at once.
-   - The page itself: served from the phone straight away, then refreshed in the background (stale-while-revalidate),
-     so a new version shows on the next open. With nothing saved yet it waits for the network.
+   - The page itself: from the network first, so every launch gets the latest version; the saved copy is used when
+     offline or when the network takes longer than 2.5s.
    - Files whose name carries a version (app.js?v=, /_next/static, /api/catalog?v=, covers, icons?v=): saved once, served
      from the phone after that.
    - Everything else (sign-in, the reading partner, reviews, messages, other sites) always goes to the network. */
@@ -43,12 +43,16 @@ self.addEventListener('fetch', (e) => {
   if (u.origin !== location.origin) return;
 
   if (r.mode === 'navigate' && u.pathname === '/') {
+    // network first, so a launch always gets the latest version; the saved copy answers when the phone is offline or
+    // the server takes longer than 2.5s (and the fresh page still replaces it in the background)
     e.respondWith((async () => {
       const c = await caches.open(PAGE);
+      const fresh = fetch(r, { cache: 'no-store' }).then((res) => { if (res.ok && res.type === 'basic') c.put('/', res.clone()); return res; });
+      e.waitUntil(fresh.catch(() => {}));
       const saved = await c.match('/');
-      const fresh = fetch(r).then((res) => { if (res.ok && res.type === 'basic') c.put('/', res.clone()); return res; });
-      if (saved) { e.waitUntil(fresh.catch(() => {})); return saved; }
-      return fresh;
+      if (!saved) return fresh;
+      const slow = new Promise((ok) => setTimeout(() => ok(null), 2500));
+      try { return (await Promise.race([fresh, slow])) || saved; } catch { return saved; }
     })());
     return;
   }

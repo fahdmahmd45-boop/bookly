@@ -30,7 +30,7 @@ const STR={ar:{
  'g.msgs':'الرسائل','dmp':'مين يقدر يراسلني','g.block':'الحظر','blocked':'الحسابات المحظورة','block.hint':'اللي تحظره ما يشوف صفحتك ولا يقدر يراسلك.',
  'g.signin':'الدخول','email':'الإيميل','pw':'غيّر كلمة المرور','rem':'خلّني مسجّل في هذا الجهاز','rem.sub':'ما نسألك عن الدخول مرة ثانية لين تسجّل خروج بنفسك.','rem.onT':'بنخليك مسجّل في هذا الجهاز','rem.offT':'بنطلب منك الدخول إذا انمسحت بيانات المتصفح',
  'g.device':'هذا الجهاز','wipe':'امسح بياناتي من هذا الجهاز','wipe.acc':'ويسجّل خروجك هنا. حسابك وما فيه يبقى محفوظ','wipe.guest':'مكتبتك وقوائمك تنمسح','wipe.confirm':'اضغط مرة ثانية للتأكيد',
- 'saved':'حفظناها','saveFail':'ما قدرنا نحفظها'
+ 'saved':'حفظناها','saveFail':'ما قدرنا نحفظها','upd':'تحقق من التحديث','upd.checking':'نشيّك…','upd.latest':'عندك آخر نسخة'
 },en:{
  'tab.home':'Home','tab.advisor':'Reading partner','tab.browse':'Browse','tab.library':'Library','tab.me':'Profile','tab.nav':'Navigation','back':'Back',
  'set.title':'Settings','set.edit':'Edit profile','set.pickUser':'Choose a username','set.guestT':'You’re not signed in','set.guestS':'Sign in to save your library and get your own page','set.signin':'Sign in','set.reader':'Booksle reader',
@@ -49,7 +49,7 @@ const STR={ar:{
  'g.msgs':'Messages','dmp':'Who can message me','g.block':'Blocking','blocked':'Blocked accounts','block.hint':'People you block can’t see your page or message you.',
  'g.signin':'Sign-in','email':'Email','pw':'Change password','rem':'Keep me signed in on this device','rem.sub':'We won’t ask you to sign in again until you sign out yourself.','rem.onT':'You’ll stay signed in on this device','rem.offT':'We’ll ask you to sign in if browser data is cleared',
  'g.device':'This device','wipe':'Clear my data from this device','wipe.acc':'And signs you out here. Your account and everything in it stays saved','wipe.guest':'Your library and lists are cleared','wipe.confirm':'Tap again to confirm',
- 'saved':'Saved','saveFail':'Couldn’t save it'
+ 'saved':'Saved','saveFail':'Couldn’t save it','upd':'Check for updates','upd.checking':'Checking…','upd.latest':'You’re up to date'
 }};
 function T(k,...a){let s=STR[UIL][k]??STR.ar[k]??k;a.forEach((x,i)=>{s=s.split('{'+i+'}').join(x)});return s}
 /* switching reloads the app so every screen (and the tab bar from the server) redraws in the new language */
@@ -824,22 +824,23 @@ authBoot();
    t.content.querySelectorAll('img').forEach(n=>{const l=keep.get(n.getAttribute('src'));if(!l||!l.length)return;const o=l.shift();
      [...o.attributes].forEach(a=>{if(!n.hasAttribute(a.name))o.removeAttribute(a.name)});[...n.attributes].forEach(a=>{if(o.getAttribute(a.name)!==a.value)o.setAttribute(a.name,a.value)});n.replaceWith(o)});
    this.replaceChildren(t.content)}})}
-/* Updates: the home-screen app opens from the saved page, so after each launch (and on coming back to it) ask the
-   server for the current page; if its app or catalog version differs, save it and reload once (straight away right
-   after launch or after a long time away, otherwise offer a button). A session flag stops any reload loop. */
+/* Updates: after launch, on coming back to the app, and every 5 minutes while it's open, ask the server for the current
+   page. If the app or the catalog changed: save the new page and reload, straight away right after launch or after
+   30s away, otherwise offer a «حدّث» button. A session flag stops any reload loop. */
 {const T0=Date.now(),sig=h=>{const a=h.match(/BOOKLY_V=(\{[^;<]*?\});/),c=h.match(/\/api\/catalog\?v=([\w-]+)/);return a&&c?a[1]+'|'+c[1]:''},CUR=sig(document.documentElement.innerHTML);
- let busy=0,hid=0;
- const chk=async soon=>{if(busy||!CUR||!navigator.onLine)return;busy=1;try{const r=await fetch('/',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;
+ let busy=0,hid=0,offered=0;
+ const chk=async soon=>{if(busy||!CUR||!navigator.onLine)return;busy=1;try{const r=await fetch('/?u='+Date.now(),{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;
    const n=sig(await r.clone().text());if(!n||n===CUR)return;
-   const appOnly=x=>x.split('|')[0];if(appOnly(n)===appOnly(CUR)){try{const c=await caches.open('booksle-v4-page');await c.put('/',r)}catch(e){}return}
    let done;try{done=sessionStorage.getItem('bk-upd')===n}catch(e){}if(done)return;
    try{const c=await caches.open('booksle-v4-page');await c.put('/',r)}catch(e){}
-   try{sessionStorage.setItem('bk-upd',n)}catch(e){}
-   soon?location.reload():toast('فيه نسخة أحدث من بوكسل',{t:'حدّث',h:'#__reload'})}catch(e){}finally{busy=0}};
+   if(soon){try{sessionStorage.setItem('bk-upd',n)}catch(e){}location.reload();return}
+   if(!offered){offered=1;toast('فيه نسخة أحدث من Booksle',{t:'حدّث',h:'#__reload'})}}catch(e){}finally{busy=0}};
+ window.BooksleCheckUpdate=()=>chk(true);
  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('a[href="#__reload"]')){e.preventDefault();location.reload()}});
  setTimeout(()=>chk(Date.now()-T0<9000),1200);
+ setInterval(()=>{if(!document.hidden)chk(false)},5*60e3);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();return}
-   navigator.serviceWorker?.getRegistration().then(r=>r&&r.update()).catch(()=>{});chk(hid&&Date.now()-hid>10*60e3)})}
+   navigator.serviceWorker?.getRegistration().then(r=>r&&r.update()).catch(()=>{});chk(!!hid&&Date.now()-hid>30e3)})}
 if('serviceWorker' in navigator){const swr=()=>navigator.serviceWorker.register('/sw.js').then(()=>navigator.serviceWorker.ready).then(r=>{const urls=performance.getEntriesByType('resource').map(x=>x.name).concat([...document.images].map(i=>i.currentSrc||i.src));(r.active||r.waiting||r.installing)?.postMessage({type:'precache',urls})}).catch(()=>{});document.readyState==='complete'?setTimeout(swr,1500):addEventListener('load',swr)}
 try{if(localStorage.getItem('bookly-moved')==='1'){localStorage.setItem('bookly-moved','2');setTimeout(()=>toast('انتقلنا لعنوان جديد ومكتبتك معك. لو مضيف الموقع لشاشة جوالك، أضفه من جديد.',{h:'#home',t:'تمام'}),1200)}}catch(e){}
 

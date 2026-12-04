@@ -277,9 +277,10 @@ function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
         +row('sPw',KEY,T('pw'))
         +`<label class="row sw-row"><span class="row-i">${KEY}</span><span class="row-t">${T('rem')}<small>${T('rem.sub')}</small></span><input type="checkbox" class="sw" id="swRem" aria-label="${T('rem')}" ${remOn?'checked':''}></label>`)
       +grp(T('g.device'),wipeRow())+`</div>`}
-  v.innerHTML=`<section class="scr st">${topbar({back:1,title,noProf:1})}${body}${sub?'':`<p class="st-foot">${T('foot')}</p>`}</section>`;
+  v.innerHTML=`<section class="scr st">${topbar({back:1,title,noProf:1})}${body}${sub?'':`<p class="st-foot">${T('foot')}<br><button type="button" class="st-upd" id="sUpd">${T('upd')} · ${esc(String((window.BOOKLY_V||{}).app||'').slice(0,6))}</button></p>`}</section>`;
   const q=s=>v.querySelectorAll(s);
   /* shared: the device wipe (account page, or the main page for guests) */
+  const su=$('sUpd');if(su)su.onclick=async()=>{su.disabled=true;su.textContent=T('upd.checking');await (window.BooksleCheckUpdate?window.BooksleCheckUpdate():0);setTimeout(()=>{su.disabled=false;su.textContent=T('upd.latest')},1500)};
   const wipe=$('wipe');if(wipe)wipe.onclick=()=>{if(wipe.dataset.armed){wipeDevice();location.hash='#home'}else{wipe.dataset.armed=1;wipe.querySelector('.row-t').firstChild.textContent=T('wipe.confirm')}};
   if(!sub){
     q('[data-th]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.th);q('[data-th]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
