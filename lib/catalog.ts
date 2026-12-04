@@ -16,13 +16,27 @@ function fromSeed(): Catalog {
   return { AU: s.AU, CATS: s.CATS, W, FEATURED: s.FEATURED, source: 'seed' };
 }
 
-async function restAll(table: string, query: string): Promise<any[]> {
+// The database's catalogue stamp goes up whenever authors, works, editions or categories change (see the
+// catalog_stamp migration). It is read at most every 30 seconds; the catalogue itself is cached under the stamp
+// (the stamp is a request header, and headers are part of Next's fetch cache key), so it is rebuilt only when
+// something changed, not every few minutes. Without a stamp (database not migrated, network error) the old
+// 5-minute cache is used.
+async function catalogStamp(): Promise<string | null> {
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/catalog_stamp`, { headers: sbHeaders(), next: { revalidate: 30 } });
+    if (!r.ok) return null;
+    const v = await r.json();
+    return v == null ? null : String(v);
+  } catch { return null; }
+}
+
+async function restAll(table: string, query: string, stamp: string | null): Promise<any[]> {
   const out: any[] = [];
   const page = 1000;
   for (let from = 0; ; from += page) {
     const r = await fetch(`${SB_URL}/rest/v1/${table}?${query}`, {
-      headers: { ...sbHeaders(), Range: `${from}-${from + page - 1}`, 'Range-Unit': 'items' },
-      next: { revalidate: 300, tags: ['catalog'] }
+      headers: { ...sbHeaders(), Range: `${from}-${from + page - 1}`, 'Range-Unit': 'items', ...(stamp ? { 'x-catalog-stamp': stamp } : {}) },
+      next: { revalidate: stamp ? 21600 : 300, tags: ['catalog'] }   // with a stamp, 6 hours is only a safety net
     });
     if (!r.ok) throw new Error(`${table}: ${r.status}`);
     const rows = await r.json();
@@ -50,11 +64,13 @@ async function weeklyPicks(): Promise<Catalog['PICKS']> {
 export async function getCatalog(): Promise<Catalog> {
   if (!SB_URL || !SB_KEY) return fromSeed();
   try {
+    const stamp = await catalogStamp();
+    // only the columns the catalogue uses (the rest, such as cover review notes, stays in the database)
     const [au, cats, works, eds] = await Promise.all([
-      restAll('authors', 'select=key,name_ar,name_en,country,bio'),
-      restAll('categories', 'select=key,name_ar,subs&order=sort'),
-      restAll('works', 'select=*&order=created_at,id'),
-      restAll('editions', 'select=*&order=id')
+      restAll('authors', 'select=key,name_ar,name_en,country,bio', stamp),
+      restAll('categories', 'select=key,name_ar,subs&order=sort', stamp),
+      restAll('works', 'select=id,author_key,co_authors,cats,moods,topics,year,year_note,orig_lang,difficulty,length,description,featured_rank&order=created_at,id', stamp),
+      restAll('editions', 'select=work_id,lang,title,translator,publisher,pages,binding,edition,isbn13,isbn,isbn_note,verified,cover_url,thumb_url,rare,rare_note&order=id', stamp)
     ]);
     if (!works.length) return fromSeed();
     const AU: Record<string, string[]> = {};

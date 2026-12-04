@@ -3,7 +3,7 @@ import { shell } from '@/lib/shell';
 import AuthBridge from '@/components/AuthBridge';
 import assets from '@/lib/assets.json';
 
-export const revalidate = 300;
+export const revalidate = 60;   // cheap: the catalogue under it is cached until the database's stamp changes
 
 // The catalog is not inlined: it comes from /api/catalog?v=<hash> (preloaded in parallel with the page and cached
 // until the catalog changes). The loader below starts app.js once the catalog is in, and retries if the network drops.
