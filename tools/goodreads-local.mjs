@@ -11,7 +11,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 
-const LIMIT = Number(process.argv[2]) || 2000;
+const LIMIT = process.argv[2] != null && process.argv[2] !== '' && !Number.isNaN(Number(process.argv[2])) ? Math.max(0, Number(process.argv[2])) : 2000;
 const OUT = new URL('./goodreads-books.json', import.meta.url);
 const UA = 'Mozilla/5.0 (compatible; BooksleBot/1.0; +https://booksle.vercel.app)';
 const DELAY = 1800;
@@ -25,7 +25,7 @@ class Refused extends Error {}
 async function get(url) {
   for (let i = 0; i < 3; i++) {
     try {
-      const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'ar,en;q=0.8' }, redirect: 'follow' });
+      const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'ar,en;q=0.8' }, redirect: 'follow', signal: AbortSignal.timeout(25000) });
       if (r.status === 404 || r.status === 410) return null;
       if (r.status === 403 || r.status === 429 || r.status === 503) throw new Refused(`Goodreads answered ${r.status}`);
       if (r.ok) {
@@ -105,8 +105,11 @@ try {
         for (const [, lid, name, n] of found) if (!lists.has(lid)) lists.set(lid, { name: dec(name).trim(), n: Number(n.replace(/,/g, '')) });
       }
     }
-    const order = [...lists].sort((a, b) => b[1].n - a[1].n).filter(([lid]) => !saved.lists_done.includes(lid));
-    console.log(`لقينا ${lists.size} قائمة عربية. نبدأ بالأكبر.`);
+    // a tag like «arabic» also carries big lists that aren't about Arabic books (e.g. world sci-fi): keep lists whose name
+    // is in Arabic or names the Arab world
+    const ARABISH = /[\u0600-\u06FF]|arab|egypt|saudi|leban|syria|iraq|jordan|palestin|gulf|khaleej|kuwait|emirat|qatar|oman|bahrain|yemen|sudan|libya|tunis|alger|morocc|maghreb|middle\s*east|islam|quran|naguib|mahfouz/i;
+    const order = [...lists].filter(([, info]) => ARABISH.test(info.name)).sort((a, b) => b[1].n - a[1].n).filter(([lid]) => !saved.lists_done.includes(lid));
+    console.log(`لقينا ${lists.size} قائمة، منها ${order.length} عن الكتب العربية. نبدأ بالأكبر.`);
     for (const [lid, info] of order) {
       if (saved.queue.length + saved.books.length >= LIMIT * 1.3) break;
       console.log(`  قائمة «${info.name}» (${info.n} كتاب)`);

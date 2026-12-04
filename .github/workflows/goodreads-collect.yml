@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: goodreads-collect
-  cancel-in-progress: false
+  cancel-in-progress: true   # a new run replaces one still going
 
 jobs:
   collect:
@@ -37,7 +37,7 @@ jobs:
         run: |
           LIMIT=$(jq -r '.limit // 10' data/goodreads-run.json)
           mkdir -p /tmp/gr && cp tools/goodreads-local.mjs /tmp/gr/gr.mjs
-          (cd /tmp/gr && node gr.mjs "$LIMIT" 2>&1 | tee /tmp/gr/log.txt) || true
+          if [ "$LIMIT" = "0" ]; then echo "limit 0: probe only" > /tmp/gr/log.txt; else (cd /tmp/gr && node gr.mjs "$LIMIT" 2>&1 | tee /tmp/gr/log.txt) || true; fi
       - name: Save results
         run: |
           mkdir -p data/goodreads-probe
