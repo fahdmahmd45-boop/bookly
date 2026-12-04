@@ -1,8 +1,8 @@
-book 2657 -> 200 https://www.goodreads.com/book/show/2657 852643
+book 2657 -> 200 https://www.goodreads.com/book/show/2657 851865
 next_data=1 ldjson=1
 <!DOCTYPE html><html lang="en"><head><meta charSet="utf-8" data-next-head=""/><meta name="viewport" content="width=device-width" data-next-head=""/><meta name="viewport" content="initial-scale=1.0, width=device-width"/><script async="" src="https://securepubads.g.doubleclick.net/tag/js/gpt.js"></script><link rel="icon" href="/favicon.ico"/><link href="https://www.goodreads.com/book/show/56916837-to-kill-a-mockingbird" rel="canonical"/><link rel="alternate" href="https://www.goodreads.com/en/book/show/56916837-to-kill-a-mockingbird" hrefLang="en"/><link rel="alternate" href="https://www.goodrea
 
-book 11468377 -> 200 https://www.goodreads.com/book/show/11468377 810158
+book 11468377 -> 200 https://www.goodreads.com/book/show/11468377 811567
 next_data=1 ldjson=1
 <!DOCTYPE html><html lang="en"><head><meta charSet="utf-8" data-next-head=""/><meta name="viewport" content="width=device-width" data-next-head=""/><meta name="viewport" content="initial-scale=1.0, width=device-width"/><script async="" src="https://securepubads.g.doubleclick.net/tag/js/gpt.js"></script><link rel="icon" href="/favicon.ico"/><link href="https://www.goodreads.com/book/show/11468377-thinking-fast-and-slow" rel="canonical"/><link rel="alternate" href="https://www.goodreads.com/it/book/show/11468377-thinking-fast-and-slow" hrefLang="it"/><link rel="alternate" href="https://www.goodr
 

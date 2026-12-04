@@ -1,8 +1,19 @@
 عندك 0 كتاب محفوظ من قبل، و0 بالانتظار.
 لقينا 256 قائمة، منها 128 عن الكتب العربية. نبدأ بالأكبر.
   قائمة «Recommended Arabic Books» (1720 كتاب)
-نجيب صفحات الكتب: 1200 بالانتظار.
+  قائمة «أفضل  الروايات العربية» (592 كتاب)
+  قائمة «Arabic Books: That Should Be Read More Than Once!» (545 كتاب)
+  قائمة «Best Middle East Nonfiction» (543 كتاب)
+  قائمة «Books on the Israel Palestine Conflict (fiction and nonfiction)» (514 كتاب)
+  قائمة «Best Books About Egypt» (494 كتاب)
+  قائمة «Iran and Iraq, Ancient and Modern» (485 كتاب)
+  قائمة «Best Middle East Fiction» (446 كتاب)
+نجيب صفحات الكتب: 3938 بالانتظار.
   أول كتاب: «ثلاثية غرناطة» لـRadwa Ashour · 502 صفحة · فيه غلاف
+  25 كتاب
+  50 كتاب
 
-خلصنا: 3 كتاب (2 عربي، 3 بغلاف، 1 بـ ISBN).
+وقفنا: Goodreads answered 202 (challenge) with an empty page: a robot check. ما نحاول نتجاوزه. حفظنا اللي عندنا.
+
+خلصنا: 65 كتاب (59 عربي، 65 بغلاف، 23 بـ ISBN).
 أرسل ملف goodreads-books.json في شات Booksle.
