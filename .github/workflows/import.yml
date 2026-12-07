@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: 'Sources (comma separated): raff,dbj,ol,gb'
-        default: 'raff,dbj,ol,gb'
+        description: 'Sources (comma separated): raff,dbj,gb (ol: Open Library, by hand only)'
+        default: 'raff,dbj,gb'
       cmd:
         description: 'all | crawl | enrich | promote | dedupe'
         default: 'all'
@@ -54,4 +54,4 @@ jobs:
             elif git diff --name-only HEAD~1 HEAD | grep -q '^data/goodreads/'; then SRC=gr; LIM=2000
             else SRC=jarir; LIM=2000; fi
           fi
-          node scripts/import/run.mjs "${CMD:-all}" --source "${SRC:-raff,dbj,ol,gb}" --limit "${LIM:-200}"
+          node scripts/import/run.mjs "${CMD:-all}" --source "${SRC:-raff,dbj,gb}"   # ol stopped 2026-12-07: almost all English, ate most of the AI budget --limit "${LIM:-200}"
