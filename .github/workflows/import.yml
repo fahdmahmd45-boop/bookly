@@ -54,4 +54,5 @@ jobs:
             elif git diff --name-only HEAD~1 HEAD | grep -q '^data/goodreads/'; then SRC=gr; LIM=2000
             else SRC=jarir; LIM=2000; fi
           fi
-          node scripts/import/run.mjs "${CMD:-all}" --source "${SRC:-raff,dbj,gb}"   # ol stopped 2026-12-07: almost all English, ate most of the AI budget --limit "${LIM:-200}"
+          # ol (Open Library) left out of the default 2026-12-07: almost all English, and it took most of the AI budget
+          node scripts/import/run.mjs "${CMD:-all}" --source "${SRC:-raff,dbj,gb}" --limit "${LIM:-200}"
