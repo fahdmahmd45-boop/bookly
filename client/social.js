@@ -34,8 +34,8 @@ function rvParts(r,full){const cut=t=>{t=String(t);return esc(full||t.length<=20
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 
 async function loadProfile(){if(!ACC||!SA())return;try{const was=JSON.stringify(PROF);PROF=await SA().me();if(PROF)profCache.set(PROF);if(route.cur!=='u'&&JSON.stringify(PROF)!==was)render(true)}catch(e){}}
-function avatarHTML(p,cls){const n=(p&&(p.display_name||p.username))||(ACC&&(ACC.name||ACC.email))||'?';
-  if(p&&p.avatar_url)return `<img class="av ${cls||''}" src="${esc(p.avatar_url)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="avErr(this)" data-n="${esc((n[0]||'?').toUpperCase())}">`;
+function avatarHTML(p,cls,eager){const n=(p&&(p.display_name||p.username))||(ACC&&(ACC.name||ACC.email))||'?';
+  if(p&&p.avatar_url)return `<img class="av ${cls||''}" src="${esc(p.avatar_url)}" alt="" referrerpolicy="no-referrer" loading="${eager?'eager':'lazy'}" onerror="avErr(this)" data-n="${esc((n[0]||'?').toUpperCase())}">`;
   return `<span class="av ${cls||''}" style="background:${PAL[hash(String(p&&p.username||n))%PAL.length]}">${esc((n[0]||'?').toUpperCase())}</span>`}
 window.avErr=function(i){const s=document.createElement('span');s.className=i.className;s.style.background='#5f5e5a';s.textContent=i.dataset.n||'?';i.replaceWith(s)};
 function starsHTML(r,cls){const v=Math.max(0,Math.min(5,+r||0))/5*100;return `<span class="st5 ${cls||''}" style="--v:${v}%" aria-label="${num(+r||0)} من ٥">★★★★★</span>`}

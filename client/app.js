@@ -1,5 +1,18 @@
 {
-const {AU,CATS,W:WL,FEATURED,PICKS}=window.BOOKLY_DATA;
+const {AU,CATS,W:WL,FEATURED,PICKS,CB}=window.BOOKLY_DATA;
+// the catalogue file sends our own covers as paths (see catalogJSON); put the storage address back once
+const fullUrl=e=>{if(CB&&e){if(e.img&&!/^(https?:|\/)/.test(e.img))e.img=CB+e.img;if(e.th&&!/^(https?:|\/)/.test(e.th))e.th=CB+e.th}};
+for(const w of WL){fullUrl(w.ar);fullUrl(w.en)}
+/* The rest of the catalogue (descriptions, publisher, notes, bios, full-size covers; see splitCatalog) loads after the
+   first screen. Pages that show those fields wait for it (MORE.need), so they never redraw with new text. */
+const MORE={ok:!window.BOOKLY_MORE,p:null,load(){if(this.ok)return Promise.resolve();if(this.p)return this.p;let n=0;
+  const go=()=>fetch(window.BOOKLY_MORE,{priority:'low'}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{const by={};for(const w of WL)by[w.id]=w;
+    for(const[id,m]of Object.entries(d.W||{})){const w=by[id];if(!w)continue;if(m.d!=null)w.d=m.d;if(m.yNote)w.yNote=m.yNote;for(const l of['ar','en'])if(m[l]&&w[l]){fullUrl(m[l]);Object.assign(w[l],m[l])}}
+    for(const[k,b]of Object.entries(d.AU||{}))if(AU[k])AU[k][3]=b;
+    this.ok=true;build()}).catch(e=>{if(++n<4)return new Promise(r=>setTimeout(r,1500*n)).then(go);this.ok=true});   // give up quietly: pages show what they have
+  return this.p=go()},
+  need(h){if(this.ok)return false;$('view').innerHTML=`<section class="scr">${topbar({back:1})}<div class="skel-page" aria-busy="true"></div></section>`;
+    this.load().then(()=>{if((location.hash.slice(1)||'home')===h)route(1)});return true}};
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const AD=new Intl.NumberFormat('ar-SA',{useGrouping:false});
@@ -113,7 +126,11 @@ async function syncIn(n){n=n||0;if(!ACC||ACC.synced||!window.BooklyAuth)return;c
    it a moment later). One profile only; cleared on sign-out. */
 const profCache={get(id){try{const p=JSON.parse(localStorage.getItem('bookly-prof')||'null');return p&&p.id===id?p:null}catch(e){return null}},
   set(p){try{if(p)localStorage.setItem('bookly-prof',JSON.stringify(p));else localStorage.removeItem('bookly-prof')}catch(e){}}};
-async function setAccount(u){const id=u&&u.id;if((ACC&&ACC.id)===id){if(ACC&&!ACC.synced)syncIn();return}
+/* Profile photo flicker: the first draw happens before sign-in is confirmed, so the top bar showed the guest icon, then
+   your initial, then an empty circle while the photo loaded. Start from the last signed-in profile instead (sign-in
+   confirms it moments later; signed out, it is dropped), and load that photo eagerly. */
+let BOOTP=(()=>{try{return JSON.parse(localStorage.getItem('bookly-prof')||'null')}catch(e){return null}})();
+async function setAccount(u){const id=u&&u.id;if(!u&&BOOTP){BOOTP=null;profCache.set(null);if(!ACC)render(true)}if((ACC&&ACC.id)===id){if(ACC&&!ACC.synced)syncIn();return}
   clearTimeout(tm);clearTimeout(retryT);again=false;resetSession();if(DIRTY&&DIRTY.id!==id)clearDirty();
   if(!u){const was=!!ACC;ACC=null;PROF=null;if(was){profCache.set(null);S={...freshS(),lang:'both'};try{localStorage.removeItem(LS)}catch(e){}build();render(true)}return}
   /* straight from one account to another: start from an empty library, never merge the last reader's into this one */
@@ -194,9 +211,10 @@ function applyTheme(){const t=theme(),r=document.documentElement;if(t==='auto')r
 function setTheme(t){try{localStorage.setItem('bookly-theme',t)}catch(e){}applyTheme();document.querySelectorAll('[data-theme-t]').forEach(b=>{b.innerHTML=isDark()?ICO.sun:ICO.moon;b.setAttribute('aria-label',isDark()?'الوضع الفاتح':'الوضع الداكن')})}
 applyTheme();
 const TBI={advisor:'<svg viewBox="0 0 24 24"><path d="M7.3 3h9.4a2.3 2.3 0 0 1 2.3 2.3v10.9a2.3 2.3 0 0 1-2.3 2.3H7.3A2.3 2.3 0 0 1 5 16.2V5.3A2.3 2.3 0 0 1 7.3 3z"/><path d="M15.8 3v15.5"/><path d="M11.6 18.5v2.6l-1.2-.9-1.2.9v-2.6"/><circle cx="8.5" cy="9.8" r="1.1" style="fill:currentColor;stroke:none"/><circle cx="12.3" cy="9.8" r="1.1" style="fill:currentColor;stroke:none"/><path d="M8.5 13c1.1 1.3 2.7 1.3 3.8 0"/></svg>',library:'<svg viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4z"/><path d="m15 5 3.6-.9 3 15.5-3.7.9z"/></svg>',browse:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'};
-function topbar(o){o=o||{};const prof=ACC?avatarHTML(PROF):ICO.user;
+/* top bar (design/DESIGN_SYSTEM.md §3): scan only where o.scan (home, my library); the account button is always last */
+function topbar(o){o=o||{};const me=ACC?PROF:BOOTP,prof=ACC||me?avatarHTML(me,'',1):ICO.user;
   return `<header class="tb${o.acc?' acc':''}"><div class="tb-in">${o.back?`<button class="tb-i" data-back aria-label="${T('back')}">${ICO.back}</button>`:''}${o.brand?`<a class="brand" href="#home"><i></i>Booksle</a>`:(o.title&&o.mark?`<h1 class="tb-t mk"><i class="tb-mk" aria-hidden="true"></i><span>${o.title}</span></h1>`:o.title?`<h1 class="tb-t"><span>${o.title}</span>${o.ic==='browse'?`<svg class="tb-ring" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M18 34C12 14 70 4 120 6s76 14 70 30-70 22-120 19S6 44 14 28c6-10 26-16 46-17"/></svg>`:''}</h1>`:'<span class="tb-sp"></span>')}
-   <div class="tb-a">${o.extra||''}<button class="tb-i" data-scan aria-label="امسح باركود كتاب">${IC.scan}</button>${o.noProf?'':`<button class="tb-i tb-p" data-prof aria-label="${ACC?'حسابي':'دخول والإعدادات'}">${prof}</button>`}</div></div></header>`}
+   <div class="tb-a">${o.extra||''}${o.scan?`<button class="tb-i" data-scan aria-label="امسح باركود كتاب">${IC.scan}</button>`:''}${o.noProf?'':`<button class="tb-i tb-p" data-prof aria-label="${ACC||me?'حسابي':'دخول والإعدادات'}">${prof}</button>`}</div></div></header>`}
 document.addEventListener('click',e=>{const t=e.target;
   if(t.closest('[data-theme-t]')){setTheme(isDark()?'light':'dark');return}
   if(t.closest('[data-prof]')){location.hash='#me';return}
@@ -244,7 +262,7 @@ const shHead=t=>`<div class="sh-h"><h3>${t}</h3><button class="x" data-close ari
 function weekNo(){return Math.floor((Date.now()+3*36e5+4*864e5)/(7*864e5))}
 function seeded(n){let a=n>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 function weekPicks(){if(PICKS&&PICKS.ids&&PICKS.ids.length){const p=PICKS.ids.map(id=>W[id]).filter(w=>w&&edOf(w).img);if(p.length>=3)return p}
-  const wk=weekNo(),r=seeded(wk*2654435761),pool=catalog().filter(w=>!w.custom&&edOf(w).img&&(w.d||'').length>30);
+  const wk=weekNo(),r=seeded(wk*2654435761),pool=catalog().filter(w=>!w.custom&&edOf(w).img&&((w.d||'').length>30||w.dl));
   const shuf=a=>a.map(x=>[r(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
   const gos=pool.filter(w=>w.ak==='gos').sort((a,b)=>a.id<b.id?-1:1),g=gos.length?gos[wk%gos.length]:null;
   const out=[],seen=new Set(['gos']);for(const w of shuf(pool.filter(w=>w.ak!=='gos'))){if(out.length>=5)break;if(seen.has(w.ak))continue;seen.add(w.ak);out.push(w)}
@@ -254,7 +272,7 @@ function weekPicks(){if(PICKS&&PICKS.ids&&PICKS.ids.length){const p=PICKS.ids.ma
 let ADVW=null;
 function advWall(){if(!ADVW){const withImg=catalog().filter(w=>!w.custom&&edOf(w).img);const first=withImg.filter(w=>w.ak==='gos'||w.ak==='mahf').sort(()=>Math.random()-.5);
     const rest=withImg.filter(w=>w.ak!=='gos'&&w.ak!=='mahf').sort(()=>Math.random()-.5);const pick=[...first.slice(0,10),...rest].slice(0,42);
-    const mix=[];pick.forEach((w,i)=>mix.splice(Math.floor(Math.random()*(mix.length+1)),0,w));ADVW=[...new Set(mix.map(w=>edOf(w).img))]}
+    const mix=[];pick.forEach((w,i)=>mix.splice(Math.floor(Math.random()*(mix.length+1)),0,w));ADVW=[...new Set(mix.map(w=>{const e=edOf(w);return e.th||e.img}))]}
   if(!ADVW.length)return'';return`<div class="adv-wall" aria-hidden="true">${ADVW.map(u=>`<img src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`).join('')}</div><div class="adv-shade" aria-hidden="true"></div>`}
 function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0;
   const reading=catalog().concat(WORKS.filter(w=>w.custom)).filter(w=>L(w.id).st==='reading');
@@ -262,7 +280,7 @@ function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0
   const rated=WORKS.filter(w=>L(w.id).r).sort((a,b)=>L(b.id).r-L(a.id).r).slice(0,10);
   const m=ym(today()),readM=Object.values(S.lib).filter(l=>l.st==='read'&&l.fin&&ym(l.fin)===m).length,goal=S.goals[m];
   v.innerHTML=`<section class="scr">
-  ${topbar({brand:1})}
+  ${topbar({brand:1,scan:1})}
   <h1 class="hero-t">وش ودّك تقرأ؟</h1>
   <a class="search big" href="#browse" id="hs" style="text-decoration:none"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>ابحث بالعنوان، الكاتب، الموضوع أو ISBN</a>
   <div class="adv">${advWall()}<h2>شريك القراءة</h2><p>قل له وش في بالك، يسألك كم سؤال لين يفهمك، وبعدها يحط لك ٣ كتب ملفوفة على رف، وتقشّرها بنفسك.</p>
@@ -416,7 +434,7 @@ function pullBook(el){const id=el.dataset.bk,w=W[id];if(!w||document.querySelect
 function library(tab){if(tab)ltab=tab;const v=$('view');const ent=Object.entries(S.lib).filter(([w])=>W[w]);
   const cnt=k=>ent.filter(([,l])=>k==='fav'?l.fav:k==='own'?l.own:l.st===k).length;
   const readN=cnt('read'),thisY=ent.filter(([,l])=>l.st==='read'&&l.fin&&l.fin.startsWith(String(new Date().getFullYear()))).length;
-  v.innerHTML=`<section class="scr">${topbar({title:'مكتبتي',mark:1})}
+  v.innerHTML=`<section class="scr">${topbar({title:'مكتبتي',mark:1,scan:1})}
   ${!ACC&&window.BooklyAuth&&ent.length?`<button class="savebar" id="saveB"><b>مكتبتك محفوظة في هذا الجهاز بس</b><span>سجّل بإيميلك عشان ما تضيع، وتلقاها في أي جهاز ←</span></button>`:''}
   <div class="kpi"><div><b>${num(readN)}</b><span>قرأتها</span></div><div><b>${num(thisY)}</b><span>هذي السنة</span></div><div><b>${num(cnt('own'))}</b><span>نسخ ورقية</span></div></div>
   <div class="seg" style="margin:14px 0" role="group">${[['shelf','الرف'],['lists','القوائم والأهداف'],['stats','الإحصائيات']].map(([k,t])=>`<button data-lt="${k}" aria-pressed="${ltab===k}">${t}</button>`).join('')}</div><div id="lb"></div></section>`;
@@ -639,7 +657,7 @@ function lookup(code){const is=isbn13(code);if(!is||!/^97[89]/.test(is)){scanShe
   for(const w of WORKS)for(const ed of Object.values(w.eds))if(ed.isbn&&isbn13(ed.isbn)===is){found(w,ed,is);return}
   openSheet(shHead('نبحث عن '+is)+'<p class="sub">لحظة…</p>');
   fetch('/api/isbn/'+is).then(r=>r.json()).then(j=>{if(j.work&&W[j.work]){found(W[j.work],W[j.work].eds[j.lang],is);return}const g=j.guess;if(g&&g.title){const id='u'+is;if(!S.custom[id])S.custom[id]={t:g.title,a:g.author||'',isbn:is,lang:g.lang==='ar'?'ar':'en',img:/^https:\/\//.test(g.cover||'')?g.cover:'',pub:g.publisher||'',pages:+g.pages||0,pending:1};build();found(W[id],null,is,g);return}customForm(is,'',null)}).catch(()=>customForm(is,''))}
-function found(w,ed,is,g){ed=ed||edOf(w);const bits=[ed.pub,ed.pages?num(ed.pages)+' صفحة':'',w.y?(typeof w.y==='number'?num(w.y):w.y):''].filter(Boolean).join(' · ');
+function found(w,ed,is,g){if(!MORE.ok&&!w.custom){const lang=ed&&ed.lang;return MORE.load().then(()=>{const x=W[w.id]||w;found(x,lang&&x.eds[lang]||null,is,g)})}ed=ed||edOf(w);const bits=[ed.pub,ed.pages?num(ed.pages)+' صفحة':'',w.y?(typeof w.y==='number'?num(w.y):w.y):''].filter(Boolean).join(' · ');
   openSheet(shHead(is?'لقيناه':'الكتاب')+`<div class="scan-res">${face(w,ed,1)}<div><b class="sr-t"${ed.lang==='en'?' dir="ltr"':''}>${esc(ed.t)}</b><div class="sub"${ed.lang==='en'&&w.custom?' dir="ltr" style="text-align:right"':''}>${esc(aName(w,ed.lang==='en'&&w.custom?'en':'ar'))}</div>${bits?`<div class="sub sr-meta">${esc(bits)}</div>`:''}
    ${is?`<div class="sub sr-meta" dir="ltr" style="text-align:right">ISBN ${is}</div>`:''}${w.custom?'':`<a class="sub" href="#book-${w.id}" data-close>التفاصيل ←</a>`}</div></div>
    ${w.d&&!w.custom?`<p class="sr-d">${esc(w.d)}</p>`:''}<p class="sr-ask">وش تبي تسوي فيه؟</p>${acts5(w.id)}
@@ -687,16 +705,17 @@ function advisor(){const v=$('view');if(!chat.length)chat=[{...START}];
   <div class="chat" id="chat"></div><form class="composer" id="cmp"><input id="cin" placeholder="مثلًا: أبي أفهم سياسة الخليج" aria-label="اكتب لشريك القراءة" autocomplete="off"><button aria-label="أرسل"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
   <p class="ai-note" id="aiNote"></p></div></section>`;
   $('cmp').onsubmit=e=>{e.preventDefault();const t=$('cin').value.trim();if(t){$('cin').value='';send(t)}};
-  $('newChat').onclick=()=>{chat=[{...START}];LS_={};drawChat()};drawChat();getSample()}
+  $('newChat').onclick=()=>{chat=[{...START}];LS_={};drawChat(1)};drawChat(1);getSample()}
 async function getSample(){if(sampleFn!==undefined){note();return}sampleFn=null;try{const r=await fetch('/api/advisor');const j=await r.json();sampleFn=j.ok?true:null}catch(e){sampleFn=null}note()}
 function note(){const n=$('aiNote');if(!n)return;if(sampleFn&&ACC){n.textContent='يرشّح فقط من كتب موجودة في فهرس Booksle، وما يخترع عناوين.';return}
   if(sampleFn&&!ACC){n.innerHTML='تستخدم الحين النسخة المبسّطة. <button class="linkb" id="aiLogin">سجّل دخول</button> عشان يشتغل لك شريك القراءة الذكي.';$('aiLogin').onclick=()=>accountSheet();return}
   n.textContent='المستشار الذكي غير متاح الحين، فنستخدم مستشار Booksle المبسّط.'}
-function drawChat(){const c=$('chat');if(!c)return;c.innerHTML='';
+/* opening the page (or a new chat) stays at the top; it follows the newest message only once the reader writes */
+function drawChat(stay){const c=$('chat');if(!c)return;c.innerHTML='';
   chat.forEach((m,i)=>{const d=document.createElement('div');d.className='msg '+(m.role==='me'?'me':'ai')+(m.typing?' typing':'');d.textContent=m.text;c.appendChild(d);
     if(m.recs&&m.recs.length){const r=document.createElement('div');r.className='sb-host';c.appendChild(r);mountShelf(r,m)}
     if(m.options&&m.options.length&&i===chat.length-1&&!busyAI){const o=document.createElement('div');o.className='opts';m.options.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>send(t);o.appendChild(b)});c.appendChild(o)}});
-  const last=c.lastElementChild;if(last)last.scrollIntoView({behavior:'smooth',block:'nearest'})}
+  const last=c.lastElementChild;if(last&&!stay)last.scrollIntoView({behavior:'smooth',block:'nearest'})}
 async function send(text,o){o=o||{};if(busyAI)return;if(route.cur!=='advisor'){location.hash='#advisor';await new Promise(r=>setTimeout(r,30))}if(!chat.length)chat=[{...START}];
   if(text===ABOUT_Q){chat.push({role:'me',text});chat.push({role:'ai',text:ABOUT_A,options:['يلا رشّح لي','فاجئني','رواية تاخذني لعالم ثاني']});drawChat();
     setTimeout(()=>{const m=[...document.querySelectorAll('#chat .msg.ai')].pop();if(m)scrollTo({top:m.getBoundingClientRect().top+scrollY-96,behavior:'smooth'})},60);return}
@@ -793,7 +812,7 @@ function openReveal(){location.hash='#advisor'}
 
 /*@SOCIAL@*/
 /* ================= ROUTER ================= */
-function route(keep){if(ACC&&PROF&&PROF.id===ACC.id){const j=JSON.stringify(PROF);if(j!==route.pj){route.pj=j;profCache.set(PROF)}}const h=location.hash.slice(1)||'home';if(!keep)closeSheet();let v=h.split('-')[0];if(v==='reveal'){location.replace('#advisor');return}route.cur=v;FACE_N=0;document.querySelector('.sb-ov')?.remove();document.documentElement.classList.remove('sb-lock');
+function route(keep){if(ACC&&PROF&&PROF.id===ACC.id){const j=JSON.stringify(PROF);if(j!==route.pj){route.pj=j;profCache.set(PROF)}}const h=location.hash.slice(1)||'home';if(!keep)closeSheet();let v=h.split('-')[0];if(v==='reveal'){location.replace('#advisor');return}if((v==='book'||v==='author')&&MORE.need(h))return;route.cur=v;FACE_N=0;document.documentElement.classList.toggle('ptr-on',v==='home');document.querySelector('.sb-ov')?.remove();document.documentElement.classList.remove('sb-lock');
   const TAB={home:'home',advisor:'advisor',browse:'browse',cat:'browse',author:'browse',scan:'browse',library:'library',me:'me',settings:'me',edit:'me',inbox:'me',dm:'me',admin:'me',notifs:'me'};
   /* a book or a reader's page belongs to the tab you opened it from (your own page belongs to «حسابي») */
   let tab=TAB[v]||((v==='u'&&PROF&&PROF.username&&h.slice(2).toLowerCase()===PROF.username)||(v==='shelf'&&PROF&&PROF.username&&h.split('-').slice(2).join('-').toLowerCase()===PROF.username)?'me':route.tab||'home');route.tab=tab;
@@ -816,8 +835,26 @@ if(window.visualViewport){let full=visualViewport.height;visualViewport.addEvent
   if(!HTML.classList.contains('kb')&&!typing())full=Math.max(h,innerHeight*.9);
   if(h>=full-60&&HTML.classList.contains('kb')&&!typing())kbOff();
   else if(h>=full-60&&HTML.classList.contains('kb'))requestAnimationFrame(()=>scrollTo(scrollX,scrollY))})}
+/* Pull to refresh on home (DESIGN_SYSTEM §4F), phones only. The browser's own pull-to-refresh is switched off on home
+   (html.ptr-on: overscroll-behavior-y) so only this one runs. It re-syncs the library and profile and checks for a newer
+   version (offered with the usual «حدّث» toast), then redraws home in place: no page reload. */
+{const TH=72,MAX=112;let y0=null,d=0,busy=0,el=null;
+ const on=()=>matchMedia('(pointer:coarse)').matches&&innerWidth<900&&route.cur==='home';
+ const ring=()=>{if(!el){el=document.createElement('div');el.className='ptr';el.setAttribute('aria-hidden','true');el.innerHTML='<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="11.5" pathLength="1"/></svg>';document.body.appendChild(el)}return el};
+ /* the page follows the finger and the circle sits in the gap above the top bar (as in the approved image) */
+ const pos=y=>{const V=$('view');V.style.transform=y?`translateY(${y}px)`:'';ring().style.transform=`translate(-50%,${Math.max(0,y/2-20)+(y?0:-60)}px)`};
+ const hide=()=>{if(!el)return;el.classList.remove('drag','go','spin');$('view').classList.remove('ptr-drag');pos(0)};
+ addEventListener('touchstart',e=>{y0=on()&&!busy&&scrollY<=0&&e.touches.length===1?e.touches[0].clientY:null;d=0},{passive:true});
+ addEventListener('touchmove',e=>{if(y0==null)return;d=Math.max(0,(e.touches[0].clientY-y0)*.55);if(scrollY>0){y0=null;hide();return}
+   const r=ring();r.classList.add('drag');$('view').classList.add('ptr-drag');r.style.setProperty('--p',Math.min(1,d/TH));r.classList.toggle('go',d>=TH);pos(Math.min(d,MAX))},{passive:true});
+ addEventListener('touchend',async()=>{if(y0==null)return;y0=null;if(d<TH){hide();return}
+   busy=1;const r=ring();r.classList.remove('drag','go');$('view').classList.remove('ptr-drag');r.classList.add('spin');pos(TH);
+   try{await Promise.all([new Promise(r=>setTimeout(r,500)),ACC?(ACC.synced=false,syncIn()):null,ACC?loadProfile():null,window.BooksleCheckUpdate?window.BooksleCheckUpdate(false):null])}catch(e){}
+   if(route.cur==='home')render(true);hide();busy=0},{passive:true})}
 route();
 authBoot();
+/* the rest of the catalogue, once the first screen is up */
+(window.requestIdleCallback||setTimeout)(()=>MORE.load(),{timeout:1500});
 /* No flicker on redraw: right after launch the page redraws several times (saved copy, sign-in, library sync, profile).
    Each redraw used to swap every <img> for a new one, which blinks on iPhone. Now a redraw of #view keeps the images that
    are already loaded (same src) and only moves them into the new markup; everything else is new as before. */
@@ -840,7 +877,7 @@ authBoot();
    try{const c=await caches.open('booksle-v4-page');await c.put('/',r)}catch(e){}
    if(soon){try{sessionStorage.setItem('bk-upd',n)}catch(e){}location.reload();return}
    if(!offered){offered=1;toast('فيه نسخة أحدث من Booksle',{t:'حدّث',h:'#__reload'})}}catch(e){}finally{busy=0}};
- window.BooksleCheckUpdate=()=>chk(true);
+ window.BooksleCheckUpdate=(soon=true)=>chk(soon);
  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('a[href="#__reload"]')){e.preventDefault();location.reload()}});
  setTimeout(()=>chk(Date.now()-T0<9000),1200);
  setInterval(()=>{if(!document.hidden)chk(false)},5*60e3);

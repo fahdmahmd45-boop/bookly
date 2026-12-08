@@ -130,9 +130,46 @@ export function isbn13(s: string) {
 
 // The catalog is served as its own JSON file (/api/catalog?v=<hash>) instead of being inlined in the page:
 // the page stays small, the browser and CDN keep the file until the catalog changes, and the hash changes with it.
-export async function catalogJSON(): Promise<{ body: string; v: string; source: string }> {
+// The phone parses the whole first file before it can draw anything, so the catalogue goes out in two parts:
+//  - first: what lists, search, scan and recommendations need (titles, authors, topics, ISBN, pages, thumbnails),
+//    plus the description of the week's picks and featured books (home shows them)
+//  - more (/api/catalog?v=…&part=more, fetched after the first screen): descriptions, publisher, binding, edition,
+//    notes, author bios, and the full-size cover where a thumbnail exists (the first part carries the thumbnail as img).
+// app.js merges «more» in; the book, author and scan pages wait for it, so nothing jumps.
+const LATER_ED = ['pub', 'bind', 'ed', 'isbnNote', 'rareNote'] as const;
+function splitCatalog(data: Omit<Catalog, 'source'>) {
+  const keep = new Set([...(data.FEATURED || []), ...(data.PICKS?.ids || [])]);
+  const more: Record<string, any> = {};
+  const W = data.W.map((w) => {
+    const o: any = { ...w }, m: any = {};
+    if (o.d && !keep.has(o.id)) { m.d = o.d; if (o.d.length > 30) o.dl = 1; delete o.d; }
+    if (o.yNote) { m.yNote = o.yNote; delete o.yNote; }
+    for (const l of ['ar', 'en'] as const) {
+      if (!o[l]) continue;
+      const e: any = { ...o[l] }, me: any = {};
+      for (const k of LATER_ED) if (e[k] != null) { me[k] = e[k]; delete e[k]; }
+      if (e.th && e.img) { me.img = e.img; me.th = e.th; e.img = e.th; delete e.th; }
+      if (Object.keys(me).length) m[l] = me;
+      o[l] = e;
+    }
+    if (Object.keys(m).length) more[o.id] = m;
+    return o;
+  });
+  const AU: Record<string, string[]> = {}, bios: Record<string, string> = {};
+  for (const [k, a] of Object.entries(data.AU)) { AU[k] = a.slice(0, 3); if (a[3]) bios[k] = a[3]; }
+  return { first: { ...data, W, AU }, more: { W: more, AU: bios } };
+}
+
+export async function catalogJSON(): Promise<{ body: string; more: string; v: string; source: string }> {
   const { source, ...data } = await getCatalog();
-  const body = JSON.stringify(data);
+  // Covers in our own storage go out as paths and app.js puts CB back in front: about a fifth of the raw file is that
+  // repeated prefix, and the phone has to parse every byte before the first screen. Only string img/th are covers
+  // (a work's `th` is its topics array).
+  const CB = SB_URL ? `${SB_URL}/storage/v1/object/public/covers/` : '';
+  const short = (k: string, v: unknown) => ((k === 'img' || k === 'th') && typeof v === 'string' && CB && v.startsWith(CB) ? v.slice(CB.length) : v);
+  const { first, more: rest } = splitCatalog(data);
+  const body = JSON.stringify(CB ? { ...first, CB } : first, short);
+  const more = JSON.stringify(rest, short);
   const { createHash } = await import('node:crypto');
-  return { body, v: createHash('sha1').update(body).digest('hex').slice(0, 12), source };
+  return { body, more, v: createHash('sha1').update(body).update(more).digest('hex').slice(0, 12), source };
 }

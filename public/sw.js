@@ -18,7 +18,7 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 
 const versioned = (u) =>
   u.pathname.startsWith('/_next/static/') || u.pathname.startsWith('/covers/') || u.pathname.startsWith('/vendor/') ||
-  (/^\/(app|reveal|share)\.js$/.test(u.pathname) && u.searchParams.has('v')) ||
+  (/^\/(app|reveal|share|impw)\.js$/.test(u.pathname) && u.searchParams.has('v')) ||
   (u.pathname === '/api/catalog' && u.searchParams.has('v')) ||
   (/^\/(icon\.svg|icon-\d+\.png|apple-icon\.png)$/.test(u.pathname) && u.searchParams.has('v'));
 
@@ -66,9 +66,10 @@ self.addEventListener('fetch', (e) => {
       if (hit) return hit;
       const res = await fetch(r);
       if (res.ok) {
-        // keep one saved version of the catalog and of each app script, not one per update
-        if (u.pathname === '/api/catalog' || /^\/(app|reveal|share)\.js$/.test(u.pathname))
-          for (const k of await c.keys()) if (new URL(k.url).pathname === u.pathname) await c.delete(k);
+        // keep one saved version of the catalog (of each of its parts: ?part=more is the second file) and of each app
+        // script, not one per update
+        if (u.pathname === '/api/catalog' || /^\/(app|reveal|share|impw)\.js$/.test(u.pathname))
+          for (const k of await c.keys()) { const o = new URL(k.url); if (o.pathname === u.pathname && o.searchParams.get('part') === u.searchParams.get('part')) await c.delete(k); }
         await c.put(r, res.clone());
       }
       return res;
