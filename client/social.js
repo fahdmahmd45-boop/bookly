@@ -42,8 +42,9 @@ const BARS_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 2
 function proMark(x){return x&&x.is_pro?PRO:''}
 function nameHTML(x,fb){return proMark(x)+'<bdi>'+esc((x&&(x.display_name||x.username))||fb||'')+'</bdi>'}
 function avatarHTML(p,cls,eager){const n=(p&&(p.display_name||p.username))||(ACC&&(ACC.name||ACC.email))||'?';
-  if(p&&p.avatar_url)return `<img class="av ${cls||''}" src="${esc(p.avatar_url)}" alt="" referrerpolicy="no-referrer" loading="${eager?'eager':'lazy'}" onerror="avErr(this)" data-n="${esc((n[0]||'?').toUpperCase())}">`;
-  return `<span class="av ${cls||''}" style="background:${PAL[hash(String(p&&p.username||n))%PAL.length]}">${esc((n[0]||'?').toUpperCase())}</span>`}
+  const pr=p&&p.is_pro?' pro-av':'';
+  if(p&&p.avatar_url)return `<img class="av ${cls||''}${pr}" src="${esc(p.avatar_url)}" alt="" referrerpolicy="no-referrer" loading="${eager?'eager':'lazy'}" onerror="avErr(this)" data-n="${esc((n[0]||'?').toUpperCase())}">`;
+  return `<span class="av ${cls||''}${pr}" style="background:${PAL[hash(String(p&&p.username||n))%PAL.length]}">${esc((n[0]||'?').toUpperCase())}</span>`}
 window.avErr=function(i){const s=document.createElement('span');s.className=i.className;s.style.background='#5f5e5a';s.textContent=i.dataset.n||'?';i.replaceWith(s)};
 function starsHTML(r,cls){const v=Math.max(0,Math.min(5,+r||0))/5*100;return `<span class="st5 ${cls||''}" style="--v:${v}%" aria-label="${num(+r||0)} من ٥">★★★★★</span>`}
 function fmtR(r){return num(String(r).replace(/\.0$/,''))}
