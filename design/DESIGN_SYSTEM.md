@@ -96,7 +96,7 @@ Images: `stage2-mobile.png`, `stage2-desktop-dark.png`, `stage2-desktop-light.pn
 - Threshold 72px. Not shown on desktop. Reduced motion: no spin; show the full ring until done.
 
 ### G. My library: «جلسة قراءة» first, then «رفّي» (Mohamed's sketch, approved 8 Dec 2026) — `design/img/final-G-library.jpg`
-Replaces the library top (`.kpi` + «الرف / القوائم والأهداف / الإحصائيات») and makes the reading session the first thing in «مكتبتي». No feature is removed: stats move into «جلسة قراءة», lists into «رفّي».
+Replaces the library top (`.kpi` + «الرف / القوائم والأهداف / الإحصائيات») and makes the reading session the first thing in «مكتبتي». «جلسة قراءة» sits on the right (first in RTL), «رفّي» on the left. Stats move into «جلسة قراءة» (full stats at `#library-stats`). Lists are removed from the interface at Mohamed's request (8 Dec); the saved lists stay in the account untouched. The month goal is set from the goal row (sheet with − / +).
 
 | Part | Spec |
 |---|---|
@@ -107,6 +107,6 @@ Replaces the library top (`.kpi` + «الرف / القوائم والأهداف 
 | «أقرأها الحين» | Section title 20 + count 13 `--mut`. Rail of covers 108 (2:3, fixed box), title 14 one line, «صفحة ٢٧٤» 12 `--mut`; play button on each cover as §4A (hidden while a session runs). |
 | «هالأسبوع» | Card: «هالأسبوع» 17 + link «كل الإحصائيات» 13 `--acc-ink` (opens the full stats from §4B). Bars as §4B (20 wide, radius 5, `--ink`, today `--acc`, zero = 4px `--line`, value 12 above, day 12 under), 110 tall. Under: «٢ س ٢٨ د · ٩٤ صفحة · ٥ جلسات» 13 centred. |
 | Session screens | Unchanged from §4A (session, end-of-session sheet, add past session). After «حفظ الجلسة» the sheet shows the reward: «+٢٤» 34 `--acc-ink` + «صفحة» 13; line «٣٢ دقيقة اليوم · وصلت صفحة ١٤٢» 15; `--soft` box (radius 18) with «٧ أيام ورا بعض» 15 + the week circles; the month goal bar; «تمام» `.btn.pri`. |
-| «رفّي» | Filter chips as today plus «قوائمي» at the end (opens the lists and goals that were the «القوائم والأهداف» tab). Then one section per month, newest first: header «ديسمبر ٢٠٢٦» 17 + «٨ كتب» 13 `--mut`, then the existing bookcase (`bookcase()`, fixed spine sizes) for that month's books. Month = finish date for «قرأتها», start date for «أقرأها الحين», added date for «أبي أقرأها»; books without a date go to a last «بدون تاريخ» section. Show the six newest months, then «الأشهر الأقدم» `.btn` full width loads the rest. Section gap 24. |
+| «رفّي» | Filter chips as today. Then one section per month, newest first: header «ديسمبر ٢٠٢٦» 17 + «٨ كتب» 13 `--mut`, then the existing bookcase (`bookcase()`, fixed spine sizes) for that month's books. Month = finish date for «قرأتها», start date for «أقرأها الحين», added date for «أبي أقرأها»; books without a date go to a last «بدون تاريخ» section. Show the six newest months, then «الأشهر الأقدم» `.btn` full width loads the rest. Section gap 24. |
 | Desktop | Content width 1120; today card in two columns (numbers + week · goal), button across both. Rail and bars as mobile. |
 | States | Signed out: today card shows «سجّل دخول عشان نحسب جلساتك» + sign-in button; rail still works. No sessions yet: numbers 0, streak hidden, bars all zero. Stats loading: static skeleton boxes at final sizes after 150ms. Error: one line + «جرّب مرة ثانية». |

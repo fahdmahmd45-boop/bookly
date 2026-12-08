@@ -55,8 +55,8 @@ const impSid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+
 function impEntry(rec,ed){const e={ed:ed.lang};if(rec.st)e.st=rec.st;if(rec.r)e.r=rec.r;if(rec.st==='read'&&rec.fin&&rec.fin<=today())e.fin=rec.fin;
   if(rec.st==='want'&&rec.at)e.at=rec.at;if(rec.own)e.own=1;if(rec.fav)e.fav=1;if(rec.notes)e.notes=rec.notes;if(rec.rev&&!(rec.r&&IMP.job&&IMP.job.rv))e.rev=rec.rev;return e}
 /* one book found: into the library (unless it's there already) and its review into the queue */
-function impTake(J,rec,w,ed){if(J.seen.includes(w.id))return;J.seen.push(w.id);J.found++;
-  let add=0;if(!L(w.id).st&&!L(w.id).own&&!L(w.id).fav){const e=impEntry(rec,ed);if(e.st||e.own||e.fav){S.lib[w.id]=e;markDirty(w.id);J.added++;add=1;if(e.st)J.by[e.st]=(J.by[e.st]||0)+1;if(e.r)J.by.r=(J.by.r||0)+1}}
+function impTake(J,rec,w,ed){if(J.seen.includes(w.id)){J.dup=(J.dup||0)+1;return}J.seen.push(w.id);J.found++;
+  let add=0;if(!L(w.id).st&&!L(w.id).own&&!L(w.id).fav){const e=impEntry(rec,ed);if(e.st||e.own||e.fav){S.lib[w.id]=e;markDirty(w.id);J.added++;add=1;if(e.st)J.by[e.st]=(J.by[e.st]||0)+1;if(e.r)J.by.r=(J.by.r||0)+1}else J.empty=(J.empty||0)+1}else J.had=(J.had||0)+1;
   /* every rating goes up like a rating given here (with its review when the reader publishes reviews); a bare rating
      only for a book this import added or one already rated the same here, so it never contradicts the reader's own */
   const body=J.rv&&rec.rev?rec.rev:null;
@@ -65,7 +65,7 @@ const impSlim=r=>({t:r.t,a:r.a,isbns:r.isbns.slice(0,2),st:r.st,r:r.r,fin:r.fin,
 
 function impBegin(){if(!IMP.recs)return;const recs=IMP.recs;IMP.recs=null;IMP.file=null;
   const J=IMP.job={sid:impSid(),n:recs.length,doneN:0,found:0,added:0,by:{},seen:[],todo:[],choice:[],miss:[],revs:[],rv:IMP.rv?1:0,rs:{saved:0,pending:0},phase:'match',at:Date.now()};
-  for(const rec of recs){const m=impMatch(rec);if(m)impTake(J,rec,m[0],m[1]);else if(rec.st||rec.r)J.todo.push(impSlim(rec));J.doneN++}
+  for(const rec of recs){const m=impMatch(rec);if(m)impTake(J,rec,m[0],m[1]);else if(rec.st||rec.r)J.todo.push(impSlim(rec));else J.empty=(J.empty||0)+1;J.doneN++}
   J.doneN-=J.todo.length;if(J.added)save();impSave();location.hash='#import';importPage();impRun()}
 
 /* the steps that need the network; safe to call again at any time (it carries on from what is saved) */
@@ -92,7 +92,7 @@ async function impRun(){const J=IMP.job;if(!J||J.phase==='done'||impRun.on)retur
         if(!j||st>=400){J.net=1;impSave();impPaint();return}
         J.net=0;J.rs.saved+=j.saved||0;J.rs.pending+=j.pending||0;J.rs.rated=(J.rs.rated||0)+(j.rated||0);J.rs.skip=(J.rs.skip||0)+(j.skipped||0)+(j.failed||0);J.revs=J.revs.slice(part.length);impSave();impPaint()}}
     J.phase='done';J.end=Date.now();impSave();mePage.c=null;
-    if(route.cur!=='import')toast('خلص استيراد مكتبتك',{t:'شوف',h:'#import'});impPaint()}
+    if(route.cur!=='import'){const left=J.choice.length+J.miss.length;toast(left?'خلص الاستيراد، و'+kutub(left)+' تحتاج منك نظرة':'خلص استيراد مكتبتك',{t:'شوف',h:'#import'})}impPaint()}
   finally{impRun.on=0}}
 /* reviews that can't go up stay with their book as a private draft: never lost (a bare rating is already on the book) */
 function impKeepRevs(J){for(const r of J.revs)if(r.body&&L(r.work_id).st&&!L(r.work_id).rev)S.lib[r.work_id].rev=r.body;J.revs=[];save()}
@@ -128,8 +128,12 @@ function impProgress(){const J=IMP.job,tot=Math.max(1,J.n),rv=J.phase==='reviews
 function impRvText(J){const x=J.rs,mr=n=>n===1?'مراجعة وحدة':n===2?'مراجعتين':n<=10?num(n)+' مراجعات':num(n)+' مراجعة';
   const tq=n=>n===1?'تقييم واحد':n===2?'تقييمين':n<=10?num(n)+' تقييمات':num(n)+' تقييم';
   return [x.rated?`نزل ${tq(x.rated)} على صفحتك.`:'',x.saved?`نزلت ${mr(x.saved)} باسمك.`:'',x.pending?`${mr(x.pending)} تنتظر مراجعتنا قبل ما تنزل.`:'',x.rate?'وصلت لحد الاستيراد (٣ مرات في الساعة)، فبقية مراجعاتك محفوظة كمسودة مع كتبها.':'',x.login?'مراجعاتك محفوظة كمسودة مع كتبها. سجّل دخول وانشرها من صفحة كل كتاب.':'',x.user?'مراجعاتك محفوظة كمسودة مع كتبها. اختر اسم مستخدم وانشرها من صفحة كل كتاب.':''].filter(Boolean).join(' ')}
+/* every row of the file is accounted for: added, already in the library, a repeat of another row, no status, to choose, not found */
+function impAcct(J){if(J.added===J.n)return '';const x=[J.added?'أضفنا '+kutub(J.added):'',J.had?(J.had===1?'كتاب واحد كان في مكتبتك من قبل وتركناه مثل ما هو':kutub(J.had)+' كانت في مكتبتك من قبل وتركناها مثل ما هي'):'',J.dup?(J.dup===1?'كتاب واحد مكرر في الملف':kutub(J.dup)+' مكررة في الملف')+' (نفس الكتاب أكثر من مرة)':'',
+  J.empty?kutub(J.empty)+' بدون حالة ولا تقييم في الملف':'',J.choice.length?kutub(J.choice.length)+' تنتظرك تختار الكتاب الصح':'',J.miss.length?kutub(J.miss.length)+' ما لقيناها في الكتالوج':''].filter(Boolean);
+  return 'في ملفك '+kutub(J.n)+': '+(x.length>1?x.slice(0,-1).join('، ')+'، و'+x[x.length-1]:x[0])+'.'}
 function impSummary(){const J=IMP.job,by=J.by||{},ch=J.choice.length,miss=J.miss.length;
-  $('view').innerHTML=`<section class="scr imp">${topbar({back:1,title:'خلص الاستيراد',noProf:1})}${impKpi(J)}
+  $('view').innerHTML=`<section class="scr imp">${topbar({back:1,title:'خلص الاستيراد',noProf:1})}${impKpi(J)}${impAcct(J)?`<p class="grp-n imp-acct">${impAcct(J)}</p>`:''}
     ${J.added?`<div class="grp-h">وين راحت</div><div class="grp-b">${['read','reading','want'].filter(k=>by[k]).map(k=>`<div class="row"><span class="row-t">${IMP_STN[k]}</span><span class="row-v">${num(by[k])}</span></div>`).join('')}${by.r?`<div class="row"><span class="row-t">تقييمات</span><span class="row-v">${num(by.r)}</span></div>`:''}</div>`:''}
     ${impRvText(J)?`<p class="grp-n" aria-live="polite">${impRvText(J)}</p>`:''}
     ${ch?`<a class="row solo imp-go" href="#import-choose"><span class="row-t">اختر الكتاب الصح (${num(ch)})<small>لقينا أكثر من كتاب قريب من عنوانه</small></span>${CHEV}</a>`:''}

@@ -49,7 +49,17 @@ function sessEndSheet(id,msg,vals){const s=ssGet(),w=W[id];if(!s||!w)return;cons
     const x=ssGet();if(!x)return;const btn=$('ssSave');btn.disabled=true;err('');
     try{await SA().rpc('session_add',{p_work:id,p_started:new Date(x.at).toISOString(),p_ended:new Date(x.pz||Date.now()).toISOString(),p_paused_s:Math.round((x.ps||0)/1000),p_from:a,p_to:b,p_pages:null,p_source:'timer'})}
     catch(e){btn.disabled=false;sessEndSheet(id,/bad_pages/.test(e&&e.message)?'تأكد من أرقام الصفحات':/bad_minutes/.test(e&&e.message)?'الجلسة لازم تكون دقيقة على الأقل':'ما قدرنا نحفظ الجلسة. جرّب مرة ثانية.',{f:$('ssF').value,t:$('ssT').value});return}
-    const p={ls:{at:x.at,m:mins}};if(b!=null)p.pg=b;setL(id,p);ssSet(null);statsCache.clear();closeSheet();toast('حفظنا الجلسة');location.replace('#book-'+id)}}
+    const p={ls:{at:x.at,m:mins}};if(b!=null)p.pg=b;setL(id,p);ssSet(null);statsCache.clear();SUM.at=0;closeSheet();
+    const read=a!=null&&b!=null?b-a:null;
+    if(route.cur==='library')rewardSheet(id,mins,read,b);else{location.replace('#library');setTimeout(()=>rewardSheet(id,mins,read,b),120)}}}
+/* after saving: what this session added, the days in a row and the month's goal (design §4G) */
+function rewardSheet(id,mins,read,to){const w=W[id];if(!w)return;
+  const draw=()=>{const d=SUM.d;openSheet(`<div class="rw"><div class="rw-n"><b>${read?'+'+num(read):num(mins)}</b><span>${read?'صفحة':'دقيقة'}</span></div>
+    <p class="rw-l">${read?ssMin(mins)+' · ':''}${esc(edOf(w).t)}${to?' · وصلت صفحة '+num(to):''}</p>
+    ${d?`<div class="rw-s"><b>${d.streak>1?num(d.streak)+' أيام ورا بعض':'أول يوم في السلسلة'}</b><div class="lt-wk">${d.days.map((x,i)=>`<span class="${x.m?'on':''}${x.d===d.today?' now':''}"><i></i>${DN7[i]}</span>`).join('')}</div></div>`:'<div class="rw-s sk"></div>'}
+    ${libGoal()}<button class="btn pri wide" id="rwOk">تمام</button></div>`);
+    $('rwOk').onclick=()=>{closeSheet();if(route.cur==='library')library()};const g=$('ltGoal');if(g)g.onclick=goalSheet};
+  draw();SUM.at=0;sumLoad(true);const t=setInterval(()=>{if(!$('rwOk')){clearInterval(t);return}if(SUM.d&&SUM.at){clearInterval(t);draw()}},300);setTimeout(()=>clearInterval(t),8000)}
 
 /* a session from before: when (today / yesterday / another day), minutes and pages */
 function sessPastSheet(id,msg,vals){if(!ACC){toast('سجّل دخول عشان تسجّل جلساتك');accountSheet('signin');return}
@@ -69,7 +79,7 @@ function sessPastSheet(id,msg,vals){if(!ACC){toast('سجّل دخول عشان �
     if(c.day==='t')end=now;else{const d=c.day==='y'?new Date(now-864e5).toISOString().slice(0,10):c.date;if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>today())return sessPastSheet(id,'اختر التاريخ',c);end=Math.min(now,new Date(d+'T21:00:00+03:00').getTime())}
     try{await SA().rpc('session_add',{p_work:id,p_started:new Date(end-m*60000).toISOString(),p_ended:new Date(end).toISOString(),p_paused_s:0,p_from:null,p_to:null,p_pages:pp,p_source:'manual'})}
     catch(e){return sessPastSheet(id,'ما قدرنا نضيف الجلسة. جرّب مرة ثانية.',c)}
-    if(!L(id).ls||end>L(id).ls.at)setL(id,{ls:{at:end-m*60000,m}});statsCache.clear();closeSheet();toast('أضفنا الجلسة');render(true)}}
+    if(!L(id).ls||end>L(id).ls.at)setL(id,{ls:{at:end-m*60000,m}});statsCache.clear();SUM.at=0;closeSheet();toast('أضفنا الجلسة');render(true)}}
 
 /* the book page block: start (or go back to) a session, the last one, and «a session from before» */
 function sessBlock(id){const l=L(id);if(l.st!=='reading')return '';const s=ssGet(),on=s&&s.w===id,ls=l.ls;
@@ -96,5 +106,5 @@ function statsLoad(force){if(!ACC)return;const k=statsPer;if(!force&&statsCache.
 function statsPaint(){const el=$('stSess');if(!el)return;el.innerHTML=statsHTML();
   el.querySelectorAll('[data-per]').forEach(b=>b.onclick=()=>{statsPer=b.dataset.per;statsLoad();statsPaint()});
   const r=$('stRetry');if(r)r.onclick=()=>{statsLoad(true);statsPaint()};
-  const st=$('stStart');if(st)st.onclick=()=>{const w=WORKS.find(x=>L(x.id).st==='reading');if(w)sessStart(w.id);else{toast('اختر كتاب تقرأه الحين');location.hash='#library'}};
+  const st=$('stStart');if(st)st.onclick=startPick;
   const ch=el.querySelector('.st-chart.mo .now');if(ch)ch.scrollIntoView({block:'nearest',inline:'center'})}
