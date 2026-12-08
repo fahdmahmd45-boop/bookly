@@ -93,15 +93,19 @@ const clean=d=>{const o={v:2,lang:['ar','en','both'].includes(d.lang)?d.lang:'bo
   o.nope=(d.nope||[]).filter(x=>typeof x==='string');o.seen=(d.seen||[]).filter(x=>typeof x==='string').slice(-400);
   o.lists=(d.lists||[]).filter(l=>l&&l.id).slice(0,50).map(l=>({id:String(l.id),name:String(l.name||'قائمة').slice(0,60),ws:(l.ws||[]).filter(x=>typeof x==='string')}));
   if(d.goals)for(const[k,v]of Object.entries(d.goals))if(/^\d{4}-\d{2}$/.test(k)&&Number.isInteger(v))o.goals[k]=Math.max(1,Math.min(50,v));
-  return o};
+  o.gone=goneClean(d.gone);return o};
+/* books taken out of the library, with the time: the account keeps this list so every other device drops them too
+   (merging is a union, so without it a phone that still had a book would put it back). Kept 180 days, at most 2000. */
+function goneClean(g){const o={},now=Date.now();if(g&&typeof g==='object')Object.entries(g).filter(([k,t])=>/^[A-Za-z0-9_-]{1,80}$/.test(k)&&Number.isFinite(+t)&&now-t<180*864e5).sort((a,b)=>b[1]-a[1]).slice(0,2000).forEach(([k,t])=>o[k]=+t);return o}
 try{const r=localStorage.getItem(LS);if(r)S=clean(JSON.parse(r));else{const old=JSON.parse(localStorage.getItem('bookly-v1')||'null');
   if(old){S.lang=old.lang||'both';S.likes=old.likes||[];(old.read||[]).forEach(w=>S.lib[w]={st:'read'});(old.want||[]).forEach(id=>{const w=id.replace(/-en$/,'');S.lib[w]=S.lib[w]||{st:'want',ed:id.endsWith('-en')?'en':'ar'}});S.nope=old.nope||[]}}}catch(e){}
 let ACC=null,busy=false,again=false,tm=null;
 /* things held in memory for one signed-in reader (chat, other readers' pages, my page): dropped when the account changes */
 const RESETS=[];const resetSession=()=>RESETS.forEach(f=>{try{f()}catch(e){}});
-const freshS=()=>({v:2,lang:S.lang,likes:[],lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}});
+const freshS=()=>({v:2,lang:S.lang,likes:[],lib:{},nope:[],seen:[],lists:[],goals:{},custom:{},gone:{}});
 function persisted(){for(const id in S.custom){const c=S.custom[id];if(c.pending&&S.lib[id]&&Object.keys(S.lib[id]).some(k=>k!=='ed'&&S.lib[id][k]))delete c.pending}
-  return {...S,custom:Object.fromEntries(Object.entries(S.custom).filter(([,c])=>!c.pending))}}
+  const gone=goneClean(S.gone);for(const id in S.lib)delete gone[id];
+  return {...S,custom:Object.fromEntries(Object.entries(S.custom).filter(([,c])=>!c.pending)),gone}}
 /* changes made on this device that the account hasn't received yet (weak signal, app closed mid-save).
    They win over the account's older copy when it's merged in, and are sent again until they arrive. */
 const LSD='bookly-unsynced';let DIRTY=(()=>{try{return JSON.parse(localStorage.getItem(LSD)||'null')}catch(e){return null}})(),GEN=0,retryT=0;
@@ -113,8 +117,12 @@ async function push(){if(!ACC||!ACC.synced||!window.BooklyAuth)return;if(busy){a
   catch(e){toast('ما قدرنا نحفظ في حسابك، نحاول مرة ثانية');clearTimeout(retryT);retryT=setTimeout(push,15000)}
   busy=false;if(again){again=false;push()}}
 addEventListener('online',()=>{if(DIRTY&&ACC&&ACC.synced)push()});
-function mergeState(d){const c=clean(d);c.lib={...S.lib,...c.lib};
-  const mine=DIRTY&&ACC&&DIRTY.id===ACC.id?DIRTY:null;
+function mergeState(d){const c=clean(d),inCloud=new Set(Object.keys(c.lib));c.lib={...S.lib,...c.lib};
+  const mine=DIRTY&&ACC&&DIRTY.id===ACC.id?DIRTY:null,mineLib=new Set(mine?mine.lib:[]);
+  /* removed on another device (or by the account): drop this device's copy, unless it was changed here since */
+  const gone={...goneClean(S.gone)};for(const[k,t]of Object.entries(c.gone))gone[k]=Math.max(gone[k]||0,t);
+  for(const w in gone){if(inCloud.has(w)&&!(w in c.gone))continue;if(mineLib.has(w)&&S.lib[w]){delete gone[w];continue}if(!inCloud.has(w))delete c.lib[w];else delete gone[w]}
+  c.gone=gone;
   if(mine){for(const w of mine.lib){if(S.lib[w])c.lib[w]=S.lib[w];else delete c.lib[w]}
     if(mine.all){c.lists=[...S.lists,...c.lists.filter(l=>!S.lists.some(x=>x.id===l.id))];c.goals={...c.goals,...S.goals};c.lang=S.lang}}c.custom={...S.custom,...c.custom};c.nope=[...new Set([...c.nope,...S.nope])];c.seen=[...new Set([...c.seen,...S.seen])].slice(-400);
   if(!(mine&&mine.all)){c.lists=[...c.lists,...S.lists.filter(l=>!c.lists.some(x=>x.id===l.id))];c.goals={...S.goals,...c.goals}}c.likes=[...new Set([...c.likes,...S.likes])];return c}
@@ -154,7 +162,7 @@ addEventListener('bookly-auth',e=>{const d=e.detail||{};if(d.user){rcN=0;setAcco
 addEventListener('online',()=>{rcN=0;if(hasSaved())authBoot()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&hasSaved()){rcN=0;authBoot();if(ACC&&!ACC.synced)syncIn()}});
 const L=w=>S.lib[w]||{};
-const setL=(w,patch)=>{const prev=L(w).st,e={...L(w),...patch};if(patch.st==='want'&&prev!=='want'&&!patch.at)e.at=today();if('st' in patch&&patch.st!=='want')delete e.at;Object.keys(e).forEach(k=>{if(e[k]===null||e[k]===undefined||e[k]===''||e[k]===0)delete e[k]});if(Object.keys(e).length)S.lib[w]=e;else delete S.lib[w];save(w)};
+const setL=(w,patch)=>{const prev=L(w).st,e={...L(w),...patch};if(patch.st==='want'&&prev!=='want'&&!patch.at)e.at=today();if('st' in patch&&patch.st!=='want')delete e.at;Object.keys(e).forEach(k=>{if(e[k]===null||e[k]===undefined||e[k]===''||e[k]===0)delete e[k]});if(Object.keys(e).length){S.lib[w]=e;if(S.gone)delete S.gone[w]}else{delete S.lib[w];(S.gone=S.gone||{})[w]=Date.now()}save(w)};
 
 /* ================= CATALOGUE ================= */
 let W={},WORKS=[];
