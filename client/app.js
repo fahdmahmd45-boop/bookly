@@ -554,7 +554,7 @@ function accountSheet(step,email,msg){const A=window.BooklyAuth;if(!A){toast('ت
       busyBtn('ab','نحفظ…');try{await A.updatePassword(a);closeSheet();toast('غيّرنا كلمة المرور')}catch(x){accountSheet('newpass','',authErr(x))}};return}}
 function profileSheet(){const A=window.BooklyAuth,t=theme();
   const name=ACC&&ACC.name||'';
-  openSheet(shHead(ACC?'حسابي':'الحساب والإعدادات')+(ACC?`<div class="acc-card">${avatarHTML(PROF,'lg')}<div><b>${esc((PROF&&PROF.display_name)||name||'قارئ Booksle')}</b>${PROF&&PROF.username?`<small dir="ltr" style="display:block;text-align:right">@${esc(PROF.username)}</small>`:''}<small dir="ltr" style="display:block;text-align:right">${esc(ACC.email)}</small></div></div>
+  openSheet(shHead(ACC?'حسابي':'الحساب والإعدادات')+(ACC?`<div class="acc-card">${avatarHTML(PROF,'lg')}<div><b>${esc((PROF&&PROF.display_name)||name||'قارئ Booksle')}${proMark(PROF)}</b>${PROF&&PROF.username?`<small dir="ltr" style="display:block;text-align:right">@${esc(PROF.username)}</small>`:''}<small dir="ltr" style="display:block;text-align:right">${esc(ACC.email)}</small></div></div>
       ${PROF&&PROF.username?`<div class="auth-list two"><a class="btn acc" href="#u-${esc(PROF.username)}" data-close>صفحتي</a><button class="btn" id="aEdit">عدّل صفحتي</button></div>`:`<button class="btn acc wide" id="aUser">اختار يوزرك</button><p class="auth-note">عشان يكون لك صفحة، وتكتب ريفيوهات، ويلقاك أصحابك.</p>`}
       <div class="auth-list two"><button class="btn" id="aFind">ابحث عن قرّاء</button><button class="btn" id="aReq">طلبات المتابعة<span class="req-n" id="reqN"></span></button></div>
       <div class="auth-list two"><button class="btn" id="aPw">غيّر كلمة المرور</button><button class="btn" id="outB">تسجيل خروج</button></div>`

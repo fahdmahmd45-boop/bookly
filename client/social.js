@@ -34,6 +34,10 @@ function rvParts(r,full){const cut=t=>{t=String(t);return esc(full||t.length<=20
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 
 async function loadProfile(){if(!ACC||!SA())return;try{const was=JSON.stringify(PROF);PROF=await SA().me();if(PROF)profCache.set(PROF);if(route.cur!=='u'&&JSON.stringify(PROF)!==was)render(true)}catch(e){}}
+// Pro mark (spec 4E): one shared mark after a reader's name, wherever a name is shown. is_pro is set by an admin only.
+const PRO='<svg viewBox="0 0 16 16" class="pro" role="img" aria-label="Pro"><circle cx="8" cy="8" r="8"/><path d="M4 3h8v10l-4-2.8L4 13z"/></svg>';
+function proMark(x){return x&&x.is_pro?PRO:''}
+function nameHTML(x,fb){return esc((x&&(x.display_name||x.username))||fb||'')+proMark(x)}
 function avatarHTML(p,cls,eager){const n=(p&&(p.display_name||p.username))||(ACC&&(ACC.name||ACC.email))||'?';
   if(p&&p.avatar_url)return `<img class="av ${cls||''}" src="${esc(p.avatar_url)}" alt="" referrerpolicy="no-referrer" loading="${eager?'eager':'lazy'}" onerror="avErr(this)" data-n="${esc((n[0]||'?').toUpperCase())}">`;
   return `<span class="av ${cls||''}" style="background:${PAL[hash(String(p&&p.username||n))%PAL.length]}">${esc((n[0]||'?').toUpperCase())}</span>`}
@@ -207,7 +211,7 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
   if(!PROF){v.innerHTML=`<section class="scr me">${tb}<div class="up-load"><i></i></div></section>`;try{PROF=await SA().me()}catch(e){}
     if(route.cur!=='me')return;if(!PROF){v.innerHTML=`<section class="scr me">${tb}<div class="empty"><b>ما قدرنا نجيب صفحتك</b><span>تأكد من الاتصال وجرّب مرة ثانية.</span><a href="#me" onclick="setTimeout(()=>render(),0)">جرّب مرة ثانية</a></div></section>`;return}}
   if(!PROF.username){v.innerHTML=`<section class="scr me">${tb}<div class="me-hero">${myWall()}<div class="me-in"><span class="me-ring">${avatarHTML(PROF,'xl')}</span>
-      <h1>${esc(PROF.display_name||ACC.name||'قارئ Booksle')}</h1><p class="me-bio">اختار يوزر عشان تصير لك صفحة، وتكتب ريفيوهات، ويلقاك أصحابك.</p>
+      <h1>${esc(PROF.display_name||ACC.name||'قارئ Booksle')}${proMark(PROF)}</h1><p class="me-bio">اختار يوزر عشان تصير لك صفحة، وتكتب ريفيوهات، ويلقاك أصحابك.</p>
       <div class="me-cta"><button class="btn acc" id="meUn">اختار يوزرك</button></div></div></div></section>`;$('meUn').onclick=()=>usernameSheet(()=>mePage());return}
   const draw=(p,reqs,diary)=>{const c=p.counts||{},name=p.display_name||p.username;
     v.innerHTML=`<section class="scr me">${tb}
@@ -215,7 +219,7 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
     ${p.bio?`<p class="up-bio">${esc(p.bio)}</p>`:`<a class="me-addbio" href="#edit">+ أضف نبذة عنك</a>`}
     <div class="up-st"><button data-ul="diary"><b>${num(c.reviews||0)}</b> في يومياتك</button><button data-ul="followers"><b>${num(c.followers||0)}</b> متابِع</button><button data-ul="following"><b>${num(c.following||0)}</b> تتابع</button></div>
     <div class="me-act"><button class="btn acc" id="meRev">اكتب مراجعة</button><button class="btn sq" id="meShare" aria-label="شارك صفحتك">${SHARE}</button><button class="btn sq" id="meFind" aria-label="ابحث عن قرّاء">${ADDP}</button></div>
-    ${reqs.length?`<div class="sec"><h2>طلبات المتابعة <span class="sec-n">${num(reqs.length)}</span></h2></div><div class="grp-b me-req">${reqs.map(x=>`<div class="ul-row"><a href="#u-${esc(x.username)}">${avatarHTML(x)}<span><b>${esc(x.display_name||x.username||'قارئ')}</b><small dir="ltr">${x.username?'@'+esc(x.username):''}</small></span></a><span class="ul-act"><button class="btn sm acc" data-ok="${x.id}">وافق</button><button class="btn sm" data-no="${x.id}">لا</button></span></div>`).join('')}</div>`:''}
+    ${reqs.length?`<div class="sec"><h2>طلبات المتابعة <span class="sec-n">${num(reqs.length)}</span></h2></div><div class="grp-b me-req">${reqs.map(x=>`<div class="ul-row"><a href="#u-${esc(x.username)}">${avatarHTML(x)}<span><b>${nameHTML(x,'قارئ')}</b><small dir="ltr">${x.username?'@'+esc(x.username):''}</small></span></a><span class="ul-act"><button class="btn sm acc" data-ok="${x.id}">وافق</button><button class="btn sm" data-no="${x.id}">لا</button></span></div>`).join('')}</div>`:''}
     <a class="me-pv" href="#settings">${p.is_private?LOCK+'<span>حسابك <b>خاص</b>: يومياتك يشوفها بس اللي توافق عليهم.</span>':GLOBE+'<span>حسابك <b>عام</b>: أي أحد يشوف يومياتك.</span>'}<em>غيّر</em></a>
     <div id="meBR"></div>
     <div class="shelves">${shelvesHTML(p,shTab(p))}</div>
@@ -252,7 +256,7 @@ function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
   const title={lang:T('lang'),privacy:T('privacy'),account:T('signsec')}[sub]||T('set.title');
   let body='';
   if(!sub){const likesN=S.likes.length;
-    body=(ACC?`<a class="row prof" href="${p&&p.username?'#edit':'#me'}">${avatarHTML(p,'lg')}<span class="row-t"><b dir="auto">${esc((p&&p.display_name)||ACC.name||T('set.reader'))}</b><small dir="ltr">${p&&p.username?'@'+esc(p.username):T('set.pickUser')}</small></span><span class="row-v">${T('set.edit')}</span>${CHEV}</a>`
+    body=(ACC?`<a class="row prof" href="${p&&p.username?'#edit':'#me'}">${avatarHTML(p,'lg')}<span class="row-t"><b dir="auto">${esc((p&&p.display_name)||ACC.name||T('set.reader'))}${proMark(p)}</b><small dir="ltr">${p&&p.username?'@'+esc(p.username):T('set.pickUser')}</small></span><span class="row-v">${T('set.edit')}</span>${CHEV}</a>`
       :`<div class="row prof"><span class="av lg me-ghost">${ICO.user}</span><span class="row-t"><b>${T('set.guestT')}</b><small>${T('set.guestS')}</small></span><button class="btn sm acc" id="sIn">${T('set.signin')}</button></div>`)
      +grp(T('g.prefs'),seg(T('theme'),'','th',[['auto',T('th.auto')],['light',T('th.light')],['dark',T('th.dark')]],theme())
        +(ACC?`<label class="row sw-row"><span class="row-i">${BELL}</span><span class="row-t">${T('push')}<small id="pushN">${T('push.sub')}</small></span><input type="checkbox" class="sw" id="swPush" aria-label="${T('push')}"></label>`:'')
@@ -315,12 +319,12 @@ function likesSheet(){openSheet(shHead(T('interests'))+`<p class="sub" style="ma
 /* ---------- reader page: #u-username ---------- */
 const UCACHE={};RESETS.push(()=>{for(const k in UCACHE)delete UCACHE[k];for(const k in SHT)delete SHT[k];mePage.c=mePage.r=mePage.d=null;mePage.at=0});function ucache(list){(list||[]).forEach(x=>{if(x&&x.username)UCACHE[x.username]=x})}
 async function userPage(u){const v=$('view');u=String(u||'').toLowerCase();const k=UCACHE[u];
-  v.innerHTML=`<section class="scr up">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(u)+'</bdi>'})}${k?`<div class="up-h">${avatarHTML(k,'xl')}<div class="up-n"><h1>${esc(k.display_name||k.username)}</h1><span dir="ltr">@${esc(k.username)}</span></div></div>`:''}<div class="up-load"><i></i></div></section>`;
+  v.innerHTML=`<section class="scr up">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(u)+'</bdi>'})}${k?`<div class="up-h">${avatarHTML(k,'xl')}<div class="up-n"><h1>${nameHTML(k)}</h1><span dir="ltr">@${esc(k.username)}</span></div></div>`:''}<div class="up-load"><i></i></div></section>`;
   if(!SA()){addEventListener('bookly-auth-ready',()=>{if(route.cur==='u')userPage(u)},{once:true});return}
   const who=ACC&&ACC.id;let p=null;try{p=await SA().rpc('profile_page',{p_username:u})}catch(e){try{p=await SA().rpc('get_profile',{p_username:u})}catch(x){}}
   if(route.cur!=='u'||location.hash.toLowerCase()!=='#u-'+u||(ACC&&ACC.id)!==who)return;
   if(!p){v.innerHTML=`<section class="scr">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(u)+'</bdi>'})}<div class="empty"><b>ما لقينا هذا القارئ</b><span>يمكن غيّر يوزره.</span><a href="#home">الرئيسية</a></div></section>`;return}
-  if(p.me&&PROF)PROF={...PROF,username:p.username,display_name:p.display_name,avatar_url:p.avatar_url,bio:p.bio,is_private:p.is_private,top4:p.top4};
+  if(p.me&&PROF)PROF={...PROF,username:p.username,display_name:p.display_name,avatar_url:p.avatar_url,bio:p.bio,is_private:p.is_private,is_pro:p.is_pro,top4:p.top4};
   let diary=p.diary||[];if(!p.diary&&p.can_view){try{diary=await SA().diary(p.id)}catch(e){}}
   if(route.cur!=='u')return;UCACHE[p.username]=p;
   const name=p.display_name||p.username,c=p.counts||{};
@@ -357,11 +361,11 @@ function shareUrl(url,title){if(navigator.share)navigator.share({title,url}).cat
 
 async function followListSheet(p,kind){openSheet(shHead(kind==='followers'?'المتابِعون':'يتابع')+'<div class="up-load"><i></i></div>');
   let list=[];try{list=await SA().rpc('follow_list',{p_username:p.username,p_kind:kind})}catch(e){}ucache(list);
-  openSheet(shHead(kind==='followers'?'المتابِعون':'يتابع')+(list.length?list.map(x=>`<div class="ul-row"><a href="#u-${esc(x.username)}" data-close>${avatarHTML(x)}<span><b>${esc(x.display_name||x.username)}</b><small dir="ltr">@${esc(x.username)}</small></span></a>${ACC&&!(PROF&&PROF.username===x.username)?`<a class="linkb" href="#dm-${esc(x.username)}" data-close>${MSG} راسله</a>`:''}</div>`).join(''):'<p class="sub">ما فيه أحد للحين.</p>'));
+  openSheet(shHead(kind==='followers'?'المتابِعون':'يتابع')+(list.length?list.map(x=>`<div class="ul-row"><a href="#u-${esc(x.username)}" data-close>${avatarHTML(x)}<span><b>${nameHTML(x)}</b><small dir="ltr">@${esc(x.username)}</small></span></a>${ACC&&!(PROF&&PROF.username===x.username)?`<a class="linkb" href="#dm-${esc(x.username)}" data-close>${MSG} راسله</a>`:''}</div>`).join(''):'<p class="sub">ما فيه أحد للحين.</p>'));
   $('sheetIn').querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{try{await SA().removeFollower(b.dataset.rm);b.closest('.ul-row').remove();toast('شلناه من متابعينك')}catch(e){toast('ما قدرنا')}})}
 
 async function requestsSheet(){openSheet(shHead('طلبات المتابعة')+'<div class="up-load"><i></i></div>');let list=[];try{list=await SA().rpc('follow_requests')}catch(e){}
-  openSheet(shHead('طلبات المتابعة')+(list.length?list.map(x=>`<div class="ul-row"><a href="#u-${esc(x.username)}" data-close>${avatarHTML(x)}<span><b>${esc(x.display_name||x.username||'قارئ')}</b><small dir="ltr">${x.username?'@'+esc(x.username):''}</small></span></a><span class="ul-act"><button class="btn sm acc" data-ok="${x.id}">وافق</button><button class="btn sm" data-no="${x.id}">لا</button></span></div>`).join(''):'<p class="sub">ما عندك طلبات.</p>'));
+  openSheet(shHead('طلبات المتابعة')+(list.length?list.map(x=>`<div class="ul-row"><a href="#u-${esc(x.username)}" data-close>${avatarHTML(x)}<span><b>${nameHTML(x,'قارئ')}</b><small dir="ltr">${x.username?'@'+esc(x.username):''}</small></span></a><span class="ul-act"><button class="btn sm acc" data-ok="${x.id}">وافق</button><button class="btn sm" data-no="${x.id}">لا</button></span></div>`).join(''):'<p class="sub">ما عندك طلبات.</p>'));
   const q=s=>$('sheetIn').querySelectorAll(s);
   q('[data-ok]').forEach(b=>b.onclick=async()=>{try{await SA().acceptFollower(b.dataset.ok);b.closest('.ul-row').remove();toast('وافقت')}catch(e){toast('ما قدرنا')}});
   q('[data-no]').forEach(b=>b.onclick=async()=>{try{await SA().removeFollower(b.dataset.no);b.closest('.ul-row').remove()}catch(e){toast('ما قدرنا')}})}
@@ -369,7 +373,7 @@ async function requestsSheet(){openSheet(shHead('طلبات المتابعة')+'
 function findReadersSheet(){openSheet(shHead('ابحث عن قرّاء')+`<input class="search" id="fq" dir="auto" placeholder="@يوزر أو اسم" style="margin:0 0 10px" autocomplete="off"><div id="fr"><p class="sub">اكتب حرفين على الأقل.</p></div>`);
   let t,seq=0;$('fq').oninput=e=>{clearTimeout(t);const q=e.target.value.trim();t=setTimeout(async()=>{const me=++seq;if(q.replace('@','').length<2){$('fr').innerHTML='<p class="sub">اكتب حرفين على الأقل.</p>';return}
     let r=[];try{r=await SA().rpc('search_users',{q})}catch(x){}if(me!==seq)return;ucache(r);
-    $('fr').innerHTML=r.length?r.map(x=>`<a class="ul-row" href="#u-${esc(x.username)}" data-close>${avatarHTML(x)}<span><b>${esc(x.display_name||x.username)}${x.is_private?LOCK:''}</b><small dir="ltr">@${esc(x.username)}</small></span></a>`).join(''):'<p class="sub">ما لقينا أحد بهذا الاسم.</p>'},300)}}
+    $('fr').innerHTML=r.length?r.map(x=>`<a class="ul-row" href="#u-${esc(x.username)}" data-close>${avatarHTML(x)}<span><b>${nameHTML(x)}${x.is_private?LOCK:''}</b><small dir="ltr">@${esc(x.username)}</small></span></a>`).join(''):'<p class="sub">ما لقينا أحد بهذا الاسم.</p>'},300)}}
 
 /* ---------- send a book in a chat ---------- */
 const BKTOK=/^\[\[book:([A-Za-z0-9_-]{1,64})\]\]$/;
@@ -382,7 +386,7 @@ async function shareToChat(id){const w=W[id];if(!w)return;
   if(!PROF){await loadProfile()}
   if(!PROF||!PROF.username){usernameSheet(()=>shareToChat(id));return}
   openSheet(shHead('أرسله لـ')+`<input class="search" id="scq" dir="auto" placeholder="@يوزر أو اسم" style="margin:0 0 10px" autocomplete="off"><div class="sh-pick" id="scl"><div class="up-load"><i></i></div></div>`);
-  const row=x=>`<button data-u="${esc(x.username)}">${avatarHTML(x)}<span><b>${esc(x.display_name||x.username)}</b><small dir="ltr">@${esc(x.username)}</small></span></button>`;
+  const row=x=>`<button data-u="${esc(x.username)}">${avatarHTML(x)}<span><b>${nameHTML(x)}</b><small dir="ltr">@${esc(x.username)}</small></span></button>`;
   let recent=[];try{recent=await SA().rpc('dm_threads')}catch(e){}ucache(recent);
   const show=list=>{const el=$('scl');if(!el)return;el.innerHTML=list.length?list.map(row).join(''):'<p class="sub">ابحث بيوزر صاحبك.</p>';
     el.querySelectorAll('[data-u]').forEach(b=>b.onclick=async()=>{const u=b.dataset.u;b.disabled=true;
@@ -409,7 +413,7 @@ async function bookSocial(id){const box=$('rvBox');if(!box||!SA())return;
 async function reviewList(id,off){const el=$('rvList');if(!el)return;el.insertAdjacentHTML('beforeend','<div class="up-load" id="rvLd"><i></i></div>');
   let list=[];try{list=await SA().rpc('book_reviews',{p_work:id,p_limit:15,p_offset:off})}catch(e){}$('rvLd')&&$('rvLd').remove();
   el.insertAdjacentHTML('beforeend',list.map(r=>`<article class="rvw" data-id="${r.id}">
-    <header><a href="#u-${esc(r.username)}">${avatarHTML(r)}<span><b>${esc(r.display_name||r.username)}</b><small dir="ltr">@${esc(r.username)}</small></span></a>${r.rating?starsHTML(r.rating):''}</header>
+    <header><a href="#u-${esc(r.username)}">${avatarHTML(r)}<span><b>${nameHTML(r)}</b><small dir="ltr">@${esc(r.username)}</small></span></a>${r.rating?starsHTML(r.rating):''}</header>
     ${r.spoiler?`<button class="rvw-sp">فيه حرق للأحداث. اضغط عشان تقرأه</button><div class="rvw-b" hidden>${rvParts(r,1)}</div>`:`<div class="rvw-b">${rvParts(r,1)}</div>`}
     <footer><button class="rvw-like" aria-pressed="${!!r.liked_by_me}" ${r.mine?'disabled':''}>${HEART}<span>${r.likes?num(r.likes):''}</span></button><small>${dShort(r.read_on||r.created_at)}</small>${r.mine?'':`<button class="rvw-more" aria-label="بلّغ">${DOTS}</button>`}</footer></article>`).join(''));
   if(list.length===15)el.insertAdjacentHTML('beforeend',`<button class="btn wide" id="rvMore">المزيد</button>`);
@@ -547,7 +551,7 @@ async function inboxPage(){const v=$('view');if(!ACC){location.replace('#me');re
   if(!PROF||!PROF.username){v.innerHTML=`<section class="scr inb">${tb}<div class="empty"><b>اختار يوزر أول</b><span>عشان يقدر القرّاء يراسلونك.</span><button class="btn acc" id="ibu">اختار يوزرك</button></div></section>`;$('ibu').onclick=()=>usernameSheet(()=>inboxPage());return}
   let list=[];try{list=await SA().rpc('dm_threads')}catch(e){}if(route.cur!=='inbox')return;ucache(list);
   v.innerHTML=`<section class="scr inb">${tb}
-    ${list.length?`<div class="grp-b">${list.map(t=>`<a class="ib-row${t.unread?' new':''}" href="#dm-${esc(t.username)}">${avatarHTML(t)}<span class="ib-t"><b>${esc(t.display_name||t.username)}</b><small>${t.from_me?'أنت: ':''}${esc(msgPreview(t.body).slice(0,80))}</small></span><span class="ib-m"><small>${dmTime(t.created_at)}</small>${t.unread?`<i>${num(t.unread)}</i>`:''}</span></a>`).join('')}</div>`
+    ${list.length?`<div class="grp-b">${list.map(t=>`<a class="ib-row${t.unread?' new':''}" href="#dm-${esc(t.username)}">${avatarHTML(t)}<span class="ib-t"><b>${nameHTML(t)}</b><small>${t.from_me?'أنت: ':''}${esc(msgPreview(t.body).slice(0,80))}</small></span><span class="ib-m"><small>${dmTime(t.created_at)}</small>${t.unread?`<i>${num(t.unread)}</i>`:''}</span></a>`).join('')}</div>`
       :`<div class="empty"><b>ما عندك رسائل</b><span>راسل قارئ من صفحته عن كتاب قرأتوه، أو انتظر أحد يراسلك.</span><button class="btn" id="ibf">ابحث عن قرّاء</button></div>`}
     <a class="me-pv" href="#settings">${LOCK}<span>مين يقدر يراسلك؟ <b>${{everyone:'الكل',following:'اللي تتابعهم',nobody:'ولا أحد'}[PROF.dm_policy||'everyone']}</b></span><em>غيّر</em></a></section>`;
   const f=$('ibf');if(f)f.onclick=()=>findReadersSheet();refreshBadges()}
@@ -560,7 +564,7 @@ async function dmPage(u){const v=$('view');u=String(u||'').toLowerCase();if(!ACC
   const o=t.user,why={blocked:t.i_blocked?'حظرت هذا الحساب. فك الحظر عشان تراسله.':'ما تقدر تراسل هذا الحساب.',closed:'هذا القارئ قفل الرسائل.',following_only:'هذا القارئ يستقبل رسائل من اللي يتابعهم بس.',no_username:'اختار يوزر عشان تراسل.'}[t.can];
   const bubbles=ms=>ms.map(m=>`<div class="bb${m.mine?' me':''}" data-id="${m.id}">${bookMsg(m.body)||`<p dir="auto">${esc(m.body)}</p>`}<small>${dmTime(m.created_at)}</small></div>`).join('');
   v.innerHTML=`<section class="scr dm">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(o.username)+'</bdi>',noProf:1,extra:`<button class="tb-i" id="dmMore" aria-label="خيارات">${DOTS}</button>`})}
-    <a class="dm-who" href="#u-${esc(o.username)}">${avatarHTML(o)}<span><b>${esc(o.display_name||o.username)}</b><small>شوف صفحته</small></span></a>
+    <a class="dm-who" href="#u-${esc(o.username)}">${avatarHTML(o)}<span><b>${nameHTML(o)}</b><small>شوف صفحته</small></span></a>
     <div class="dm-list" id="dml">${t.messages.length?bubbles(t.messages):'<p class="sub dm-empty">ابدأ المحادثة عن كتاب. الرسائل نص بس.</p>'}</div>
     ${why?`<p class="dm-no">${why}</p>`:`<form class="composer dm-c" id="dmf"><input id="dmi" dir="auto" maxlength="2000" placeholder="اكتب رسالة…" autocomplete="off" aria-label="رسالة"><button class="send" id="dms" aria-label="أرسل"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>`}</section>`;
   const list=$('dml'),toEnd=()=>{scrollTo(0,document.body.scrollHeight)};toEnd();
@@ -586,7 +590,7 @@ function userMenu(username,blocked,after,rmId){openSheet(shHead('<bdi dir="ltr">
   $('umB').onclick=async()=>{if(!blocked&&!confirm('تحظر @'+username+'؟'))return;try{await SA().rpc('block_user',{p_username:username,p_on:!blocked});closeSheet();toast(blocked?'فكّينا الحظر':'حظرناه');after&&after()}catch(e){toast('ما قدرنا')}};
   if(rmId)$('umR').onclick=async()=>{if(!confirm('تشيل @'+username+' من متابعينك؟'))return;try{await SA().removeFollower(rmId);closeSheet();toast('شلناه من متابعينك');after&&after()}catch(e){toast('ما قدرنا')}}}
 async function blocksSheet(){openSheet(shHead('الحسابات المحظورة')+'<div class="up-load"><i></i></div>');let list=[];try{list=await SA().rpc('my_blocks')}catch(e){}
-  openSheet(shHead('الحسابات المحظورة')+(list.length?list.map(x=>`<div class="ul-row"><span class="ul-a">${avatarHTML(x)}<span><b>${esc(x.display_name||x.username)}</b><small dir="ltr">@${esc(x.username)}</small></span></span><button class="btn sm" data-ub="${esc(x.username)}">فك الحظر</button></div>`).join(''):'<p class="sub">ما حظرت أحد.</p>'));
+  openSheet(shHead('الحسابات المحظورة')+(list.length?list.map(x=>`<div class="ul-row"><span class="ul-a">${avatarHTML(x)}<span><b>${nameHTML(x)}</b><small dir="ltr">@${esc(x.username)}</small></span></span><button class="btn sm" data-ub="${esc(x.username)}">فك الحظر</button></div>`).join(''):'<p class="sub">ما حظرت أحد.</p>'));
   $('sheetIn').querySelectorAll('[data-ub]').forEach(b=>b.onclick=async()=>{try{await SA().rpc('block_user',{p_username:b.dataset.ub,p_on:false});b.closest('.ul-row').remove();toast('فكّينا الحظر')}catch(e){toast('ما قدرنا')}})}
 
 /* ---------- delete account: explains what goes, asks the member to type their username, then deletes for good ---------- */
@@ -610,7 +614,7 @@ async function notifsPage(){const v=$('view');const tb=topbar({back:1,title:'ا�
   if(!SA()){addEventListener('bookly-auth-ready',()=>{if(route.cur==='notifs')notifsPage()},{once:true});return}
   let list=[],reqs=[];try{[list,reqs]=await Promise.all([SA().rpc('my_notifications',{p_limit:60}),SA().rpc('follow_requests').catch(()=>[])])}catch(e){}
   if(route.cur!=='notifs')return;list=list||[];reqs=reqs||[];ucache(list);
-  const who=x=>`<a class="nt-a" href="#u-${esc(x.username)}">${avatarHTML(x)}</a>`,nm=x=>`<a href="#u-${esc(x.username)}"><b>${esc(x.display_name||x.username)}</b></a>`;
+  const who=x=>`<a class="nt-a" href="#u-${esc(x.username)}">${avatarHTML(x)}</a>`,nm=x=>`<a href="#u-${esc(x.username)}"><b>${nameHTML(x)}</b></a>`;
   const row=x=>{const w=x.work_id&&W[x.work_id],ed=w&&edOf(w);
     const txt=x.kind==='like'?`${nm(x)} عجبته مراجعتك${w?` لـ «${esc(ed.t)}»`:''}`:`${nm(x)} بدأ يتابعك`;
     const side=x.kind==='like'&&x.my_follow==='accepted'&&w?`<a class="nt-c" href="#book-${w.id}">${face(w,ed)}</a>`:ntFollowBtn(x);

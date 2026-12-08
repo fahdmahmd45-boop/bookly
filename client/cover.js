@@ -20,7 +20,7 @@ function coverHTML(p,own){const c=cvOf(p);let inner='';
 function profHead(p,o){o=o||{};const name=p.display_name||p.username;
   return `<div class="ph">${coverHTML(p,o.own)}
     <div class="ph-row"><span class="ph-av">${o.av||avatarHTML(p,'xl')}</span><div class="ph-act">${o.act||''}</div></div>
-    <div class="ph-n"><h1>${esc(name)}${p.is_private?LOCK:''}</h1><span class="ph-un" dir="ltr">@${esc(p.username)}</span>${o.tag||''}</div></div>`}
+    <div class="ph-n"><h1>${esc(name)}${proMark(p)}${p.is_private?LOCK:''}</h1><span class="ph-un" dir="ltr">@${esc(p.username)}</span>${o.tag||''}</div></div>`}
 function coverWire(after){const a=$('cvAdd'),b=$('cvBtn');if(a)a.onclick=()=>coverSheet(after);if(b)b.onclick=()=>coverSheet(after)}
 
 function coverSheet(after){const c=cvOf(PROF);
