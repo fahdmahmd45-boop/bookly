@@ -89,7 +89,7 @@ function editPage(msg){const v=$('view');
   if(!ACC){location.replace('#me');return}
   if(!PROF){v.innerHTML=`<section class="scr">${topbar({back:1,title:'عدّل الملف',noProf:1})}<div class="up-load"><i></i></div></section>`;loadProfile().then(()=>{if(route.cur==='edit'&&PROF)editPage()});return}
   if(!PROF.username){usernameSheet(()=>editPage());location.replace('#me');return}
-  const p=PROF;let top4=[...(p.top4||[])].filter(id=>W[id]);let newAv=null,dropAv=false;
+  const p=PROF;let top4=top4Of(p,myShelves());/* same rule as the page: a book you no longer have as read isn't shown here either */let newAv=null,dropAv=false;
   const slot=i=>{const w=W[top4[i]];return `<button type="button" class="t4" data-slot="${i}">${w?face(w,edOf(w))+'<i class="t4x">×</i>':'<span class="t4e">+</span>'}</button>`};
   v.innerHTML=`<section class="scr ed">${topbar({back:1,title:'عدّل الملف',noProf:1})}<form id="pf" novalidate>
     <div class="ed-av"><label class="ed-pic"><span class="me-ring">${avatarHTML(p,'xl')}</span><i class="ed-cam">${CAM}</i><input type="file" id="avf" accept="image/*" hidden></label>
