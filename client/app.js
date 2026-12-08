@@ -43,7 +43,14 @@ const STR={ar:{
  'g.msgs':'الرسائل','dmp':'مين يقدر يراسلني','g.block':'الحظر','blocked':'الحسابات المحظورة','block.hint':'اللي تحظره ما يشوف صفحتك ولا يقدر يراسلك.',
  'g.signin':'الدخول','email':'الإيميل','pw':'غيّر كلمة المرور','rem':'خلّني مسجّل في هذا الجهاز','rem.sub':'ما نسألك عن الدخول مرة ثانية لين تسجّل خروج بنفسك.','rem.onT':'بنخليك مسجّل في هذا الجهاز','rem.offT':'بنطلب منك الدخول إذا انمسحت بيانات المتصفح',
  'g.device':'هذا الجهاز','wipe':'امسح بياناتي من هذا الجهاز','wipe.acc':'ويسجّل خروجك هنا. حسابك وما فيه يبقى محفوظ','wipe.guest':'مكتبتك وقوائمك تنمسح','wipe.confirm':'اضغط مرة ثانية للتأكيد',
- 'saved':'حفظناها','saveFail':'ما قدرنا نحفظها','upd':'تحقق من التحديث','upd.checking':'نشيّك…','upd.latest':'عندك آخر نسخة'
+ 'saved':'حفظناها','saveFail':'ما قدرنا نحفظها','upd':'تحقق من التحديث','upd.checking':'نشيّك…','upd.latest':'عندك آخر نسخة',
+ 'pro.row.sub':'الشارة، ٢٥ رسالة مع شريك القراءة، ثيمات','pro.row.on':'مفعّل عندك','pro.priceS':'٧٫٩٩ ر.س','pro.active':'مفعّل',
+ 'pro.on':'مفعّل عندك. شكرًا إنك معنا.','pro.price':'٧٫٩٩ ريال بالشهر · الاشتراك قريبًا','pro.g.feat':'وش يعطيك Pro','pro.g.theme':'الثيمات',
+ 'pro.f1':'الشارة جنب اسمك','pro.f1s':'في صفحتك ومراجعاتك والرسائل','pro.f2':'٢٥ رسالة باليوم مع شريك القراءة','pro.f2s':'المجاني ١٠ رسائل',
+ 'pro.f3':'ثيمات للتطبيق','pro.f3s':'غيّر لون Booksle كله','pro.f4':'إحصائيات السنة','pro.f4s':'سنتك في القراءة كاملة، وملخصها',
+ 'pro.f5':'أشكال إضافية لكرت المشاركة','pro.f5s':'لما تشارك تقييمك','pro.theme':'لون التطبيق','pro.theme.sub':'يتغيّر على هذا الجهاز',
+ 'pro.theme.lock':'متاحة لمشتركين Pro','pro.foot':'الاشتراك ما فتح للحين. أول ما يفتح، تقدر تشترك من هنا.',
+ 'acc.coral':'مرجاني','acc.blue':'أزرق','acc.green':'أخضر','acc.violet':'بنفسجي','acc.amber':'عنبري',
 },en:{
  'tab.home':'Home','tab.advisor':'Reading partner','tab.browse':'Browse','tab.library':'Library','tab.me':'Profile','tab.nav':'Navigation','back':'Back',
  'set.title':'Settings','set.edit':'Edit profile','set.pickUser':'Choose a username','set.guestT':'You’re not signed in','set.guestS':'Sign in to save your library and get your own page','set.signin':'Sign in','set.reader':'Booksle reader',
@@ -62,7 +69,14 @@ const STR={ar:{
  'g.msgs':'Messages','dmp':'Who can message me','g.block':'Blocking','blocked':'Blocked accounts','block.hint':'People you block can’t see your page or message you.',
  'g.signin':'Sign-in','email':'Email','pw':'Change password','rem':'Keep me signed in on this device','rem.sub':'We won’t ask you to sign in again until you sign out yourself.','rem.onT':'You’ll stay signed in on this device','rem.offT':'We’ll ask you to sign in if browser data is cleared',
  'g.device':'This device','wipe':'Clear my data from this device','wipe.acc':'And signs you out here. Your account and everything in it stays saved','wipe.guest':'Your library and lists are cleared','wipe.confirm':'Tap again to confirm',
- 'saved':'Saved','saveFail':'Couldn’t save it','upd':'Check for updates','upd.checking':'Checking…','upd.latest':'You’re up to date'
+ 'saved':'Saved','saveFail':'Couldn’t save it','upd':'Check for updates','upd.checking':'Checking…','upd.latest':'You’re up to date',
+ 'pro.row.sub':'The badge, 25 reading-partner messages, themes','pro.row.on':'Active','pro.priceS':'SAR 7.99','pro.active':'Active',
+ 'pro.on':'Active. Thanks for being with us.','pro.price':'SAR 7.99 a month · subscriptions soon','pro.g.feat':'What Pro gives you','pro.g.theme':'Themes',
+ 'pro.f1':'The badge next to your name','pro.f1s':'On your page, reviews and messages','pro.f2':'25 reading-partner messages a day','pro.f2s':'Free gets 10',
+ 'pro.f3':'App themes','pro.f3s':'Change the colour of all of Booksle','pro.f4':'Year stats','pro.f4s':'Your whole reading year, summed up',
+ 'pro.f5':'More share-card styles','pro.f5s':'When you share a rating','pro.theme':'App colour','pro.theme.sub':'Changes on this device',
+ 'pro.theme.lock':'For Pro members','pro.foot':'Subscriptions aren’t open yet. When they open, you can subscribe here.',
+ 'acc.coral':'Coral','acc.blue':'Blue','acc.green':'Green','acc.violet':'Violet','acc.amber':'Amber',
 }};
 function T(k,...a){let s=STR[UIL][k]??STR.ar[k]??k;a.forEach((x,i)=>{s=s.split('{'+i+'}').join(x)});return s}
 /* switching reloads the app so every screen (and the tab bar from the server) redraws in the new language */
@@ -220,6 +234,10 @@ function applyTheme(){const t=theme(),r=document.documentElement;if(t==='auto')r
   document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.removeAttribute('media');m.content=isDark()?'#111113':'#f7f6f2'})}
 function setTheme(t){try{localStorage.setItem('bookly-theme',t)}catch(e){}applyTheme();document.querySelectorAll('[data-theme-t]').forEach(b=>{b.innerHTML=isDark()?ICO.sun:ICO.moon;b.setAttribute('aria-label',isDark()?'الوضع الفاتح':'الوضع الداكن')})}
 applyTheme();
+/* Pro themes: the app's accent colour, per device. Anyone who isn't Pro is put back on coral (see route). */
+const ACCENTS=['coral','blue','green','violet','amber'];
+function accent(){try{const a=localStorage.getItem('bookly-accent');return ACCENTS.includes(a)?a:'coral'}catch(e){return 'coral'}}
+function setAccent(a){try{localStorage.setItem('bookly-accent',a)}catch(e){}const r=document.documentElement;if(a==='coral')r.removeAttribute('data-acc');else r.dataset.acc=a}
 const TBI={advisor:'<svg viewBox="0 0 24 24"><path d="M7.3 3h9.4a2.3 2.3 0 0 1 2.3 2.3v10.9a2.3 2.3 0 0 1-2.3 2.3H7.3A2.3 2.3 0 0 1 5 16.2V5.3A2.3 2.3 0 0 1 7.3 3z"/><path d="M15.8 3v15.5"/><path d="M11.6 18.5v2.6l-1.2-.9-1.2.9v-2.6"/><circle cx="8.5" cy="9.8" r="1.1" style="fill:currentColor;stroke:none"/><circle cx="12.3" cy="9.8" r="1.1" style="fill:currentColor;stroke:none"/><path d="M8.5 13c1.1 1.3 2.7 1.3 3.8 0"/></svg>',library:'<svg viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4z"/><path d="m15 5 3.6-.9 3 15.5-3.7.9z"/></svg>',browse:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'};
 /* top bar (design/DESIGN_SYSTEM.md §3): scan only where o.scan (home, my library); the account button is always last */
 function topbar(o){o=o||{};const me=ACC?PROF:BOOTP,prof=ACC||me?avatarHTML(me,'',1):ICO.user;
@@ -783,13 +801,21 @@ const START={role:'ai',text:'هلا! عن وش حاب تقرا؟ قل لي مو�
 function advisor(){const v=$('view');if(!chat.length)chat=[{...START}];
   v.innerHTML=`<section class="scr chat-scr"><div class="chatwrap">${topbar({title:'شريك القراءة',ic:'advisor',extra:'<button class="tb-i" id="newChat" aria-label="محادثة جديدة" title="محادثة جديدة"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>'})}
   <div class="chat" id="chat"></div><form class="composer" id="cmp"><input id="cin" placeholder="مثلًا: أبي أفهم سياسة الخليج" aria-label="اكتب لشريك القراءة" autocomplete="off"><button aria-label="أرسل"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
-  <p class="ai-note" id="aiNote"></p></div></section>`;
+  <div class="cap-card" id="capC" hidden></div><p class="ai-note" id="aiNote"></p></div></section>`;
   $('cmp').onsubmit=e=>{e.preventDefault();const t=$('cin').value.trim();if(t){$('cin').value='';send(t)}};
   /* like a messaging app: tapping the field keeps the newest message right above it once the keyboard is up */
   $('cin').onfocus=()=>{if(TOUCH.matches)setTimeout(()=>{if(document.activeElement===$('cin'))scrollTo(0,document.body.scrollHeight)},320)};
   $('newChat').onclick=()=>{chat=[{...START}];LS_={};drawChat(1)};drawChat(1);getSample()}
-async function getSample(){if(sampleFn!==undefined){note();return}sampleFn=null;try{const r=await fetch('/api/advisor');const j=await r.json();sampleFn=j.ok?true:null}catch(e){sampleFn=null}note()}
-function note(){const n=$('aiNote');if(!n)return;if(sampleFn&&ACC){n.textContent='يرشّح فقط من كتب موجودة في فهرس Booksle، وما يخترع عناوين.';return}
+async function getSample(){if(sampleFn!==undefined){note();quotaLoad();return}sampleFn=null;try{const r=await fetch('/api/advisor');const j=await r.json();sampleFn=j.ok?true:null}catch(e){sampleFn=null}note();quotaLoad()}
+/* the reading partner's daily messages (10, or 25 with Pro): counted on the server (advisor_take), shown here,
+   and once they run out the field gives way to a card until tomorrow */
+let QUOTA=null;
+async function quotaLoad(n){if(!ACC||!sampleFn)return;const A=SA();if(!A||!A.rpc){if((n|0)<5)setTimeout(()=>quotaLoad((n|0)+1),800);return}try{QUOTA=await A.rpc('advisor_left')}catch(e){QUOTA=null}if(route.cur==='advisor'){note();capPaint()}}
+const capped=()=>!!(QUOTA&&QUOTA.limit!=null&&QUOTA.used>=QUOTA.limit);
+function capPaint(){const c=$('capC'),f=$('cmp');if(!c||!f)return;const on=capped();f.hidden=on;c.hidden=!on;if(!on)return;
+  c.innerHTML=`<b>خلصت رسائلك اليوم</b><span>ترجع لك ${num(QUOTA.limit)} رسائل جديدة بكرة.${QUOTA.pro?'':' مع Booksle Pro تصير ٢٥ رسالة باليوم.'}</span>${QUOTA.pro?'':'<a class="btn sm" href="#settings-pro">اعرف عن Pro</a>'}`}
+function note(){const n=$('aiNote');if(!n)return;if(sampleFn&&ACC){const left=QUOTA&&QUOTA.limit!=null?Math.max(QUOTA.limit-QUOTA.used,0):null;
+    n.textContent='يرشّح فقط من كتب موجودة في فهرس Booksle، وما يخترع عناوين.'+(left!=null&&left>0?' باقي لك اليوم '+(left===1?'رسالة وحدة':left===2?'رسالتين':num(left)+(left<=10?' رسائل':' رسالة'))+'.':'');return}
   if(sampleFn&&!ACC){n.innerHTML='تستخدم الحين النسخة المبسّطة. <button class="linkb" id="aiLogin">سجّل دخول</button> عشان يشتغل لك شريك القراءة الذكي.';$('aiLogin').onclick=()=>accountSheet();return}
   n.textContent='المستشار الذكي غير متاح الحين، فنستخدم مستشار Booksle المبسّط.'}
 /* opening the page (or a new chat) stays at the top; it follows the newest message only once the reader writes */
@@ -801,16 +827,18 @@ function drawChat(stay){const c=$('chat');if(!c)return;c.innerHTML='';
 async function send(text,o){o=o||{};if(busyAI)return;if(route.cur!=='advisor'){location.hash='#advisor';await new Promise(r=>setTimeout(r,30))}if(!chat.length)chat=[{...START}];
   if(text===ABOUT_Q){chat.push({role:'me',text});chat.push({role:'ai',text:ABOUT_A,options:['يلا رشّح لي','فاجئني','رواية تاخذني لعالم ثاني']});drawChat();
     setTimeout(()=>{const m=[...document.querySelectorAll('#chat .msg.ai')].pop();if(m)scrollTo({top:m.getBoundingClientRect().top+scrollY-96,behavior:'smooth'})},60);return}
+  if(ACC&&sampleFn&&capped()){capPaint();toast('خلصت رسائلك اليوم مع شريك القراءة');return}
   chat.push({role:'me',text,focus:o.focus,wrapped:o.wrapped});busyAI=true;chat.push({role:'ai',text:'يفكّر…',typing:true});drawChat();
   let reply=null;if(sampleFn===undefined)await getSample();
   let aiTried=false;if(sampleFn&&ACC){aiTried=true;try{reply=await askAI()}catch(e){reply=null}}
-  /* daily limit reached: carry on with the simple local partner, as the notice says */
-  if(reply&&reply.cap){reply=null;aiTried=false}
+  /* daily limit reached: the partner says so and the field closes until tomorrow */
+  if(reply&&reply.cap){if(QUOTA)QUOTA.used=QUOTA.limit;else QUOTA={used:10,limit:10,pro:false};reply={role:'ai',text:'خلصت رسائلك معي اليوم. ارجع لي بكرة ونكمل.'};aiTried=false}
+  else if(aiTried&&reply&&!reply.busy&&QUOTA&&QUOTA.limit!=null)QUOTA.used++;
   if(reply&&reply.busy)reply={role:'ai',text:reply.text,options:[text.slice(0,60)]};
   if(!reply&&aiTried&&sampleFn)reply={role:'ai',text:'ما وصلني الرد كامل. جرّب ترسلها مرة ثانية، أو اكتبها بطريقة ثانية.',options:[text.slice(0,60)]};
   if(!reply)reply=localAI(text);
   if(reply.recs&&reply.recs.length)reply.recs=fill3(reply.recs);
-  chat.pop();busyAI=false;chat.push(reply);drawChat()}
+  chat.pop();busyAI=false;chat.push(reply);drawChat();note();capPaint()}
 async function askAI(){const read=Object.entries(S.lib).filter(([w,l])=>l.st==='read'&&W[w]).map(([w,l])=>w+(l.r?'('+l.r+'★)':''));
   const want=Object.entries(S.lib).filter(([,l])=>l.st==='want'||l.st==='reading').map(([w])=>w);const shown=chat.flatMap(m=>m.recs||[]).map(r=>r.id);
   const transcript=chat.filter(m=>!m.typing).map(m=>(m.role==='me'?'القارئ: ':'المستشار: ')+m.text+(m.recs?' [رشّحت: '+m.recs.map(r=>r.id).join(', ')+']':'')).join('\n');
@@ -818,7 +846,7 @@ async function askAI(){const read=Object.entries(S.lib).filter(([w,l])=>l.st==='
   const shelf=lastRec?lastRec.recs.filter(r=>W[r.id]).map(r=>({id:r.id,open:!!(lastRec.chosen===r.id||(lastRec.rv&&lastRec.rv.opened&&lastRec.rv.opened[r.id]))})):[];
   const tk=window.BooklyAuth&&await window.BooklyAuth.token();if(!tk)return null;
   const r=await fetch('/api/advisor',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({transcript,read,want,nope:S.nope,likes:S.likes,shown,lang:S.lang,shelf,focus:lastMe&&lastMe.focus,wrapped:lastMe&&lastMe.wrapped})});
-  if(r.status===503){sampleFn=null;return null}if(r.status===429){const j=await r.json().catch(()=>({}));if(j.error==='daily_cap'){toast('وصلت حدك اليومي من شريك القراءة الذكي، نكمل بالنسخة المبسّطة');return {cap:true}}return null}if(!r.ok){const e=await r.json().catch(()=>({}));if(e.error==='busy')return {role:'ai',busy:true,text:'خدمة الذكاء عليها ضغط الحين وما ردّت. أرسلها مرة ثانية بعد ثواني.',options:[]};return null}const res=await r.json();let j=res&&res.reply;
+  if(r.status===503){sampleFn=null;return null}if(r.status===429){const j=await r.json().catch(()=>({}));if(j.error==='daily_cap')return {cap:true};return null}if(!r.ok){const e=await r.json().catch(()=>({}));if(e.error==='busy')return {role:'ai',busy:true,text:'خدمة الذكاء عليها ضغط الحين وما ردّت. أرسلها مرة ثانية بعد ثواني.',options:[]};return null}const res=await r.json();let j=res&&res.reply;
   if(!j){const txt=(res&&res.text)||'';const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a)return null;try{j=JSON.parse(txt.slice(a,b+1))}catch(e){return null}}
   const bad=new Set([...read.map(x=>x.replace(/\(.*$/,'')),...S.nope,...shown]);
   const recs=(Array.isArray(j.recs)?j.recs:[]).filter(r=>r&&W[r.id]&&!W[r.id].custom&&!bad.has(r.id)).slice(0,3).map(r=>({id:r.id,why:String(r.why||'').slice(0,240),hint:String(r.hint||'').slice(0,160)}));
@@ -897,7 +925,7 @@ function openReveal(){location.hash='#advisor'}
 /*@COVER@*/
 /*@SESS@*/
 /* ================= ROUTER ================= */
-function route(keep){if(ACC&&PROF&&PROF.id===ACC.id){const j=JSON.stringify(PROF);if(j!==route.pj){route.pj=j;profCache.set(PROF)}}const h=location.hash.slice(1)||'home';if(!keep)closeSheet();let v=h.split('-')[0];if(v==='reveal'){location.replace('#advisor');return}if((v==='book'||v==='author')&&MORE.need(h))return;route.cur=v;FACE_N=0;document.documentElement.classList.toggle('ptr-on',v==='home');document.querySelector('.sb-ov')?.remove();document.documentElement.classList.remove('sb-lock');
+function route(keep){if(accent()!=='coral'&&(!ACC||(PROF&&PROF.id===ACC.id&&!PROF.is_pro)))setAccent('coral');if(ACC&&PROF&&PROF.id===ACC.id){const j=JSON.stringify(PROF);if(j!==route.pj){route.pj=j;profCache.set(PROF)}}const h=location.hash.slice(1)||'home';if(!keep)closeSheet();let v=h.split('-')[0];if(v==='reveal'){location.replace('#advisor');return}if((v==='book'||v==='author')&&MORE.need(h))return;route.cur=v;FACE_N=0;document.documentElement.classList.toggle('ptr-on',v==='home');document.querySelector('.sb-ov')?.remove();document.documentElement.classList.remove('sb-lock');
   const TAB={home:'home',advisor:'advisor',browse:'browse',cat:'browse',author:'browse',scan:'browse',library:'library',import:'library',session:'library',me:'me',cover:'me',settings:'me',edit:'me',inbox:'me',dm:'me',admin:'me',notifs:'me'};
   /* a book or a reader's page belongs to the tab you opened it from (your own page belongs to «حسابي») */
   let tab=TAB[v]||((v==='u'&&PROF&&PROF.username&&h.slice(2).toLowerCase()===PROF.username)||(v==='shelf'&&PROF&&PROF.username&&h.split('-').slice(2).join('-').toLowerCase()===PROF.username)?'me':route.tab||'home');route.tab=tab;

@@ -49,7 +49,9 @@ export async function GET() {
   return NextResponse.json({ ok: aiReady() });
 }
 
-const DAILY_CAP = Number(process.env.ADVISOR_DAILY_CAP || 20);   // messages a reader gets a day (the site as a whole stops at 300, in advisor_take)
+// The daily limit itself lives in advisor_take: 10 messages, 25 for Pro readers (the site as a whole stops at 300).
+// This number is only sent for older versions of that function.
+const DAILY_CAP = Number(process.env.ADVISOR_DAILY_CAP || 10);
 
 // Signed-in users only: verifies the Supabase session and counts one message against the user's daily cap.
 async function takeQuota(token: string): Promise<'ok' | 'auth' | 'cap'> {

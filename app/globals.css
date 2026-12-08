@@ -18,6 +18,9 @@ body{margin:0;color:var(--ink);font:16px/1.6 var(--font-thm),Tahoma,sans-serif;o
 button,input,select,textarea{font-family:inherit}
 h1,h2,h3{margin:0;line-height:1.2;text-wrap:balance}
 button,input,textarea,select{font:inherit;color:inherit}
+/* Thmanyah's descenders (the dots of ي, the tail of ج) reach below its line box: a single-line field with a fixed
+   height or a placeholder box clips them, so «أبي» read as «أبى». Fields size by line-height and placeholders may overflow. */
+input::placeholder,textarea::placeholder{overflow:visible}
 button{cursor:pointer}
 input,textarea,select{font-size:16px}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -32,7 +35,7 @@ input,textarea,select{font-size:16px}
 .title{font-size:28px}
 .sub{color:var(--mut);font-size:14px;margin:4px 0 0}
 .search{display:flex;align-items:center;gap:10px;height:var(--field);border-radius:16px;background:var(--card);border:1px solid var(--line);padding:0 14px;margin:12px 0;width:100%;text-align:start;color:var(--mut)}
-.search input{flex:1;border:0;background:none;outline:0;height:100%;color:var(--ink)}
+.search input{flex:1;border:0;background:none;outline:0;height:auto;line-height:calc(var(--field) - 2px);padding-block:0;color:var(--ink)}
 .search svg{width:20px;height:20px;fill:none;stroke:var(--mut);stroke-width:2;flex:none}
 .sec{display:flex;align-items:baseline;justify-content:space-between;margin:26px 0 12px}
 .sec-n{font-size:12px;color:var(--mut)}
@@ -159,7 +162,7 @@ span.stc{display:inline-block;white-space:nowrap;line-height:1;color:inherit;fon
 .opts button:first-child{background:var(--acc);color:#fff;border-color:transparent}
 .opts button{min-height:40px;border-radius:999px;border:1px solid var(--line);color:var(--ink);background:var(--card);padding:6px 14px;font-size:14px;line-height:1.3;text-align:start}
 .composer{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));display:flex;gap:8px;background:var(--bg);padding:10px 0 4px;z-index:5}
-.composer input{flex:1;height:var(--field);border-radius:16px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+.composer input{flex:1;height:auto;line-height:calc(var(--field) - 2px);padding-block:0;border-radius:16px;border:1px solid var(--line);background:var(--card);padding-inline:14px}
 .composer button{width:50px;height:50px;border-radius:16px;border:0;background:var(--acc);color:#fff;display:grid;place-items:center}
 .composer svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;transform:scaleX(-1)}
 .ai-note{font-size:12px;color:var(--mut);text-align:center;margin:4px 0 0}
@@ -1125,3 +1128,19 @@ svg.pro{display:inline-block;width:16px;height:16px;margin-inline-start:6px;vert
 .rw-l{text-align:center;margin:-8px 0 0;font-size:15px}.rw-s{background:var(--soft);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:96px}.rw-s>b{font-size:15px;font-weight:400;text-align:center}
 .rw-s .lt-wk i{background:var(--card)}.rw-s .lt-wk .on i{background:var(--ink)}.rw-s .lt-wk .on.now i{background:var(--acc)}
 @media (min-width:900px){.lt-card:not(.lt-live):not(.lt-guest){display:grid;grid-template-columns:1fr 1fr;gap:16px 32px;align-items:center}.lt-card .lt-go{grid-column:1/-1}}
+/* ---------- Booksle Pro: settings row, Pro page, themes, reading-partner daily limit ---------- */
+.row-i svg.pro-i,.pro-hero svg.pro-i{stroke:none}.row-i svg.pro-i circle,.pro-hero svg.pro-i circle{fill:var(--acc)}.row-i svg.pro-i path,.pro-hero svg.pro-i path{fill:#fff}
+.row .soon{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--acc2);color:var(--acc-ink);flex:none}
+.pro-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:22px 16px 18px;margin:4px 0 14px;border-radius:20px;background:var(--card);border:1px solid var(--line)}
+.pro-hero svg.pro-i{width:44px;height:44px}.pro-hero b{font-weight:400;font-size:22px}.pro-hero span{font-size:14px;color:var(--mut)}
+.acc-sw{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap}
+.acc-sw button{width:40px;height:40px;border-radius:50%;border:0;background:var(--sw);display:grid;place-items:center;cursor:pointer;color:#fff;outline:2px solid transparent;outline-offset:3px}
+.acc-sw button[aria-checked=true]{outline-color:var(--ink)}.acc-sw button:disabled{cursor:default;opacity:.55}.acc-sw .lock{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.acc-coral{--sw:#cc3d1c}.acc-blue{--sw:#2f62d6}.acc-green{--sw:#23835f}.acc-violet{--sw:#7a4fd6}.acc-amber{--sw:#9c5f0a}
+:root[data-acc=blue]{--acc:#2f62d6;--acc-ink:light-dark(#2f62d6,#8aa9ff);--acc2:light-dark(#eaf0ff,#1b2540)}
+:root[data-acc=green]{--acc:#23835f;--acc-ink:light-dark(#1f7a58,#5fd3a3);--acc2:light-dark(#e6f5ee,#15302a)}
+:root[data-acc=violet]{--acc:#7a4fd6;--acc-ink:light-dark(#6c43c7,#b79bff);--acc2:light-dark(#f1ebff,#271d40)}
+:root[data-acc=amber]{--acc:#9c5f0a;--acc-ink:light-dark(#8a5409,#f0b24a);--acc2:light-dark(#fff4e2,#35270f)}
+.cap-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:16px;margin:10px 0 4px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.cap-card b{font-weight:400;font-size:16px}.cap-card span{font-size:14px;color:var(--mut);line-height:1.6}.cap-card .btn{margin-top:6px}
+@media (max-width:899px){.chat-scr .cap-card{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom))}}

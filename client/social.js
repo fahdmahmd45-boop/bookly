@@ -36,6 +36,9 @@ const MON=['يناير','فبراير','مارس','أبريل','مايو','يو�
 async function loadProfile(){if(!ACC||!SA())return;try{const was=JSON.stringify(PROF);PROF=await SA().me();if(PROF)profCache.set(PROF);if(route.cur!=='u'&&JSON.stringify(PROF)!==was)render(true)}catch(e){}}
 // Pro mark (spec 4E): one shared mark after a reader's name, wherever a name is shown. is_pro is set by an admin only.
 const PRO='<svg viewBox="0 0 16 16" class="pro" role="img" aria-label="Pro"><circle cx="8" cy="8" r="8"/><path d="M4 3h8v10l-4-2.8L4 13z"/></svg>';
+const PRO_I='<svg viewBox="0 0 16 16" class="pro-i" aria-hidden="true"><circle cx="8" cy="8" r="8"/><path d="M4 3h8v10l-4-2.8L4 13z"/></svg>';
+const CHAT_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>',PAL_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.8 2-1.8 0-1.4-1.3-1.7-1.3-3 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>';
+const BARS_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>',CARD_I='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/></svg>';
 function proMark(x){return x&&x.is_pro?PRO:''}
 function nameHTML(x,fb){return esc((x&&(x.display_name||x.username))||fb||'')+proMark(x)}
 function avatarHTML(p,cls,eager){const n=(p&&(p.display_name||p.username))||(ACC&&(ACC.name||ACC.email))||'?';
@@ -246,18 +249,20 @@ function reqBadge(n){const t=document.querySelector('.tabbar [data-v=me]');if(t)
    The main page holds settings only (navigation lives in «حسابي», the inbox and search). What changes often sits on top;
    what rarely changes sits in a sub-page. «حذف الحساب» stays one tap from here (Apple 5.1.1(v)) but apart from the rest. */
 function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
-  if(sub&&!['lang','privacy','account'].includes(sub)){location.replace('#settings');return}
+  if(sub&&!['lang','privacy','account','pro'].includes(sub)){location.replace('#settings');return}
   if((sub==='privacy'&&!(ACC&&p&&p.username))||(sub==='account'&&!ACC)){if(ACC&&!p&&sub==='privacy'){loadProfile().then(()=>{if(route.cur==='settings')settingsPage(sub)})}else location.replace('#settings');if(!(ACC&&!p))return}
   const row=(id,ic,label,sub,val,o)=>{o=o||{};return `<button class="row${o.danger?' danger':''}" id="${id}"><span class="row-i">${ic}</span><span class="row-t">${label}${sub?`<small>${sub}</small>`:''}</span>${val!=null&&val!==''?`<span class="row-v">${val}</span>`:''}${o.noChev?'':CHEV}</button>`};
   const seg=(label,sub,key,opts,cur)=>`<div class="row col"><span class="row-t">${label}${sub?`<small>${sub}</small>`:''}</span><div class="seg" role="group" aria-label="${label}">${opts.map(([k,l])=>`<button data-${key}="${k}" aria-pressed="${cur===k}">${l}</button>`).join('')}</div></div>`;
   const grp=(h,body,hint,cls)=>`${h?`<div class="grp-h">${h}</div>`:''}<div class="grp-b${cls?' '+cls:''}">${body}</div>${hint?`<p class="grp-n">${hint}</p>`:''}`;
   const remOn=(()=>{try{return localStorage.getItem('bookly-remember')!=='0'}catch(e){return true}})();
   const wipeRow=()=>row('wipe',TRASH,T('wipe'),ACC?T('wipe.acc'):T('wipe.guest'),'',{danger:1,noChev:1});
-  const title={lang:T('lang'),privacy:T('privacy'),account:T('signsec')}[sub]||T('set.title');
+  const title={lang:T('lang'),privacy:T('privacy'),account:T('signsec'),pro:'Booksle Pro'}[sub]||T('set.title');
+  const isPro=!!(ACC&&p&&p.is_pro);
   let body='';
   if(!sub){const likesN=S.likes.length;
     body=(ACC?`<a class="row prof" href="${p&&p.username?'#edit':'#me'}">${avatarHTML(p,'lg')}<span class="row-t"><b dir="auto">${esc((p&&p.display_name)||ACC.name||T('set.reader'))}${proMark(p)}</b><small dir="ltr">${p&&p.username?'@'+esc(p.username):T('set.pickUser')}</small></span><span class="row-v">${T('set.edit')}</span>${CHEV}</a>`
       :`<div class="row prof"><span class="av lg me-ghost">${ICO.user}</span><span class="row-t"><b>${T('set.guestT')}</b><small>${T('set.guestS')}</small></span><button class="btn sm acc" id="sIn">${T('set.signin')}</button></div>`)
+     +grp('',row('sPro',PRO_I,'Booksle Pro',isPro?T('pro.row.on'):T('pro.row.sub'),isPro?T('pro.active'):T('pro.priceS')),'','pro-g')
      +grp(T('g.prefs'),seg(T('theme'),'','th',[['auto',T('th.auto')],['light',T('th.light')],['dark',T('th.dark')]],theme())
        +(ACC?`<label class="row sw-row"><span class="row-i">${BELL}</span><span class="row-t">${T('push')}<small id="pushN">${T('push.sub')}</small></span><input type="checkbox" class="sw" id="swPush" aria-label="${T('push')}"></label>`:'')
        +row('sLang',GLOBEI,T('lang'),T('lang.sub'),UIL==='en'?'English':'العربية')
@@ -266,6 +271,10 @@ function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
      +(ACC?grp(T('g.privsec'),(p&&p.username?row('sPriv',SHIELD,T('privacy'),T('privacy.sub')):'')+row('sAcc',LOCK,T('signsec'),T('signsec.sub'))):'')
      +(ACC?`<div id="admSlot"></div>`+grp('',row('sOut',OUT,T('logout'),'','',{noChev:1}),'','solo-g')
        +grp('',row('sDel',TRASH,T('del'),T('del.sub'),'',{danger:1}),T('del.hint'),'del'):grp(T('g.device'),wipeRow()));
+  }else if(sub==='pro'){const ac=accent(),feat=[[PRO_I,'pro.f1'],[CHAT_I,'pro.f2'],[PAL_I,'pro.f3'],[BARS_I,'pro.f4',1],[CARD_I,'pro.f5',1]];
+    body=`<div class="st-sub"><div class="pro-hero">${PRO_I}<b>Booksle Pro</b><span>${isPro?T('pro.on'):T('pro.price')}</span></div>`
+      +grp(T('pro.g.feat'),feat.map(([ic,k,soon])=>`<div class="row"><span class="row-i">${ic}</span><span class="row-t">${T(k)}<small>${T(k+'s')}</small></span>${soon?`<span class="soon">${T('soon')}</span>`:''}</div>`).join(''))
+      +grp(T('pro.g.theme'),`<div class="row col"><span class="row-t">${T('pro.theme')}<small>${isPro?T('pro.theme.sub'):T('pro.theme.lock')}</small></span><div class="acc-sw" role="radiogroup" aria-label="${T('pro.theme')}">${ACCENTS.map(k=>`<button type="button" role="radio" class="acc-${k}" data-acc="${k}" aria-checked="${ac===k}" aria-label="${T('acc.'+k)}"${isPro?'':' disabled'}>${!isPro&&k!=='coral'?LOCK:''}</button>`).join('')}</div></div>`,isPro?'':T('pro.foot'))+`</div>`;
   }else if(sub==='lang'){
     body=`<div class="st-sub">`+grp('',seg(T('applang'),T('applang.sub'),'ui',[['ar','العربية'],['en',EN_READY?'English':`English <span class="soon">${T('soon')}</span>`]],UIL),T('applang.hint'))
       +grp('',seg(T('booklang'),T('booklang.sub'),'lang',[['ar',T('bl.ar')],['en','English'],['both',T('bl.both')]],S.lang),T('booklang.hint'))+`</div>`;
@@ -286,7 +295,7 @@ function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
   const wipe=$('wipe');if(wipe)wipe.onclick=()=>{if(wipe.dataset.armed){wipeDevice();location.hash='#home'}else{wipe.dataset.armed=1;wipe.querySelector('.row-t').firstChild.textContent=T('wipe.confirm')}};
   if(!sub){
     q('[data-th]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.th);q('[data-th]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-    $('sLang').onclick=()=>{location.hash='#settings-lang'};$('sLikes').onclick=()=>likesSheet();$('sImp').onclick=impStart;
+    $('sPro').onclick=()=>{location.hash='#settings-pro'};$('sLang').onclick=()=>{location.hash='#settings-lang'};$('sLikes').onclick=()=>likesSheet();$('sImp').onclick=impStart;
     {const sw=$('swPush'),pn=$('pushN');if(sw&&A&&A.pushState){const say=st=>{sw.checked=st==='on';sw.disabled=st==='unsupported';pn.textContent=st==='need-install'?T('push.install'):st==='denied'?T('push.denied'):st==='unsupported'?T('push.unsup'):T('push.sub')};
       A.pushState().then(say);
       sw.onchange=async()=>{const on=sw.checked;sw.disabled=true;try{const st=on?await A.pushOn():await A.pushOff();say(st);if(on&&st==='on')toast(T('push.okT'));else if(on&&st==='need-install')toast(T('push.installT'))}catch(e){sw.checked=!on;toast(T('push.failT'))}sw.disabled=false}}}
@@ -294,9 +303,11 @@ function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
     const sp=$('sPriv');if(sp)sp.onclick=()=>{location.hash='#settings-privacy'};$('sAcc').onclick=()=>{location.hash='#settings-account'};
     $('sOut').onclick=async()=>{await push();await A.signOut();toast(T('loggedOut'));location.hash='#home'};
     $('sDel').onclick=()=>deleteAccountSheet();
-    A.rpc('is_admin').then(ok=>{const s=$('admSlot');if(!ok||route.cur!=='settings'||!s)return;s.outerHTML=grp(`${T('g.admin')}`,`<a class="row" href="#admin"><span class="row-i">${GEAR}</span><span class="row-t">${T('admin.row')}<small>${T('admin.sub')}</small></span>${CHEV}</a>`)}).catch(()=>{});
+    if(A&&A.rpc)A.rpc('is_admin').then(ok=>{const s=$('admSlot');if(!ok||route.cur!=='settings'||!s)return;s.outerHTML=grp(`${T('g.admin')}`,`<a class="row" href="#admin"><span class="row-i">${GEAR}</span><span class="row-t">${T('admin.row')}<small>${T('admin.sub')}</small></span>${CHEV}</a>`)}).catch(()=>{});
     if(!p)loadProfile().then(()=>{if(route.cur==='settings'&&PROF&&!location.hash.includes('-'))settingsPage()});
     return}
+  if(sub==='pro'&&ACC&&!p)loadProfile().then(()=>{if(route.cur==='settings'&&location.hash==='#settings-pro'&&PROF)settingsPage('pro')});
+  if(sub==='pro'){q('[data-acc]').forEach(b=>b.onclick=()=>{if(!isPro)return;setAccent(b.dataset.acc);q('[data-acc]').forEach(x=>x.setAttribute('aria-checked',x===b))});return}
   if(sub==='lang'){
     q('[data-ui]').forEach(b=>b.onclick=()=>{const l=b.dataset.ui;if(l===UIL)return;if(!EN_READY){toast(T('soonT'));return}q('[data-ui]').forEach(x=>x.setAttribute('aria-pressed',x===b));setUiLang(l)});
     q('[data-lang]').forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;save();q('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',x===b))});return}
