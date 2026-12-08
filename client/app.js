@@ -44,6 +44,7 @@ const STR={ar:{
  'g.signin':'الدخول','email':'الإيميل','pw':'غيّر كلمة المرور','rem':'خلّني مسجّل في هذا الجهاز','rem.sub':'ما نسألك عن الدخول مرة ثانية لين تسجّل خروج بنفسك.','rem.onT':'بنخليك مسجّل في هذا الجهاز','rem.offT':'بنطلب منك الدخول إذا انمسحت بيانات المتصفح',
  'g.device':'هذا الجهاز','wipe':'امسح بياناتي من هذا الجهاز','wipe.acc':'ويسجّل خروجك هنا. حسابك وما فيه يبقى محفوظ','wipe.guest':'مكتبتك وقوائمك تنمسح','wipe.confirm':'اضغط مرة ثانية للتأكيد',
  'saved':'حفظناها','saveFail':'ما قدرنا نحفظها','upd':'تحقق من التحديث','upd.checking':'نشيّك…','upd.latest':'عندك آخر نسخة',
+ 'tour.again':'اعرض الجولة مرة ثانية','tour.sub':'وين كل شي في Booksle، في ٣٠ ثانية',
  'pro.row.sub':'الشارة، ٢٥ رسالة مع شريك القراءة، ثيمات','pro.row.on':'مفعّل عندك','pro.priceS':'٧٫٩٩ ر.س','pro.active':'مفعّل',
  'pro.on':'مفعّل عندك. شكرًا إنك معنا.','pro.price':'٧٫٩٩ ريال بالشهر · الاشتراك قريبًا','pro.g.feat':'وش يعطيك Pro','pro.g.theme':'الثيمات',
  'pro.f1':'الشارة جنب اسمك','pro.f1s':'في صفحتك ومراجعاتك والرسائل','pro.f2':'٢٥ رسالة باليوم مع شريك القراءة','pro.f2s':'المجاني ١٠ رسائل',
@@ -70,6 +71,7 @@ const STR={ar:{
  'g.signin':'Sign-in','email':'Email','pw':'Change password','rem':'Keep me signed in on this device','rem.sub':'We won’t ask you to sign in again until you sign out yourself.','rem.onT':'You’ll stay signed in on this device','rem.offT':'We’ll ask you to sign in if browser data is cleared',
  'g.device':'This device','wipe':'Clear my data from this device','wipe.acc':'And signs you out here. Your account and everything in it stays saved','wipe.guest':'Your library and lists are cleared','wipe.confirm':'Tap again to confirm',
  'saved':'Saved','saveFail':'Couldn’t save it','upd':'Check for updates','upd.checking':'Checking…','upd.latest':'You’re up to date',
+ 'tour.again':'Show the tour again','tour.sub':'Where everything is in Booksle, in 30 seconds',
  'pro.row.sub':'The badge, 25 reading-partner messages, themes','pro.row.on':'Active','pro.priceS':'SAR 7.99','pro.active':'Active',
  'pro.on':'Active. Thanks for being with us.','pro.price':'SAR 7.99 a month · subscriptions soon','pro.g.feat':'What Pro gives you','pro.g.theme':'Themes',
  'pro.f1':'The badge next to your name','pro.f1s':'On your page, reviews and messages','pro.f2':'25 reading-partner messages a day','pro.f2s':'Free gets 10',
@@ -153,7 +155,7 @@ const profCache={get(id){try{const p=JSON.parse(localStorage.getItem('bookly-pro
    your initial, then an empty circle while the photo loaded. Start from the last signed-in profile instead (sign-in
    confirms it moments later; signed out, it is dropped), and load that photo eagerly. */
 let BOOTP=(()=>{try{return JSON.parse(localStorage.getItem('bookly-prof')||'null')}catch(e){return null}})();
-async function setAccount(u){const id=u&&u.id;if(!u&&BOOTP){BOOTP=null;profCache.set(null);if(!ACC)render(true)}if((ACC&&ACC.id)===id){if(ACC&&!ACC.synced)syncIn();return}
+async function setAccount(u){const id=u&&u.id;if(!u&&BOOTP){BOOTP=null;profCache.set(null);if(!ACC)render(true)}if((ACC&&ACC.id)===id){if(ACC&&!ACC.synced)syncIn();if(ACC&&!ACC.pl)loadProfile();return}
   clearTimeout(tm);clearTimeout(retryT);again=false;resetSession();if(DIRTY&&DIRTY.id!==id)clearDirty();
   if(!u){const was=!!ACC;ACC=null;PROF=null;if(was){profCache.set(null);S={...freshS(),lang:'both'};try{localStorage.removeItem(LS)}catch(e){}build();render(true)}return}
   /* straight from one account to another: start from an empty library, never merge the last reader's into this one */
@@ -924,6 +926,7 @@ function openReveal(){location.hash='#advisor'}
 /*@IMPORT@*/
 /*@COVER@*/
 /*@SESS@*/
+/*@TOUR@*/
 /* ================= ROUTER ================= */
 function route(keep){if(accent()!=='coral'&&(!ACC||(PROF&&PROF.id===ACC.id&&!PROF.is_pro)))setAccent('coral');if(ACC&&PROF&&PROF.id===ACC.id){const j=JSON.stringify(PROF);if(j!==route.pj){route.pj=j;profCache.set(PROF)}}const h=location.hash.slice(1)||'home';if(!keep)closeSheet();let v=h.split('-')[0];if(v==='reveal'){location.replace('#advisor');return}if((v==='book'||v==='author')&&MORE.need(h))return;route.cur=v;FACE_N=0;document.documentElement.classList.toggle('ptr-on',v==='home');document.querySelector('.sb-ov')?.remove();document.documentElement.classList.remove('sb-lock');
   const TAB={home:'home',advisor:'advisor',browse:'browse',cat:'browse',author:'browse',scan:'browse',library:'library',import:'library',session:'library',me:'me',cover:'me',settings:'me',edit:'me',inbox:'me',dm:'me',admin:'me',notifs:'me'};
@@ -932,7 +935,7 @@ function route(keep){if(accent()!=='coral'&&(!ACC||(PROF&&PROF.id===ACC.id&&!PRO
   document.querySelectorAll('.tabbar a[data-v]').forEach(a=>{a.dataset.v===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
   if(v==='home')home();else if(v==='advisor')advisor();else if(v==='browse')browse();else if(v==='library')library(h.split('-')[1]||'sess');else if(v==='import')importPage();else if(v==='cover')coverPick();else if(v==='session')sessionPage(h.slice(8));
   else if(v==='book')bookPage(h.slice(5));else if(v==='u')userPage(decodeURIComponent(h.slice(2)));else if(v==='me')mePage();else if(v==='settings')settingsPage(h.split('-')[1]);else if(v==='edit')editPage();else if(v==='inbox')inboxPage();else if(v==='notifs')notifsPage();else if(v==='admin')adminPage();else if(v==='dm')dmPage(decodeURIComponent(h.slice(3)));else if(v==='shelf'){const kd=h.split('-')[1];shelfPage(kd,decodeURIComponent(h.slice(7+kd.length)))}else if(v==='author')authorPage(h.slice(7));else if(v==='cat'){const[,k,i]=h.split('-');catPage(k,i!=null?+i:null)}else{location.hash='#home';return}
-  if(!keep)scrollTo(0,0)}
+  if(!keep)scrollTo(0,0);if(v==='home')tourMaybe()}
 function render(keep){const y=scrollY;route(!!keep);if(keep)scrollTo(0,y)}
 const RMQ=matchMedia('(prefers-reduced-motion: reduce)');
 /* Switching tabs is instant: a view transition snapshots the whole page first and blocks taps while it plays, which made

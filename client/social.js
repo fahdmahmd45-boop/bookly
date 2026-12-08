@@ -33,9 +33,10 @@ function rvParts(r,full){const cut=t=>{t=String(t);return esc(full||t.length<=20
   return (r.body?`<p class="rv-p">${cut(r.body)}</p>`:'')+(r.liked?`<p class="rv-q"><b>عجبني</b> ${cut(r.liked)}</p>`:'')+(r.disliked?`<p class="rv-q"><b>ما عجبني</b> ${cut(r.disliked)}</p>`:'')+(r.for_whom?`<p class="rv-q"><b>أنصح فيه</b> ${cut(r.for_whom)}</p>`:'')}
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 
-async function loadProfile(){if(!ACC||!SA())return;try{const was=JSON.stringify(PROF);PROF=await SA().me();if(PROF)profCache.set(PROF);if(route.cur!=='u'&&JSON.stringify(PROF)!==was)render(true)}catch(e){}}
+async function loadProfile(){if(!ACC||!SA())return;try{const was=JSON.stringify(PROF);PROF=await SA().me();if(PROF){profCache.set(PROF);if(ACC)ACC.pl=true}if(route.cur!=='u'&&JSON.stringify(PROF)!==was)render(true)}catch(e){}}
 // Pro mark (spec 4E): one shared mark after a reader's name, wherever a name is shown. is_pro is set by an admin only.
 const PRO='<svg viewBox="0 0 16 16" class="pro" role="img" aria-label="Pro"><circle cx="8" cy="8" r="8"/><path d="M4 3h8v10l-4-2.8L4 13z"/></svg>';
+const TOURI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
 const PRO_I='<svg viewBox="0 0 16 16" class="pro-i" aria-hidden="true"><circle cx="8" cy="8" r="8"/><path d="M4 3h8v10l-4-2.8L4 13z"/></svg>';
 const CHAT_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>',PAL_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.8 2-1.8 0-1.4-1.3-1.7-1.3-3 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>';
 const BARS_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>',CARD_I='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/></svg>';
@@ -268,7 +269,7 @@ function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
        +(ACC?`<label class="row sw-row"><span class="row-i">${BELL}</span><span class="row-t">${T('push')}<small id="pushN">${T('push.sub')}</small></span><input type="checkbox" class="sw" id="swPush" aria-label="${T('push')}"></label>`:'')
        +row('sLang',GLOBEI,T('lang'),T('lang.sub'),UIL==='en'?'English':'العربية')
        +row('sLikes',SPARK,T('interests'),T('interests.sub'),likesN?T('picked',num(likesN)):T('none'))
-       +row('sImp',IMPI,T('imp'),T('imp.sub')))
+       +row('sImp',IMPI,T('imp'),T('imp.sub'))+(ACC?row('sTour',TOURI,T('tour.again'),T('tour.sub')):''))
      +(ACC?grp(T('g.privsec'),(p&&p.username?row('sPriv',SHIELD,T('privacy'),T('privacy.sub')):'')+row('sAcc',LOCK,T('signsec'),T('signsec.sub'))):'')
      +(ACC?`<div id="admSlot"></div>`+grp('',row('sOut',OUT,T('logout'),'','',{noChev:1}),'','solo-g')
        +grp('',row('sDel',TRASH,T('del'),T('del.sub'),'',{danger:1}),T('del.hint'),'del'):grp(T('g.device'),wipeRow()));
@@ -296,7 +297,7 @@ function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
   const wipe=$('wipe');if(wipe)wipe.onclick=()=>{if(wipe.dataset.armed){wipeDevice();location.hash='#home'}else{wipe.dataset.armed=1;wipe.querySelector('.row-t').firstChild.textContent=T('wipe.confirm')}};
   if(!sub){
     q('[data-th]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.th);q('[data-th]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-    $('sPro').onclick=()=>{location.hash='#settings-pro'};$('sLang').onclick=()=>{location.hash='#settings-lang'};$('sLikes').onclick=()=>likesSheet();$('sImp').onclick=impStart;
+    $('sPro').onclick=()=>{location.hash='#settings-pro'};$('sLang').onclick=()=>{location.hash='#settings-lang'};$('sLikes').onclick=()=>likesSheet();$('sImp').onclick=impStart;{const tb=$('sTour');if(tb)tb.onclick=()=>{location.hash='#home';setTimeout(tourStart,250)}}
     {const sw=$('swPush'),pn=$('pushN');if(sw&&A&&A.pushState){const say=st=>{sw.checked=st==='on';sw.disabled=st==='unsupported';pn.textContent=st==='need-install'?T('push.install'):st==='denied'?T('push.denied'):st==='unsupported'?T('push.unsup'):T('push.sub')};
       A.pushState().then(say);
       sw.onchange=async()=>{const on=sw.checked;sw.disabled=true;try{const st=on?await A.pushOn():await A.pushOff();say(st);if(on&&st==='on')toast(T('push.okT'));else if(on&&st==='need-install')toast(T('push.installT'))}catch(e){sw.checked=!on;toast(T('push.failT'))}sw.disabled=false}}}
