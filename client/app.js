@@ -423,7 +423,7 @@ function pullBook(el){const id=el.dataset.bk,w=W[id];if(!w||document.querySelect
   const ov=document.createElement('div');ov.className='shf-ov';
   ov.innerHTML=`<div class="shf-dim"></div><div class="shf-pop" role="dialog" aria-label="${esc(ed.t)}"><div class="shf-cov">${face(w,ed,1)}</div>
     <div class="shf-info"><b>${esc(ed.t)}</b><span>${esc(aName(w,ed.lang))}</span>${l.r?starsHTML(l.r):''}<small>${[ST_L[l.st],l.fav?'من المفضّلة':'',l.own?'عندك نسخة ورقية':''].filter(Boolean).join(' · ')}</small>
-    <div class="shf-btns"><a class="btn acc" href="#book-${id}">صفحة الكتاب</a><button class="btn" data-bcx>رجّعه للرف</button></div></div></div>`;
+    <div class="shf-btns">${l.st==='reading'?`<button class="btn acc" data-sess="${id}">${PLAY}${(ssGet()||{}).w===id?'ارجع للجلسة':'ابدأ جلسة'}</button><a class="btn" href="#book-${id}">صفحة الكتاب</a>`:`<a class="btn acc" href="#book-${id}">صفحة الكتاب</a><button class="btn" data-bcx>رجّعه للرف</button>`}</div></div></div>`;
   document.body.appendChild(ov);el.classList.add('out');
   const cov=ov.querySelector('.shf-cov'),cr=cov.getBoundingClientRect(),dx=r.left+r.width/2-(cr.left+cr.width/2),dy=r.top+r.height/2-(cr.top+cr.height/2),k=r.height/cr.height;
   const from=`translate(${dx}px,${dy}px) scale(${k}) rotateY(${ed.lang==='en'?-84:84}deg)`;
@@ -431,7 +431,7 @@ function pullBook(el){const id=el.dataset.bk,w=W[id];if(!w||document.querySelect
   const close=go=>{if(ov._c)return;ov._c=1;ov.classList.remove('on');if(go||RMQ.matches){ov.remove();el.classList.remove('out');return}
     const r2=el.getBoundingClientRect(),c2=cov.getBoundingClientRect();cov.style.transform=`translate(${r2.left+r2.width/2-(c2.left+c2.width/2)}px,${r2.top+r2.height/2-(c2.top+c2.height/2)}px) scale(${r2.height/c2.height}) rotateY(${ed.lang==='en'?-84:84}deg)`;
     setTimeout(()=>{ov.remove();el.classList.remove('out')},430)};
-  ov.querySelector('.shf-dim').onclick=()=>close();ov.querySelector('[data-bcx]').onclick=()=>close();ov.querySelector('a').onclick=()=>close(1);
+  ov.querySelector('.shf-dim').onclick=()=>close();const bx=ov.querySelector('[data-bcx]');if(bx)bx.onclick=()=>close();ov.querySelector('a').onclick=()=>close(1);
   addEventListener('hashchange',()=>close(1),{once:true})}
 function library(tab){if(tab)ltab=tab;const v=$('view');const ent=Object.entries(S.lib).filter(([w])=>W[w]);
   const cnt=k=>ent.filter(([,l])=>k==='fav'?l.fav:k==='own'?l.own:l.st===k).length;

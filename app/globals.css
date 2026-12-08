@@ -1043,7 +1043,8 @@ svg.pro{display:inline-block;width:16px;height:16px;margin-inline-start:6px;vert
 .ss-t span{font-size:13px;color:var(--mut)}
 .ss-act{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-bottom:12px}
 .ss-act .btn svg,.ss-go svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
-.ss-act .btn svg path[fill],.ss-go svg path[fill],.pl-q svg path{fill:currentColor;stroke:none}
+.ss-act .btn svg path[fill],.ss-go svg path[fill],.pl-q svg path,.shf-btns svg path[fill]{fill:currentColor;stroke:none}
+.shf-btns .btn{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:6px}.shf-btns svg{width:16px;height:16px}
 .ss-go{margin-top:12px}
 .ss-last{font-size:13px;color:var(--mut);margin:8px 0 0;line-height:1.6}
 .ss-last .linkb{font-size:13px;min-height:44px;vertical-align:middle}
