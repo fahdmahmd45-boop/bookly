@@ -40,7 +40,7 @@ const PRO_I='<svg viewBox="0 0 16 16" class="pro-i" aria-hidden="true"><circle c
 const CHAT_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>',PAL_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.8 2-1.8 0-1.4-1.3-1.7-1.3-3 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>';
 const BARS_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>',CARD_I='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/></svg>';
 function proMark(x){return x&&x.is_pro?PRO:''}
-function nameHTML(x,fb){return esc((x&&(x.display_name||x.username))||fb||'')+proMark(x)}
+function nameHTML(x,fb){return proMark(x)+'<bdi>'+esc((x&&(x.display_name||x.username))||fb||'')+'</bdi>'}
 function avatarHTML(p,cls,eager){const n=(p&&(p.display_name||p.username))||(ACC&&(ACC.name||ACC.email))||'?';
   if(p&&p.avatar_url)return `<img class="av ${cls||''}" src="${esc(p.avatar_url)}" alt="" referrerpolicy="no-referrer" loading="${eager?'eager':'lazy'}" onerror="avErr(this)" data-n="${esc((n[0]||'?').toUpperCase())}">`;
   return `<span class="av ${cls||''}" style="background:${PAL[hash(String(p&&p.username||n))%PAL.length]}">${esc((n[0]||'?').toUpperCase())}</span>`}
@@ -214,7 +214,7 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
   if(!PROF){v.innerHTML=`<section class="scr me">${tb}<div class="up-load"><i></i></div></section>`;try{PROF=await SA().me()}catch(e){}
     if(route.cur!=='me')return;if(!PROF){v.innerHTML=`<section class="scr me">${tb}<div class="empty"><b>ما قدرنا نجيب صفحتك</b><span>تأكد من الاتصال وجرّب مرة ثانية.</span><a href="#me" onclick="setTimeout(()=>render(),0)">جرّب مرة ثانية</a></div></section>`;return}}
   if(!PROF.username){v.innerHTML=`<section class="scr me">${tb}<div class="me-hero">${myWall()}<div class="me-in"><span class="me-ring">${avatarHTML(PROF,'xl')}</span>
-      <h1>${esc(PROF.display_name||ACC.name||'قارئ Booksle')}${proMark(PROF)}</h1><p class="me-bio">اختار يوزر عشان تصير لك صفحة، وتكتب ريفيوهات، ويلقاك أصحابك.</p>
+      <h1>${proMark(PROF)}<bdi>${esc(PROF.display_name||ACC.name||'قارئ Booksle')}</bdi></h1><p class="me-bio">اختار يوزر عشان تصير لك صفحة، وتكتب ريفيوهات، ويلقاك أصحابك.</p>
       <div class="me-cta"><button class="btn acc" id="meUn">اختار يوزرك</button></div></div></div></section>`;$('meUn').onclick=()=>usernameSheet(()=>mePage());return}
   const draw=(p,reqs,diary)=>{const c=p.counts||{},name=p.display_name||p.username;
     v.innerHTML=`<section class="scr me">${tb}
@@ -260,7 +260,7 @@ function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
   const isPro=!!(ACC&&p&&p.is_pro);
   let body='';
   if(!sub){const likesN=S.likes.length;
-    body=(ACC?`<a class="row prof" href="${p&&p.username?'#edit':'#me'}">${avatarHTML(p,'lg')}<span class="row-t"><b dir="auto">${esc((p&&p.display_name)||ACC.name||T('set.reader'))}${proMark(p)}</b><small dir="ltr">${p&&p.username?'@'+esc(p.username):T('set.pickUser')}</small></span><span class="row-v">${T('set.edit')}</span>${CHEV}</a>`
+    body=(ACC?`<a class="row prof" href="${p&&p.username?'#edit':'#me'}">${avatarHTML(p,'lg')}<span class="row-t"><b>${proMark(p)}<bdi>${esc((p&&p.display_name)||ACC.name||T('set.reader'))}</bdi></b><small dir="ltr">${p&&p.username?'@'+esc(p.username):T('set.pickUser')}</small></span><span class="row-v">${T('set.edit')}</span>${CHEV}</a>`
       :`<div class="row prof"><span class="av lg me-ghost">${ICO.user}</span><span class="row-t"><b>${T('set.guestT')}</b><small>${T('set.guestS')}</small></span><button class="btn sm acc" id="sIn">${T('set.signin')}</button></div>`)
      +grp('',row('sPro',PRO_I,'Booksle Pro',isPro?T('pro.row.on'):T('pro.row.sub'),isPro?T('pro.active'):T('pro.priceS')),'','pro-g')
      +grp(T('g.prefs'),seg(T('theme'),'','th',[['auto',T('th.auto')],['light',T('th.light')],['dark',T('th.dark')]],theme())
