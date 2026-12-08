@@ -12,10 +12,11 @@ The app itself is plain JavaScript in `client/`, not React: Next only serves the
 | `client/app.js` | The whole app: router (`route()`), pages, library, search, scan, catalogue in memory |
 | `client/social.js` | Accounts, profiles, follows, reviews, messages, notifications, settings. Inlined into app.js at `/*@SOCIAL@*/` |
 | `client/import.js` | Library import from another reading app. Inlined at `/*@IMPORT@*/` (not live yet) |
+| `client/cover.js` | Profile cover: head of both profile pages, cover sheet, picker (#cover), reposition. Inlined at `/*@COVER@*/` |
 | `client/share.js`, `client/reveal.js` | Share card and the advisor's book reveal, loaded on demand |
 | `scripts/build-client.mjs` | Builds `client/*.js` into `public/*.js` and writes their hashes to `lib/assets.json`. Run before `next build`; never pipe its output into `head` |
 | `app/page.tsx` | The only page: shell, home top drawn early (`homeFirst`), loader for the catalogue and app.js |
-| `app/api/*` | `catalog` (catalogue file), `advisor` (reading partner), `reviews` (+ `reviews/import`), `isbn/[isbn]` (scan lookup), `cover` (cover proxy for the share card), `push`, `session` |
+| `app/api/*` | `catalog` (catalogue file), `advisor` (reading partner), `reviews` (+ `reviews/import`), `isbn/[isbn]` (scan lookup), `cover` (cover proxy for the share card), `profile-cover` (cover photo upload, re-encoded), `push`, `session` |
 | `lib/catalog.ts` | Reads the catalogue from Supabase and builds the two catalogue files |
 | `lib/shell.ts` | Page shell markup and the early home top |
 | `lib/supabase.ts` | Supabase URL, anon key, headers |

@@ -153,7 +153,7 @@ function run() {
         if (error) throw error;
         const url = sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
         const { data: old } = await sb.storage.from('avatars').list(u.id, { limit: 50 });
-        const stale = (old || []).map((f) => `${u.id}/${f.name}`).filter((p) => p !== path);
+        const stale = (old || []).filter((f) => !f.name.startsWith('cover-')).map((f) => `${u.id}/${f.name}`).filter((p) => p !== path);   // the cover photo lives here too
         if (stale.length) await sb.storage.from('avatars').remove(stale);
         return url;
       },

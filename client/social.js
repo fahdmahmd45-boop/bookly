@@ -211,13 +211,10 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
       <div class="me-cta"><button class="btn acc" id="meUn">اختار يوزرك</button></div></div></div></section>`;$('meUn').onclick=()=>usernameSheet(()=>mePage());return}
   const draw=(p,reqs,diary)=>{const c=p.counts||{},name=p.display_name||p.username;
     v.innerHTML=`<section class="scr me">${tb}
-    <div class="me-hero">${myWall()}<div class="me-in">
-      <button type="button" class="me-ring" id="meAv" aria-label="غيّر الصورة">${avatarHTML(p,'xl')}<i class="ed-cam">${CAM}</i></button>
-      <h1>${esc(name)}${p.is_private?LOCK:''}</h1><span class="me-un" dir="ltr">@${esc(p.username)}</span>
-      ${p.bio?`<p class="me-bio">${esc(p.bio)}</p>`:`<a class="me-addbio" href="#edit">+ أضف نبذة عنك</a>`}
-      <div class="me-st"><a href="#me" data-ul="diary"><b>${num(c.reviews||0)}</b><span>في يومياتك</span></a><button data-ul="followers"><b>${num(c.followers||0)}</b><span>متابِع</span></button><button data-ul="following"><b>${num(c.following||0)}</b><span>تتابع</span></button></div>
-    </div></div>
-    <div class="me-act"><button class="btn acc" id="meRev">اكتب مراجعة</button><a class="btn" href="#edit">عدّل الملف</a><button class="btn sq" id="meShare" aria-label="شارك صفحتك">${SHARE}</button><button class="btn sq" id="meFind" aria-label="ابحث عن قرّاء">${ADDP}</button></div>
+    ${profHead(p,{own:1,av:`<button type="button" class="ph-avb" id="meAv" aria-label="غيّر الصورة">${avatarHTML(p,'xl',1)}</button>`,act:`<a class="btn" href="#edit">عدّل الملف</a>`})}
+    ${p.bio?`<p class="up-bio">${esc(p.bio)}</p>`:`<a class="me-addbio" href="#edit">+ أضف نبذة عنك</a>`}
+    <div class="up-st"><button data-ul="diary"><b>${num(c.reviews||0)}</b> في يومياتك</button><button data-ul="followers"><b>${num(c.followers||0)}</b> متابِع</button><button data-ul="following"><b>${num(c.following||0)}</b> تتابع</button></div>
+    <div class="me-act"><button class="btn acc" id="meRev">اكتب مراجعة</button><button class="btn sq" id="meShare" aria-label="شارك صفحتك">${SHARE}</button><button class="btn sq" id="meFind" aria-label="ابحث عن قرّاء">${ADDP}</button></div>
     ${reqs.length?`<div class="sec"><h2>طلبات المتابعة <span class="sec-n">${num(reqs.length)}</span></h2></div><div class="grp-b me-req">${reqs.map(x=>`<div class="ul-row"><a href="#u-${esc(x.username)}">${avatarHTML(x)}<span><b>${esc(x.display_name||x.username||'قارئ')}</b><small dir="ltr">${x.username?'@'+esc(x.username):''}</small></span></a><span class="ul-act"><button class="btn sm acc" data-ok="${x.id}">وافق</button><button class="btn sm" data-no="${x.id}">لا</button></span></div>`).join('')}</div>`:''}
     <a class="me-pv" href="#settings">${p.is_private?LOCK+'<span>حسابك <b>خاص</b>: يومياتك يشوفها بس اللي توافق عليهم.</span>':GLOBE+'<span>حسابك <b>عام</b>: أي أحد يشوف يومياتك.</span>'}<em>غيّر</em></a>
     <div id="meBR"></div>
@@ -226,7 +223,7 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
     </section>`;
     v.querySelector('[data-ul=diary]').onclick=e=>{e.preventDefault();$('diary').scrollIntoView({behavior:'smooth'})};wireShelves(v,p);
     v.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{const r=(diary||[]).find(x=>String(x.id)===b.dataset.sh);if(r)shareReview(r.work_id,r)});
-    v.querySelectorAll('button[data-ul]').forEach(b=>b.onclick=()=>followListSheet(p,b.dataset.ul));
+    v.querySelectorAll('button[data-ul]:not([data-ul=diary])').forEach(b=>b.onclick=()=>followListSheet(p,b.dataset.ul));coverWire(()=>mePage());
     SA().myRequests().then(l=>{const b=$('meBR');if(!b||!l||!l.length||route.cur!=='me')return;const open=l.filter(r=>!r.status||r.status==='pending').length;
       b.outerHTML=`<button class="row solo me-br" id="meBRb"><span class="row-i">${LISTI}</span><span class="row-t">طلبات الكتب<small>${open?num(open)+' تحت المراجعة':'كل طلباتك انردّ عليها'}</small></span><span class="row-v">${num(l.length)}</span>${CHEV}</button>`;$('meBRb').onclick=()=>myRequestsSheet()}).catch(()=>{});
     $('meShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Booksle');{const ma=$('meAv');if(ma)ma.onclick=()=>pickAvatar(()=>{if(route.cur==='me')mePage()})}$('meFind').onclick=()=>findReadersSheet();$('meRev').onclick=()=>bookPickSheet();
@@ -334,10 +331,10 @@ async function userPage(u){const v=$('view');u=String(u||'').toLowerCase();const
     :p.follow==='accepted'?`<button class="btn" id="upFollow">تتابعه ✓</button>`:p.follow==='pending'?`<button class="btn" id="upFollow">أرسلت طلب</button>`
     :`<button class="btn acc" id="upFollow">${p.follows_me?'تابِعه بالمقابل':'تابِع'}</button>`;
   v.innerHTML=`<section class="scr up">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(p.username)+'</bdi>'})}
-   <div class="up-h">${avatarHTML(p,'xl')}<div class="up-n"><h1>${esc(name)}${p.is_private?LOCK:''}</h1><span dir="ltr">@${esc(p.username)}</span>${p.follows_me&&!p.me?'<em>يتابعك</em>':''}</div></div>
+   ${profHead(p,{own:p.me,act:p.me?'':act,tag:p.follows_me&&!p.me?'<em>يتابعك</em>':''})}
    ${p.bio?`<p class="up-bio">${esc(p.bio)}</p>`:''}
    <div class="up-st"><button data-ul="followers"><b>${c.followers==null?'—':num(c.followers)}</b> متابِع</button><button data-ul="following"><b>${c.following==null?'—':num(c.following)}</b> يتابع</button><button data-ul="diary"><b>${num(c.reviews||0)}</b> مراجعة</button></div>
-   <div class="up-act">${act}${p.i_blocked?'':dm}${more}</div>
+   <div class="up-act">${p.me?act:''}${p.i_blocked?'':dm}${more}</div>
    ${p.i_blocked?`<p class="up-note">حظرت هذا الحساب: ما يقدر يتابعك ولا يراسلك.</p>`:''}
    ${p.me&&p.is_private?`<p class="up-note">${LOCK} حسابك خاص: يومياتك وريفيوهاتك يشوفها بس اللي توافق عليهم.</p>`:''}
    ${p.can_view?`
@@ -346,7 +343,7 @@ async function userPage(u){const v=$('view');u=String(u||'').toLowerCase();const
     ${diaryHTML(diary,p.me)}`
    :`<div class="up-lock">${LOCK}<b>هذا الحساب خاص</b><span>${p.follow==='pending'?'أرسلت طلب متابعة. إذا وافق تشوف يومياته وريفيوهاته.':'تابِعه، وإذا وافق تشوف يومياته وريفيوهاته.'}</span></div>`}
   </section>`;
-  if(p.can_view)wireShelves(v,p);
+  if(p.can_view)wireShelves(v,p);if(p.me)coverWire(()=>{delete UCACHE[u];userPage(u)});
   v.querySelectorAll('[data-ul]').forEach(b=>b.onclick=()=>{const k=b.dataset.ul;if(k==='diary'){const d=$('diary');d&&d.scrollIntoView({behavior:'smooth'});return}
     if(!p.can_view){toast('الحساب خاص');return}if(p[k+'_hidden']){toast('صاحب الحساب مخفي القائمة');return}followListSheet(p,k)});
   const um=$('upMore');if(um)um.onclick=()=>userMenu(p.username,p.i_blocked,()=>{UCACHE&&delete UCACHE[u];userPage(u)},p.follows_me&&!p.i_blocked?p.id:null);
