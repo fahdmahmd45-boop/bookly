@@ -80,7 +80,8 @@ async function findIsbn(title, author) {
 }
 
 async function enrich() {
-  const items = await db(`import_items?select=*&status=eq.new&order=id&limit=${LIMIT}`);
+  // PostgREST caps one response at 1000 rows, so page through and then apply our own limit.
+  const items = (await dbAll('import_items?select=*&status=eq.new&order=id')).slice(0, LIMIT);
   log(`enrich: ${items.length} items`);
   for (const it of items) {
     const patch = { status: 'enriched', updated_at: new Date().toISOString() };
