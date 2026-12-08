@@ -1,54 +1,12 @@
 import { NextResponse } from 'next/server';
-import { aiText, aiReady } from '@/lib/ai';
-import { SB_URL, SB_KEY, sbHeaders } from '@/lib/supabase';
+import { SB_URL, sbHeaders } from '@/lib/supabase';
+import { limited, userFromToken, screen, txt } from '@/lib/review-check';
 
 // Writes a diary entry (rating and/or review) for the signed-in reader.
-// Review text is checked by Claude first: abuse/spam is refused, plot spoilers are flagged.
+// Review text goes through the free abuse filter (lib/review-check); the writer marks spoilers themselves.
 // The database only accepts writes that come through here (review_upsert needs REVIEW_SECRET).
 export const runtime = 'nodejs';
 export const maxDuration = 20;
-
-const hits = new Map<string, number[]>();
-function limited(key: string, max: number) {
-  const now = Date.now();
-  const arr = (hits.get(key) || []).filter((t) => now - t < 600_000);
-  arr.push(now);
-  hits.set(key, arr);
-  if (hits.size > 5000) hits.clear();
-  return arr.length > max;
-}
-
-async function userFromToken(token: string) {
-  if (!token || !SB_URL || !SB_KEY) return null;
-  const r = await fetch(`${SB_URL}/auth/v1/user`, { headers: { apikey: SB_KEY, Authorization: `Bearer ${token}` }, cache: 'no-store' });
-  if (!r.ok) return null;
-  const u = await r.json();
-  return u && u.id ? (u.id as string) : null;
-}
-
-const MOD = `أنت مساعد مشرف لموقع Booksle (مراجعات كتب). كل مراجعة لازم تكون تجربة قراءة لكتاب، بدون حرق.
-افحص النص وأجب بـ JSON فقط: {"verdict":"ok" أو "spoiler" أو "flag","reason":"سبب قصير بالعربي"}
-- "spoiler": إذا يكشف أحداث مهمة أو نهاية أو مفاجأة أو مصير شخصية. الكلام عن الموضوع والفكرة والفترة والأسلوب ولمين يناسب مو حرق.
-- "flag": شتم أو إهانة لشخص أو فئة، كلام جنسي صريح، تحريض أو عنف، روابط أو دعاية أو سبام، معلومات شخصية لأحد، أو كلام ما له علاقة بالكتاب أو القراءة (خواطر عامة، أبيات منفصلة، يوميات شخصية).
-- غير كذا "ok". النقد القاسي للكتاب أو الكاتب مسموح، واللهجات مسموحة.`;
-
-async function moderate(text: string, title: string, userId?: string) {
-  if (!aiReady()) return null;
-  try {
-    const out = await aiText({ system: [MOD], user: `الكتاب: ${title}\nالمراجعة:\n${text}`, maxTokens: 200, timeoutMs: 20_000, fn: 'moderation', userId });
-    const a = out.indexOf('{'), b = out.lastIndexOf('}');
-    const o = JSON.parse(out.slice(a, b + 1));
-    // only an explicit «ok» publishes; an answer that isn't one of the three waits for a person, like a failed check
-    const verdict = o && typeof o === 'object' && ['ok', 'spoiler', 'flag'].includes(o.verdict) ? (o.verdict as 'ok' | 'spoiler' | 'flag') : null;
-    if (!verdict) { console.error('review moderation: unexpected answer', out.slice(0, 200)); return null; }
-    return { verdict, reason: String(o.reason || '').slice(0, 200) };
-  } catch (e) {
-    console.error('review moderation failed', e);
-    return null;
-  }
-}
-
-const txt = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+\n/g, '\n').trim().slice(0, max) : '');
 
 export async function POST(req: Request) {
   const origin = req.headers.get('origin');
@@ -71,23 +29,18 @@ export async function POST(req: Request) {
   const readOn = typeof p.read_on === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.read_on) ? p.read_on : null;
   const all = [body && 'الانطباع: ' + body, liked && 'عجبني: ' + liked, disliked && 'ما عجبني: ' + disliked, forWhom && 'أنصح فيه: ' + forWhom].filter(Boolean).join('\n');
 
-  // stars alone publish at once; written words are checked first.
-  // The checker can ask the writer to remove spoilers, but it never throws a review away on its own:
-  // anything it is unsure about waits for a person (the admin queue).
+  // stars alone publish at once; written words pass the abuse filter first. Only abuse waits for a person (the admin queue).
   let status = 'published', modNote: string | null = null;
   if (all) {
-    const t = await fetch(`${SB_URL}/rest/v1/editions?select=title&work_id=eq.${encodeURIComponent(work)}&limit=1`, { headers: sbHeaders() }).then((r) => r.json()).catch(() => []);
-    const m = await moderate(all, (Array.isArray(t) && t[0]?.title) || work, uid);
-    if (m && m.verdict === 'spoiler' && p.ack_spoiler !== true) return NextResponse.json({ error: 'spoiler', reason: m.reason }, { status: 422 });
-    if (!m) { status = 'pending'; modNote = 'ما قدر الفحص التلقائي يراجعها'; }
-    else if (m.verdict !== 'ok') { status = 'pending'; modNote = (m.verdict === 'spoiler' ? 'حرق محتمل: ' : '') + (m.reason || 'تحتاج مراجعة'); }
+    const [m] = await screen([all]);
+    if (m.hold) { status = 'pending'; modNote = m.note; }
   }
 
   const r = await fetch(`${SB_URL}/rest/v1/rpc/review_save`, {
     method: 'POST',
     headers: { ...sbHeaders(), 'content-type': 'application/json' },
     body: JSON.stringify({ p_secret: secret, p_user: uid, p_work: work, p_rating: rating, p_body: body || null, p_liked: liked || null, p_disliked: disliked || null,
-      p_for_whom: forWhom || null, p_on_book: p.on_book !== false, p_read_on: readOn, p_status: status, p_mod_note: modNote })
+      p_for_whom: forWhom || null, p_on_book: p.on_book !== false, p_read_on: readOn, p_status: status, p_mod_note: modNote, p_spoiler: p.spoiler === true })
   });
   const txtRes = await r.text();
   if (!r.ok) {

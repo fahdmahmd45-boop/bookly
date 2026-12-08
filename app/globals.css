@@ -101,7 +101,9 @@ a.chip{color:inherit;text-decoration:none}
 .stars button{width:40px;height:40px;border:0;background:none;padding:0;font-size:28px;line-height:1;color:var(--line)}
 .stars button.on{color:var(--gold)}
 .stars button.half{background:linear-gradient(to left,var(--gold) 50%,var(--line) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.sth{background:linear-gradient(to left,currentColor 50%,color-mix(in srgb,currentColor 30%,transparent) 50%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+/* Keeps `color` (so currentColor stays the star colour); only the glyph fill is clipped to the gradient.
+   span.stc out-ranks the cards' generic `.bc span` / `.bw span` (author line: mut colour, block), which come earlier. */
+span.stc{display:inline-block;white-space:nowrap;line-height:1;color:inherit;font-size:inherit;background:linear-gradient(to left,currentColor var(--v),color-mix(in srgb,currentColor 25%,transparent) var(--v));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .stars span{color:var(--mut);font-size:13px;margin-inline-start:8px}
 .field{display:block;margin-top:12px}
 .field span{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
@@ -666,8 +668,6 @@ img.av{object-fit:cover;background:var(--soft);padding:0}
 .req-l b{color:var(--acc-ink);font-weight:600}
 .rvs-rule{display:flex;gap:10px;align-items:flex-start;margin:14px 0 2px;padding:10px 12px;border-radius:12px;background:var(--acc2);font-size:13px;line-height:1.6;color:var(--ink)}
 .rvs-rule svg{width:16px;height:16px;flex:none;margin-top:3px;fill:none;stroke:var(--acc);stroke-width:1.9;stroke-linejoin:round}
-.rvs-warn{display:flex;flex-direction:column;gap:6px;margin-top:14px;padding:12px;border-radius:12px;border:1px solid color-mix(in srgb,#e5a00d 55%,transparent);background:color-mix(in srgb,#e5a00d 12%,transparent);font-size:13px;line-height:1.6}
-.rvs-warn b{font-size:14px}.rvs-warn .btn{align-self:flex-start;margin-top:4px}
 .rv-p{margin:6px 0 0;line-height:1.75}
 .rv-q{margin:6px 0 0;line-height:1.7;font-size:14px}
 .rv-q b{display:inline-block;font-size:12px;font-weight:600;color:var(--acc-ink);margin-inline-end:4px}

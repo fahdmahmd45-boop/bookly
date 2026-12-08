@@ -166,7 +166,8 @@ const lenOf=w=>{const p=w.eds.ar?.pages||w.eds.en?.pages;return p?(p<250?'قصي
 const tags=w=>[...w.s,...w.s.map(x=>x.split(':')[0]),...w.m,...w.th,'@'+w.ak,lenOf(w)];
 const col=w=>PAL[hash(w.id)%PAL.length];
 /* half stars too (a review can be 3.5): the half star is filled on its leading side */
-const stars=r=>{if(!r)return '';const f=Math.floor(r),h=r-f>=.5;return '★'.repeat(f)+(h?'<span class="sth">★</span>':'')+'☆'.repeat(5-f-(h?1:0))};
+// One glyph run filled to the rating (like starsHTML), so empty and half stars look the same everywhere and never wrap.
+const stars=r=>{r=Math.max(0,Math.min(5,+r||0));if(!r)return '';return `<span class="stc" style="--v:${r/5*100}%" role="img" aria-label="${num(r)} من ٥">★★★★★</span>`};
 /* covers: lists use the small thumbnail; big=1 (book page, shelf pop-up, scan result) uses the full cover. The first few covers of each screen load straight away, the rest when scrolled near. */
 let FACE_N=0;
 const rr=ed=>ed.rare?'<span class="rr" aria-label="طبعة نادرة">نادرة</span>':'';

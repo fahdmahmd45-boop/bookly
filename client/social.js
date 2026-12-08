@@ -2,7 +2,7 @@
 /* Privacy model (enforced by the database, mirrored here):
    - accounts start private; a private reader's diary and reviews are visible to accepted followers only,
      and their reviews never appear under a book (their stars still count in the average, anonymously)
-   - review text is checked on the server before it is saved (abuse refused, spoilers hidden behind a tap)
+   - review text passes a free abuse filter on the server; the writer marks spoilers, which stay hidden behind a tap
    - three reports hide a review until it is checked */
 let PROF=null;
 const SA=()=>window.BooklyAuth;
@@ -451,20 +451,21 @@ async function shareReview(id,mine){const w=W[id];if(!w||!canShare(mine))return;
   try{await loadShare();await window.BooklyShare.open(data,{openSheet,shHead,toast,closeSheet})}catch(e){toast('ما قدرنا نفتح المشاركة، جرّب مرة ثانية')}}
 
 /* ---------- write / edit a review: stars, then the reader's own experience, never the plot ---------- */
-function reviewSheet(id,preRating,mine,msg,draft,spoilerWarn){if(!needUser(()=>reviewSheet(id,preRating,mine)))return;const w=W[id],ed=edOf(w),l=L(id),priv=PROF&&PROF.is_private;
-  const d=draft||{rating:preRating??(mine&&mine.rating!=null?+mine.rating:(l.r||0)),body:mine?mine.body||'':(l.rev||''),liked:(mine&&mine.liked)||'',disliked:(mine&&mine.disliked)||'',forWhom:(mine&&mine.for_whom)||'',onBook:mine?mine.on_book:true,date:(mine&&mine.read_on)||l.fin||today()};
+function reviewSheet(id,preRating,mine,msg,draft){if(!needUser(()=>reviewSheet(id,preRating,mine)))return;const w=W[id],ed=edOf(w),l=L(id),priv=PROF&&PROF.is_private;
+  const d=draft||{rating:preRating??(mine&&mine.rating!=null?+mine.rating:(l.r||0)),body:mine?mine.body||'':(l.rev||''),liked:(mine&&mine.liked)||'',disliked:(mine&&mine.disliked)||'',forWhom:(mine&&mine.for_whom)||'',onBook:mine?mine.on_book:true,date:(mine&&mine.read_on)||l.fin||today(),spoiler:!!(mine&&mine.spoiler)};
   openSheet(shHead(mine?'عدّل مراجعتك':'قيّمه واكتب مراجعتك')+`<div class="rvs-bk"><span class="lk-cov">${face(w,ed)}</span><span><b>${esc(ed.t)}</b><small>${esc(aName(w,'ar'))}</small></span></div>
     <form id="rf"><div class="rvs-stars" id="rst" role="slider" aria-label="تقييمك" aria-valuemin="1" aria-valuemax="5" aria-valuenow="${d.rating}">${[1,2,3,4,5].map(i=>`<button type="button" data-s="${i}">★</button>`).join('')}<span id="rsv"></span></div>
-    <p class="rvs-rule">${SPARK}<span><b>بدون حرق.</b> احكِ تجربتك: الفكرة، والأسلوب، ووش طلعت فيه. لا تكشف أحداث أو نهاية.</span></p>
+    <p class="rvs-rule">${SPARK}<span>احكِ تجربتك براحتك. إذا تكشف أحداث أو النهاية، فعّل «فيها حرق» تحت.</span></p>
     <label class="field"><span>انطباعك بعد ما خلّصته</span><textarea id="rb" rows="4" maxlength="4000" placeholder="وش تركه فيك الكتاب؟ (اختياري)">${esc(d.body)}</textarea></label>
     <label class="field"><span>وش عجبك؟</span><textarea id="rl" rows="2" maxlength="1000" placeholder="اختياري">${esc(d.liked)}</textarea></label>
     <label class="field"><span>وش ما عجبك؟</span><textarea id="rd" rows="2" maxlength="1000" placeholder="اختياري">${esc(d.disliked)}</textarea></label>
     <label class="field"><span>لمين تنصح فيه؟</span><input id="rw" maxlength="300" value="${esc(d.forWhom)}" placeholder="مثلًا: لمن يحب الروايات السياسية (اختياري)"></label>
+    <label class="row solo sw-row rvs-sp"><span class="row-t">فيها حرق<small>تنخفي مراجعتك، واللي يبي يقراها يضغط عليها</small></span><input type="checkbox" class="sw" id="rsp" aria-label="فيها حرق" ${d.spoiler?'checked':''}></label>
     <div class="set-h">وين تنشر</div>
     <div class="seg" role="group"><button type="button" data-ob="0" aria-pressed="${!d.onBook}">صفحتي بس</button><button type="button" data-ob="1" aria-pressed="${d.onBook}" ${priv?'disabled':''}>صفحتي وتحت الكتاب</button></div>
     <p class="sub">${priv?LOCK+' حسابك خاص: مراجعتك يشوفها متابعينك بس، وما تطلع تحت الكتاب. تقييمك يدخل في متوسط الكتاب بدون اسمك.':'تقييمك يدخل في متوسط الكتاب في الحالتين.'}</p>
     <label class="field"><span>قرأته في</span><input type="date" id="rdt" value="${esc(d.date)}" max="${today()}"></label>
-    ${spoilerWarn?`<div class="rvs-warn"><b>شكل مراجعتك تكشف شي من الأحداث</b><span>${esc(spoilerWarn)}</span><span>عدّلها واحذف التفاصيل، أو إذا متأكد إنها ما فيها حرق أرسلها ونراجعها قبل ما تنزل.</span><button type="button" class="btn sm" id="rack">متأكد، أرسلها للمراجعة</button></div>`:authMsg(msg)}
+    ${authMsg(msg)}
     <button class="btn acc wide" id="rsb">انشر</button>${mine?'<button type="button" class="btn ghost-danger wide" id="rdel" style="margin-top:8px">احذف من يومياتي</button>':''}</form>`);
   let rating=+d.rating||0,onBook=priv?false:d.onBook;
   const paint=()=>{$('rst').querySelectorAll('[data-s]').forEach(b=>{const i=+b.dataset.s;b.className=rating>=i?'on':rating>=i-.5?'half':''});$('rsv').textContent=rating?fmtR(rating)+' من ٥':'اضغط على النجوم';$('rst').setAttribute('aria-valuenow',rating)};paint();
@@ -473,22 +474,20 @@ function reviewSheet(id,preRating,mine,msg,draft,spoilerWarn){if(!needUser(()=>r
   $('rst').onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();rating=Math.max(1,Math.min(5,(rating||1)+(e.key==='ArrowLeft'?.5:-.5)));paint()}};
   $('sheetIn').querySelectorAll('[data-ob]').forEach(b=>b.onclick=()=>{if(b.disabled)return;onBook=b.dataset.ob==='1';$('sheetIn').querySelectorAll('[data-ob]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   const del=$('rdel');if(del)del.onclick=async()=>{if(!confirm('تحذف هذا من يومياتك؟'))return;try{await SA().deleteReview(mine.id);closeSheet();toast('حذفناه');bookPage(id)}catch(e){toast('ما قدرنا نحذفه')}};
-  const cur=()=>({rating,body:$('rb').value.trim(),liked:$('rl').value.trim(),disliked:$('rd').value.trim(),forWhom:$('rw').value.trim(),onBook,date:$('rdt').value||today()});
-  const submit=async ack=>{const c=cur();if(!rating)return reviewSheet(id,null,mine,'اختار عدد النجوم أول.',c);
+  const cur=()=>({rating,body:$('rb').value.trim(),liked:$('rl').value.trim(),disliked:$('rd').value.trim(),forWhom:$('rw').value.trim(),onBook,date:$('rdt').value||today(),spoiler:$('rsp').checked});
+  const submit=async()=>{const c=cur();if(!rating)return reviewSheet(id,null,mine,'اختار عدد النجوم أول.',c);
     const words=c.body||c.liked||c.disliked||c.forWhom;busyBtn('rsb',words?'نراجع وننشر…':'نحفظ…');
     try{const tk=await SA().token();const r=await fetch('/api/reviews',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},
-        body:JSON.stringify({work_id:id,rating,body:c.body,liked:c.liked,disliked:c.disliked,for_whom:c.forWhom,on_book:onBook,read_on:c.date,ack_spoiler:!!ack})});
+        body:JSON.stringify({work_id:id,rating,body:c.body,liked:c.liked,disliked:c.disliked,for_whom:c.forWhom,on_book:onBook,read_on:c.date,spoiler:c.spoiler})});
       const j=await r.json().catch(()=>({}));
-      if(r.status===422&&j.error==='spoiler')return reviewSheet(id,null,mine,null,c,j.reason||'فيها تفاصيل من القصة.');
       if(r.status===409)return usernameSheet(()=>reviewSheet(id,null,mine,null,c));
       if(r.status===429)return reviewSheet(id,null,mine,'كثرت المحاولات، جرّب بعد شوي.',c);
       if(!r.ok)return reviewSheet(id,null,mine,'ما قدرنا ننشرها الحين. جرّب بعد شوي.',c);
       setL(id,{st:'read',r:Math.max(1,Math.round(rating*2)/2),fin:c.date,ed:L(id).ed||ed.lang,rev:null});
       closeSheet();toast(j.pending?'وصلت مراجعتك، وبتنزل بعد ما نراجعها':'نشرناها في يومياتك');bookPage(id);
-      if(!j.pending)setTimeout(()=>shareReview(id,{rating,body:c.body,liked:c.liked,disliked:c.disliked,for_whom:c.forWhom,read_on:c.date,status:'published'}),450)}
+      if(!j.pending)setTimeout(()=>shareReview(id,{rating,body:c.body,liked:c.liked,disliked:c.disliked,for_whom:c.forWhom,read_on:c.date,spoiler:c.spoiler,status:'published'}),450)}
     catch(x){reviewSheet(id,null,mine,'ما قدرنا ننشرها. تأكد من الاتصال.',c)}};
-  $('rf').onsubmit=e=>{e.preventDefault();submit(false)};
-  const ack=$('rack');if(ack)ack.onclick=()=>submit(true)}
+  $('rf').onsubmit=e=>{e.preventDefault();submit()}}
 
 /* ---------- add a review from anywhere: find the book first ---------- */
 function bookPickSheet(){if(!ACC){accountSheet('signin');return}if(!needUser(()=>bookPickSheet()))return;
