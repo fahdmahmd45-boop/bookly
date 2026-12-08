@@ -87,7 +87,8 @@ const clean=d=>{const o={v:2,lang:['ar','en','both'].includes(d.lang)?d.lang:'bo
   if(d.custom&&typeof d.custom==='object')for(const[k,v]of Object.entries(d.custom).slice(0,200))if(/^u[a-z0-9]+$/.test(k)&&v&&v.t)o.custom[k]={t:String(v.t).slice(0,120),a:String(v.a||'').slice(0,80),isbn:String(v.isbn||'').replace(/\D/g,'').slice(0,13),lang:v.lang==='en'?'en':'ar'};
   if(d.lib&&typeof d.lib==='object')for(const[k,v]of Object.entries(d.lib))if(v&&typeof v==='object'){const e={};
     if(['read','reading','want'].includes(v.st))e.st=v.st;if(v.fav)e.fav=1;if(v.own)e.own=1;if(v.ed==='ar'||v.ed==='en')e.ed=v.ed;
-    if(typeof v.r==='number'&&Number.isInteger(v.r*2)&&v.r>=1&&v.r<=5)e.r=v.r;if(v.rev)e.rev=String(v.rev).slice(0,4000);if(v.notes)e.notes=String(v.notes).slice(0,4000);
+    if(typeof v.r==='number'&&Number.isInteger(v.r*2)&&v.r>=1&&v.r<=5)e.r=v.r;if(v.rev)e.rev=String(v.rev).slice(0,5000);if(v.notes)e.notes=String(v.notes).slice(0,5000);
+    if(Number.isInteger(v.pg)&&v.pg>0&&v.pg<=100000)e.pg=v.pg;if(v.ls&&Number.isFinite(+v.ls.at)&&Number.isInteger(v.ls.m)&&v.ls.m>0&&v.ls.m<=1440)e.ls={at:+v.ls.at,m:v.ls.m};   // reading sessions: last page, last session
     if(/^\d{4}-\d{2}-\d{2}$/.test(v.fin||''))e.fin=v.fin;if(/^\d{4}-\d{2}-\d{2}$/.test(v.start||''))e.start=v.start;if(e.st==='want'&&/^\d{4}-\d{2}-\d{2}$/.test(v.at||''))e.at=v.at;o.lib[k]=e}
   o.nope=(d.nope||[]).filter(x=>typeof x==='string');o.seen=(d.seen||[]).filter(x=>typeof x==='string').slice(-400);
   o.lists=(d.lists||[]).filter(l=>l&&l.id).slice(0,50).map(l=>({id:String(l.id),name:String(l.name||'قائمة').slice(0,60),ws:(l.ws||[]).filter(x=>typeof x==='string')}));
@@ -200,7 +201,7 @@ function popOnce(b){b.classList.remove('pop');void b.offsetWidth;b.classList.add
 function toggleWant(id){const w=W[id];if(!w)return;const st=L(id).st;if(st==='read'||st==='reading')return;
   if(st==='want'){setL(id,{st:null,at:null});toast('شلناه من «أبي أقرأها»')}else{setL(id,{st:'want',ed:edOf(w).lang});toast('انضاف لـ«أبي أقرأها»',{t:'شوف القائمة',h:wantHref()})}
   document.querySelectorAll(`[data-wq="${id}"]`).forEach(b=>{const on=L(id).st==='want';b.setAttribute('aria-pressed',on);if(on)popOnce(b);const sp=b.querySelector('span');if(sp)sp.textContent=on?'في قائمتك':'أبي أقرأه';b.setAttribute('aria-label',(on?'شيل «':'أضف «')+edOf(w).t+(on?'» من «أبي أقرأها»':'» لـ«أبي أقرأها»'))})}
-const card=w=>{const ed=edOf(w),r=L(w.id).r,q=wantBtn(w.id);return `${q?'<div class="bcw">':''}<a class="bc" href="#book-${w.id}">${face(w,ed)}<b ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</b><span>${esc(aName(w,'ar'))}</span>${r?`<span class="st">${stars(r)}</span>`:`<span>${esc(gLabel(w))}${w.y&&typeof w.y==='number'?' · '+num(w.y):''}</span>`}</a>${q?q+'</div>':''}`};
+const card=w=>{const ed=edOf(w),r=L(w.id).r,q=L(w.id).st==='reading'?`<button type="button" class="wq pl-q" data-play="${w.id}" aria-label="ابدأ جلسة قراءة: ${esc(ed.t)}">${PLAY}</button>`:wantBtn(w.id);return `${q?'<div class="bcw">':''}<a class="bc" href="#book-${w.id}">${face(w,ed)}<b ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</b><span>${esc(aName(w,'ar'))}</span>${r?`<span class="st">${stars(r)}</span>`:`<span>${esc(gLabel(w))}${w.y&&typeof w.y==='number'?' · '+num(w.y):''}</span>`}</a>${q?q+'</div>':''}`};
 const wide=w=>{const ed=edOf(w);return `<a class="bw" href="#book-${w.id}" style="text-decoration:none;color:inherit">${face(w,ed)}<div><b ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</b><span>${esc(aName(w,'ar'))}</span><div class="meta"><i>${esc(gLabel(w))}</i>${typeof w.y==='number'?`<i>${num(w.y)}</i>`:''}${L(w.id).r?`<i style="color:var(--gold)">${stars(L(w.id).r)}</i>`:''}</div><p>${esc(w.d)}</p></div></a>`};
 const toast=(m,act)=>{const t=$('toast');if(act){t.innerHTML=`<span>${esc(m)}</span><a href="${act.h}">${esc(act.t)}</a>`;t.classList.add('act')}else{t.textContent=m;t.classList.remove('act')}t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),act?3800:2000)};
 const ICO={sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',moon:'<svg viewBox="0 0 24 24"><path d="M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5a6.5 6.5 0 0 0 10 10z"/></svg>',user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',back:'<svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>'};
@@ -317,6 +318,7 @@ function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<secti
    ${other.length?`<div class="seg ed-switch" role="group" aria-label="النسخة">${Object.values(w.eds).map(x=>`<button data-ed="${x.lang}" aria-pressed="${x===ed}">${x.lang==='en'?'English':'العربية'}</button>`).join('')}</div>`:''}
    <div class="panel" style="margin-top:14px">
     <div class="status" role="group" aria-label="حالة القراءة">${[['want','أبي أقرأه'],['reading','أقرأه الحين'],['read','قرأته']].map(([k,t])=>`<button data-st="${k}" aria-pressed="${l.st===k}">${t}</button>`).join('')}</div>
+    ${sessBlock(id)}
     <div class="toggles"><button data-tg="fav" aria-pressed="${!!l.fav}">${IC.heart}مفضّل</button><button data-tg="own" aria-pressed="${!!l.own}">${IC.shelf}عندي نسخة ورقية</button></div>
     <div class="stars" role="group" aria-label="تقييمك">${[1,2,3,4,5].map(i=>`<button data-r="${i}" class="${l.r>=i?'on':l.r>=i-.5?'half':''}" aria-label="${num(i)} من ٥">★</button>`).join('')}<span>${l.r?'تقييمك '+num(l.r)+' من ٥':'قيّمه'}</span></div>
     ${l.st==='read'?`<label class="field"><span>خلّصته في</span><input type="date" id="fin" value="${l.fin||''}" max="${today()}"></label>`:''}
@@ -466,12 +468,12 @@ function library(tab){if(tab)ltab=tab;const v=$('view');const ent=Object.entries
     const inY=dated.filter(x=>+x.l.fin.slice(0,4)===statYear);const byM=Array.from({length:12},(_,i)=>inY.filter(x=>+x.l.fin.slice(5,7)===i+1).length);const mx=Math.max(1,...byM);
     const pages=reads.reduce((a,x)=>a+((x.w.eds[x.l.ed||'ar']||x.w.eds.ar||x.w.eds.en||{}).pages||0),0);const rs=reads.map(x=>x.l.r).filter(Boolean);
     const cc={};reads.forEach(x=>catOf(x.w).forEach(c=>cc[c]=(cc[c]||0)+1));const topC=Object.entries(cc).sort((a,b)=>b[1]-a[1]).slice(0,6);const cm=Math.max(1,...topC.map(x=>x[1]));
-    lb.innerHTML=`<div class="stats"><div><b>${num(reads.length)}</b><span>كتب قرأتها</span></div><div><b>${pages?num(pages):'—'}</b><span>صفحات معروفة</span></div><div><b>${rs.length?num(Math.round(rs.reduce((a,b)=>a+b,0)/rs.length*10)/10):'—'}</b><span>متوسط تقييمك</span></div></div>
+    lb.innerHTML=`<div id="stSess">${statsHTML()}</div><div class="sec"><h2>كتبك</h2></div><div class="stats"><div><b>${num(reads.length)}</b><span>كتب قرأتها</span></div><div><b>${pages?num(pages):'—'}</b><span>صفحات معروفة</span></div><div><b>${rs.length?num(Math.round(rs.reduce((a,b)=>a+b,0)/rs.length*10)/10):'—'}</b><span>متوسط تقييمك</span></div></div>
     <div class="sec"><h2>قراءاتك في ${num(statYear)}</h2>${years.length>1?`<select id="yr" class="ib" aria-label="السنة">${years.map(y=>`<option value="${y}" ${y===statYear?'selected':''}>${num(y)}</option>`).join('')}</select>`:''}</div>
     <div class="bars">${byM.map((n,i)=>`<div class="brow"><span>${MONTHS[i]}</span><span class="tr"><i style="width:${n/mx*100}%"></i></span><span>${n?num(n):''}</span></div>`).join('')}</div>
     ${topC.length?`<div class="sec"><h2>مجالاتك</h2></div><div class="bars">${topC.map(([c,n])=>`<div class="brow" style="grid-template-columns:9em minmax(0,1fr) 2em"><span>${CATBY[c][1]}</span><span class="tr"><i style="width:${n/cm*100}%;background:var(--acc)"></i></span><span>${num(n)}</span></div>`).join('')}</div>`:''}
     <div class="sec"><h2>سجل القراءة</h2></div><div class="hist">${histHTML(dated)}${reads.length>dated.length?`<h3>بدون تاريخ</h3>${reads.filter(x=>!x.l.fin).map(histRow).join('')}`:''}${!reads.length?'<div class="empty"><b>ما سجلت قراءات للحين</b>علّم أي كتاب «قرأته» ويطلع هنا بتاريخه.</div>':''}</div>`;
-    const yr=$('yr');if(yr)yr.onchange=()=>{statYear=+yr.value;library()}}}
+    const yr=$('yr');if(yr)yr.onchange=()=>{statYear=+yr.value;library()};statsPaint();statsLoad()}}
 const histRow=x=>{const ed=edOf(x.w);return `<a class="hrowi" href="#book-${x.w.id}">${face(x.w,ed)}<span><b>${esc(ed.t)}</b><small>${esc(aName(x.w,'ar'))}${x.l.fin?' · '+num(+x.l.fin.slice(8))+' '+MONTHS[+x.l.fin.slice(5,7)-1]:''}</small></span><span class="st">${stars(x.l.r)}</span></a>`};
 function histHTML(d){const g={};d.sort((a,b)=>b.l.fin.localeCompare(a.l.fin)).forEach(x=>{const k=x.l.fin.slice(0,7);(g[k]=g[k]||[]).push(x)});
   return Object.entries(g).map(([k,xs])=>`<h3>${MONTHS[+k.slice(5)-1]} ${num(+k.slice(0,4))} · ${num(xs.length)}</h3>${xs.map(histRow).join('')}`).join('')}
@@ -814,13 +816,14 @@ function openReveal(){location.hash='#advisor'}
 /*@SOCIAL@*/
 /*@IMPORT@*/
 /*@COVER@*/
+/*@SESS@*/
 /* ================= ROUTER ================= */
 function route(keep){if(ACC&&PROF&&PROF.id===ACC.id){const j=JSON.stringify(PROF);if(j!==route.pj){route.pj=j;profCache.set(PROF)}}const h=location.hash.slice(1)||'home';if(!keep)closeSheet();let v=h.split('-')[0];if(v==='reveal'){location.replace('#advisor');return}if((v==='book'||v==='author')&&MORE.need(h))return;route.cur=v;FACE_N=0;document.documentElement.classList.toggle('ptr-on',v==='home');document.querySelector('.sb-ov')?.remove();document.documentElement.classList.remove('sb-lock');
-  const TAB={home:'home',advisor:'advisor',browse:'browse',cat:'browse',author:'browse',scan:'browse',library:'library',import:'library',me:'me',cover:'me',settings:'me',edit:'me',inbox:'me',dm:'me',admin:'me',notifs:'me'};
+  const TAB={home:'home',advisor:'advisor',browse:'browse',cat:'browse',author:'browse',scan:'browse',library:'library',import:'library',session:'library',me:'me',cover:'me',settings:'me',edit:'me',inbox:'me',dm:'me',admin:'me',notifs:'me'};
   /* a book or a reader's page belongs to the tab you opened it from (your own page belongs to «حسابي») */
   let tab=TAB[v]||((v==='u'&&PROF&&PROF.username&&h.slice(2).toLowerCase()===PROF.username)||(v==='shelf'&&PROF&&PROF.username&&h.split('-').slice(2).join('-').toLowerCase()===PROF.username)?'me':route.tab||'home');route.tab=tab;
   document.querySelectorAll('.tabbar a[data-v]').forEach(a=>{a.dataset.v===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
-  if(v==='home')home();else if(v==='advisor')advisor();else if(v==='browse')browse();else if(v==='library')library(h.split('-')[1]||'shelf');else if(v==='import')importPage();else if(v==='cover')coverPick();
+  if(v==='home')home();else if(v==='advisor')advisor();else if(v==='browse')browse();else if(v==='library')library(h.split('-')[1]||'shelf');else if(v==='import')importPage();else if(v==='cover')coverPick();else if(v==='session')sessionPage(h.slice(8));
   else if(v==='book')bookPage(h.slice(5));else if(v==='u')userPage(decodeURIComponent(h.slice(2)));else if(v==='me')mePage();else if(v==='settings')settingsPage(h.split('-')[1]);else if(v==='edit')editPage();else if(v==='inbox')inboxPage();else if(v==='notifs')notifsPage();else if(v==='admin')adminPage();else if(v==='dm')dmPage(decodeURIComponent(h.slice(3)));else if(v==='shelf'){const kd=h.split('-')[1];shelfPage(kd,decodeURIComponent(h.slice(7+kd.length)))}else if(v==='author')authorPage(h.slice(7));else if(v==='cat'){const[,k,i]=h.split('-');catPage(k,i!=null?+i:null)}else{location.hash='#home';return}
   if(!keep)scrollTo(0,0)}
 function render(keep){const y=scrollY;route(!!keep);if(keep)scrollTo(0,y)}

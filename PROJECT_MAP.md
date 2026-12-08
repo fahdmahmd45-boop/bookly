@@ -13,6 +13,7 @@ The app itself is plain JavaScript in `client/`, not React: Next only serves the
 | `client/social.js` | Accounts, profiles, follows, reviews, messages, notifications, settings. Inlined into app.js at `/*@SOCIAL@*/` |
 | `client/import.js` | Library import from another reading app. Inlined at `/*@IMPORT@*/` (not live yet) |
 | `client/cover.js` | Profile cover: head of both profile pages, cover sheet, picker (#cover), reposition. Inlined at `/*@COVER@*/` |
+| `client/sessions.js` | Reading sessions (#session-<id>, timer as timestamps in localStorage `bookly-sess`), past sessions, stats in my library → «الإحصائيات». Inlined at `/*@SESS@*/` |
 | `client/share.js`, `client/reveal.js` | Share card and the advisor's book reveal, loaded on demand |
 | `scripts/build-client.mjs` | Builds `client/*.js` into `public/*.js` and writes their hashes to `lib/assets.json`. Run before `next build`; never pipe its output into `head` |
 | `app/page.tsx` | The only page: shell, home top drawn early (`homeFirst`), loader for the catalogue and app.js |

@@ -9,7 +9,7 @@ const files = ['app', 'reveal', 'share', 'impw'];   // impw: the library-import 
 const out = {};
 for (const f of files) {
   let src = await readFile(`client/${f}.js`, 'utf8');
-  if (f === 'app') src = src.replace('/*@SOCIAL@*/', await readFile('client/social.js', 'utf8')).replace('/*@IMPORT@*/', await readFile('client/import.js', 'utf8')).replace('/*@COVER@*/', await readFile('client/cover.js', 'utf8'));
+  if (f === 'app') src = src.replace('/*@SOCIAL@*/', await readFile('client/social.js', 'utf8')).replace('/*@IMPORT@*/', await readFile('client/import.js', 'utf8')).replace('/*@COVER@*/', await readFile('client/cover.js', 'utf8')).replace('/*@SESS@*/', await readFile('client/sessions.js', 'utf8'));
   const { code } = await transform(src, { minify: true, target: 'es2020', legalComments: 'none', charset: 'utf8' });
   await writeFile(`public/${f}.js`, code);
   out[f] = createHash('sha1').update(code).digest('hex').slice(0, 10);
