@@ -283,7 +283,29 @@ let ADVW=null;
 function advWall(){if(!ADVW){const withImg=catalog().filter(w=>!w.custom&&edOf(w).img);const first=withImg.filter(w=>w.ak==='gos'||w.ak==='mahf').sort(()=>Math.random()-.5);
     const rest=withImg.filter(w=>w.ak!=='gos'&&w.ak!=='mahf').sort(()=>Math.random()-.5);const pick=[...first.slice(0,10),...rest].slice(0,42);
     const mix=[];pick.forEach((w,i)=>mix.splice(Math.floor(Math.random()*(mix.length+1)),0,w));ADVW=[...new Set(mix.map(w=>{const e=edOf(w);return e.th||e.img}))]}
-  if(!ADVW.length)return'';return`<div class="wall-clip" aria-hidden="true"><div class="adv-wall">${ADVW.map(u=>`<img src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`).join('')}</div><div class="adv-shade"></div></div>`}
+  if(!ADVW.length)return'';return wallHTML(ADVW,'adv-shade',80,50,.5)}
+/* The tilted cover wall is drawn into a canvas: the tilt and the rounded corners live in the
+   bitmap itself, so iOS Safari can't leak square corners when the page is zoomed or layered. */
+const WALLS=[],WIMG={};let wallQ=0;
+function wallHTML(urls,shade,ix,iy,a){const id=urls.join('|')+ix;let k=WALLS.findIndex(o=>o.id===id);if(k<0)k=WALLS.push({id,urls,ix,iy,a})-1;if(!wallQ)wallQ=requestAnimationFrame(paintWalls);
+  return`<div class="wall-clip" aria-hidden="true"><canvas class="wallc" data-wall="${k}"></canvas><div class="${shade}"></div></div>`}
+function wallImg(u,redo){let i=WIMG[u];if(!i){i=WIMG[u]=new Image();i.referrerPolicy='no-referrer';i.decoding='async';i.cbs=new Set;
+    i.onload=()=>{i.ok=1;i.cbs.forEach(f=>f());i.cbs.clear()};i.onerror=()=>{i.bad=1;i.cbs.clear()};i.src=u}
+  if(!i.ok&&!i.bad)i.cbs.add(redo);return i}
+function paintWalls(){wallQ=0;document.querySelectorAll('canvas.wallc').forEach(drawWall)}
+function drawWall(c){const o=WALLS[c.dataset.wall],box=c.parentNode;if(!o||!box)return;const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;
+  const d=Math.min(window.devicePixelRatio||1,3);if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+  const x=c.getContext('2d');if(!x)return;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
+  const r=Math.min(parseFloat(getComputedStyle(box).borderTopLeftRadius)||0,w/2,h/2);
+  x.save();x.beginPath();x.moveTo(r,0);x.arcTo(w,0,w,h,r);x.arcTo(w,h,0,h,r);x.arcTo(0,h,0,0,r);x.arcTo(0,0,w,0,r);x.closePath();x.clip();
+  x.globalAlpha=o.a;x.translate(w/2,h/2);x.rotate(-12*Math.PI/180);
+  const gw=w+2*o.ix,cw=(gw-48)/7,ch=cw*1.5,x0=-gw/2,y0=-(h+2*o.iy)/2,redo=()=>{if(!c.isConnected)return;if(!c._q)c._q=requestAnimationFrame(()=>{c._q=0;drawWall(c)})};
+  o.urls.forEach((u,n)=>{const px=x0+(n%7)*(cw+8),py=y0+Math.floor(n/7)*(ch+8),i=wallImg(u,redo);if(i.bad)return;
+    x.save();x.beginPath();x.rect(px,py,cw,ch);x.clip();x.fillStyle='#2a221c';x.fillRect(px,py,cw,ch);
+    if(i.ok&&i.naturalWidth){const s=Math.max(cw/i.naturalWidth,ch/i.naturalHeight),iw=i.naturalWidth*s,ih=i.naturalHeight*s;x.drawImage(i,px+(cw-iw)/2,py+(ch-ih)/2,iw,ih)}
+    x.restore()});
+  x.restore()}
+addEventListener('resize',()=>{if(!wallQ)wallQ=requestAnimationFrame(paintWalls)})
 function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0;
   const reading=catalog().concat(WORKS.filter(w=>w.custom)).filter(w=>L(w.id).st==='reading');
   const fy=forYou(10),recent=catalog().slice(-10).reverse(),feat=weekPicks();
@@ -759,10 +781,12 @@ const ABOUT_A=`Booksle مكان تلقى فيه كتابك الجاي، وتقي
 أرشّح بس من كتب موجودة فعلًا في فهرس Booksle، عربية وإنجليزية. نبدأ؟`;
 const START={role:'ai',text:'هلا! عن وش حاب تقرا؟ قل لي موضوع يشغلك، أو كتاب عجبك، أو حتى مزاجك الحين. أسألك كم سؤال، وبعدها أحط لك ٣ كتب ملفوفة على الرف تقشّرها بنفسك.',options:[ABOUT_Q,'رواية تاخذني لعالم ثاني','أبي أفهم السياسة','شي خفيف وممتع','كتاب يغيّر طريقة تفكيري','فاجئني']};
 function advisor(){const v=$('view');if(!chat.length)chat=[{...START}];
-  v.innerHTML=`<section class="scr"><div class="chatwrap">${topbar({title:'شريك القراءة',ic:'advisor',extra:'<button class="tb-i" id="newChat" aria-label="محادثة جديدة" title="محادثة جديدة"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>'})}
+  v.innerHTML=`<section class="scr chat-scr"><div class="chatwrap">${topbar({title:'شريك القراءة',ic:'advisor',extra:'<button class="tb-i" id="newChat" aria-label="محادثة جديدة" title="محادثة جديدة"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>'})}
   <div class="chat" id="chat"></div><form class="composer" id="cmp"><input id="cin" placeholder="مثلًا: أبي أفهم سياسة الخليج" aria-label="اكتب لشريك القراءة" autocomplete="off"><button aria-label="أرسل"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
   <p class="ai-note" id="aiNote"></p></div></section>`;
   $('cmp').onsubmit=e=>{e.preventDefault();const t=$('cin').value.trim();if(t){$('cin').value='';send(t)}};
+  /* like a messaging app: tapping the field keeps the newest message right above it once the keyboard is up */
+  $('cin').onfocus=()=>{if(TOUCH.matches)setTimeout(()=>{if(document.activeElement===$('cin'))scrollTo(0,document.body.scrollHeight)},320)};
   $('newChat').onclick=()=>{chat=[{...START}];LS_={};drawChat(1)};drawChat(1);getSample()}
 async function getSample(){if(sampleFn!==undefined){note();return}sampleFn=null;try{const r=await fetch('/api/advisor');const j=await r.json();sampleFn=j.ok?true:null}catch(e){sampleFn=null}note()}
 function note(){const n=$('aiNote');if(!n)return;if(sampleFn&&ACC){n.textContent='يرشّح فقط من كتب موجودة في فهرس Booksle، وما يخترع عناوين.';return}

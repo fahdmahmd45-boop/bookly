@@ -199,7 +199,7 @@ function diaryHTML(diary,me){
 /* the hero's backdrop: the reader's own covers first, then the catalogue */
 function myWall(){let imgs=[...new Set(Object.keys(S.lib).map(id=>W[id]).filter(w=>w&&!w.custom&&edOf(w).img).map(w=>edOf(w).img))];
   if(imgs.length<28){advWall();imgs=[...imgs,...(ADVW||[]).filter(u=>!imgs.includes(u))]}
-  return `<div class="wall-clip" aria-hidden="true"><div class="adv-wall me-wall">${imgs.slice(0,35).map(u=>`<img src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`).join('')}</div><div class="me-shade"></div></div>`}
+  return wallHTML(imgs.slice(0,35),'me-shade',90,60,.42)}
 
 /* ---------- my page: #me ---------- */
 async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',noProf:1,extra:(ACC?`<a class="tb-i tb-msg" href="#notifs" aria-label="التنبيهات">${BELL}<i data-ntn>${BADGE.nt?num(BADGE.nt):''}</i></a><a class="tb-i tb-msg" href="#inbox" aria-label="الرسائل">${MSG}<i data-dmn>${BADGE.dm?num(BADGE.dm):''}</i></a>`:'')+`<a class="tb-i" href="#settings" aria-label="الإعدادات">${GEAR}</a>`});
