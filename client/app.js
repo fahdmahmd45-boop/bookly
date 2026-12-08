@@ -31,7 +31,7 @@ const STR={ar:{
  'g.prefs':'التفضيلات','theme':'المظهر','th.auto':'تلقائي','th.light':'فاتح','th.dark':'داكن',
  'push':'الإشعارات','push.sub':'لما توصلك رسالة أو طلب متابعة','push.install':'أضف Booksle لشاشة جوالك الرئيسية أول، وافتحه من هناك','push.denied':'مقفلة من إعدادات الجوال: فعّلها لـ Booksle من هناك','push.unsup':'متصفحك ما يدعم الإشعارات',
  'push.okT':'تمام، بيوصلك إشعار لما يجيك شي','push.installT':'الإشعارات تشتغل من التطبيق على الشاشة الرئيسية','push.failT':'ما قدرنا نفعّلها، جرّب مرة ثانية',
- 'lang':'اللغة','lang.sub':'Language · لغة التطبيق ولغة الكتب','interests':'اهتمامات القراءة','interests.sub':'شريك القراءة والمختارات تتبعها','picked':'{0} مختار','none':'ولا شي',
+ 'lang':'اللغة','lang.sub':'Language · لغة التطبيق ولغة الكتب','imp':'استيراد مكتبتك','imp.sub':'من تطبيق قراءة ثاني','interests':'اهتمامات القراءة','interests.sub':'شريك القراءة والمختارات تتبعها','picked':'{0} مختار','none':'ولا شي',
  'g.privsec':'الخصوصية والأمان','privacy':'الخصوصية','privacy.sub':'حساب خاص، مين يشوفك ويراسلك، والحظر','signsec':'تسجيل الدخول والأمان','signsec.sub':'الإيميل، كلمة المرور، وتذكّر الجهاز',
  'g.admin':'الإدارة','admin.row':'طلبات الكتب والمراجعات','admin.sub':'تشوفها أنت بس','logout':'تسجيل الخروج','loggedOut':'سجّلت خروج',
  'del':'حذف الحساب','del.sub':'حسابك ويومياتك ومراجعاتك تنحذف نهائيًا','del.hint':'يفتح صفحة تأكيد. ما ينحذف شي من ضغطة وحدة.','foot':'Booksle · نكتشف الكتب، ما نبيعها',
@@ -50,7 +50,7 @@ const STR={ar:{
  'g.prefs':'Preferences','theme':'Appearance','th.auto':'Auto','th.light':'Light','th.dark':'Dark',
  'push':'Notifications','push.sub':'When you get a message or a follow request','push.install':'Add Booksle to your home screen first, then open it from there','push.denied':'Turned off in your phone settings: turn them on for Booksle there','push.unsup':'Your browser doesn’t support notifications',
  'push.okT':'Done, we’ll notify you when something comes in','push.installT':'Notifications work from the home-screen app','push.failT':'Couldn’t turn them on, try again',
- 'lang':'Language','lang.sub':'اللغة · App and book language','interests':'Reading interests','interests.sub':'Your reading partner and picks follow these','picked':'{0} picked','none':'None',
+ 'lang':'Language','lang.sub':'اللغة · App and book language','imp':'Import your library','imp.sub':'From another reading app','interests':'Reading interests','interests.sub':'Your reading partner and picks follow these','picked':'{0} picked','none':'None',
  'g.privsec':'Privacy & security','privacy':'Privacy','privacy.sub':'Private account, who can see and message you, blocking','signsec':'Sign-in & security','signsec.sub':'Email, password and remember this device',
  'g.admin':'Admin','admin.row':'Book requests and reviews','admin.sub':'Only you can see this','logout':'Log out','loggedOut':'You’re signed out',
  'del':'Delete account','del.sub':'Your account, diary and reviews are deleted for good','del.hint':'Opens a confirmation page. Nothing is deleted in one tap.','foot':'Booksle · We help you find books. We don’t sell them.',
@@ -444,8 +444,9 @@ function library(tab){if(tab)ltab=tab;const v=$('view');const ent=Object.entries
   if(ltab==='shelf'){const F=[['read','قرأتها'],['reading','أقرأها الحين'],['want','أبي أقرأها'],['fav','المفضّلة'],['own','مكتبتي الورقية']];
     const items=ent.filter(([,l])=>lfilter==='fav'?l.fav:lfilter==='own'?l.own:l.st===lfilter).map(([w])=>W[w]);
     lb.innerHTML=`<div class="chips scroll">${F.map(([k,t])=>`<button class="chip" data-f="${k}" aria-pressed="${lfilter===k}">${t} <small>${num(cnt(k))}</small></button>`).join('')}</div>
+    ${ent.length<15?`<button class="savebar imp-bar" id="impB"><b>عندك مكتبة في تطبيق قراءة ثاني؟</b><span>انقل كتبك وتقييماتك في دقيقة ←</span></button>`:''}
     ${bookcase(items)}${items.length?'':`<div class="empty"><b>الرف فاضي</b>${lfilter==='own'?'امسح باركود كتاب عندك، أو افتح أي كتاب واضغط «عندي نسخة ورقية».':'افتح أي كتاب واختر حالته، أو اسأل شريك القراءة.'}</div>`}`;
-    lb.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{lfilter=b.dataset.f;library()});
+    lb.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{lfilter=b.dataset.f;library()});const ib=$('impB');if(ib)ib.onclick=impStart;
     lb.querySelectorAll('.shf [data-bk]').forEach(b=>b.onclick=()=>pullBook(b));sampleSpines(items)}
   if(ltab==='lists'){const m=ym(today()),goal=S.goals[m]||0,readM=ent.filter(([,l])=>l.st==='read'&&l.fin&&ym(l.fin)===m).map(([w])=>W[w]);
     lb.innerHTML=`<div class="goal"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b>هدف ${MONTHS[+m.slice(5)-1]}</b><div class="sub">${goal?`قرأت ${num(readM.length)} من ${num(goal)}`:'حدد كم كتاب تبي تقرأ هالشهر'}</div></div>
@@ -811,13 +812,14 @@ function restOffer(host,m){if(!m.chosen||m.restDone||!host.isConnected)return;co
 function openReveal(){location.hash='#advisor'}
 
 /*@SOCIAL@*/
+/*@IMPORT@*/
 /* ================= ROUTER ================= */
 function route(keep){if(ACC&&PROF&&PROF.id===ACC.id){const j=JSON.stringify(PROF);if(j!==route.pj){route.pj=j;profCache.set(PROF)}}const h=location.hash.slice(1)||'home';if(!keep)closeSheet();let v=h.split('-')[0];if(v==='reveal'){location.replace('#advisor');return}if((v==='book'||v==='author')&&MORE.need(h))return;route.cur=v;FACE_N=0;document.documentElement.classList.toggle('ptr-on',v==='home');document.querySelector('.sb-ov')?.remove();document.documentElement.classList.remove('sb-lock');
-  const TAB={home:'home',advisor:'advisor',browse:'browse',cat:'browse',author:'browse',scan:'browse',library:'library',me:'me',settings:'me',edit:'me',inbox:'me',dm:'me',admin:'me',notifs:'me'};
+  const TAB={home:'home',advisor:'advisor',browse:'browse',cat:'browse',author:'browse',scan:'browse',library:'library',import:'library',me:'me',settings:'me',edit:'me',inbox:'me',dm:'me',admin:'me',notifs:'me'};
   /* a book or a reader's page belongs to the tab you opened it from (your own page belongs to «حسابي») */
   let tab=TAB[v]||((v==='u'&&PROF&&PROF.username&&h.slice(2).toLowerCase()===PROF.username)||(v==='shelf'&&PROF&&PROF.username&&h.split('-').slice(2).join('-').toLowerCase()===PROF.username)?'me':route.tab||'home');route.tab=tab;
   document.querySelectorAll('.tabbar a[data-v]').forEach(a=>{a.dataset.v===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
-  if(v==='home')home();else if(v==='advisor')advisor();else if(v==='browse')browse();else if(v==='library')library(h.split('-')[1]||'shelf');
+  if(v==='home')home();else if(v==='advisor')advisor();else if(v==='browse')browse();else if(v==='library')library(h.split('-')[1]||'shelf');else if(v==='import')importPage();
   else if(v==='book')bookPage(h.slice(5));else if(v==='u')userPage(decodeURIComponent(h.slice(2)));else if(v==='me')mePage();else if(v==='settings')settingsPage(h.split('-')[1]);else if(v==='edit')editPage();else if(v==='inbox')inboxPage();else if(v==='notifs')notifsPage();else if(v==='admin')adminPage();else if(v==='dm')dmPage(decodeURIComponent(h.slice(3)));else if(v==='shelf'){const kd=h.split('-')[1];shelfPage(kd,decodeURIComponent(h.slice(7+kd.length)))}else if(v==='author')authorPage(h.slice(7));else if(v==='cat'){const[,k,i]=h.split('-');catPage(k,i!=null?+i:null)}else{location.hash='#home';return}
   if(!keep)scrollTo(0,0)}
 function render(keep){const y=scrollY;route(!!keep);if(keep)scrollTo(0,y)}
@@ -853,6 +855,8 @@ if(window.visualViewport){let full=visualViewport.height;visualViewport.addEvent
    if(route.cur==='home')render(true);hide();busy=0},{passive:true})}
 route();
 authBoot();
+/* a library import left running carries on (see client/import.js) */
+setTimeout(impResume,2500);addEventListener('bookly-auth',()=>setTimeout(()=>{if(IMP.job&&IMP.job.phase!=='done')impRun()},1500));
 /* the rest of the catalogue, once the first screen is up */
 (window.requestIdleCallback||setTimeout)(()=>MORE.load(),{timeout:1500});
 /* No flicker on redraw: right after launch the page redraws several times (saved copy, sign-in, library sync, profile).

@@ -941,3 +941,41 @@ html.ptr-on{overscroll-behavior-y:contain}
 @keyframes ptrs{to{transform:rotate(270deg)}}
 @media (min-width:900px){.ptr{display:none}}
 @media (prefers-reduced-motion:reduce){.ptr.spin circle{stroke-dashoffset:0}}
+
+/* ===== library import (#import, DESIGN_SYSTEM §4C) ===== */
+.imp-in{font-size:15px;line-height:1.6;color:var(--mut);margin:4px 0 16px}
+.imp-src{display:flex;align-items:center;gap:12px;padding:16px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.imp-src.on{box-shadow:inset 0 0 0 2px var(--ink)}
+.imp-src-ic{flex:none;width:36px;height:36px;border-radius:12px;background:var(--soft);display:grid;place-items:center}
+.imp-src-ic svg,.imp-drop svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.imp-src-t{flex:1;min-width:0}.imp-src-t b{display:block;font-size:15px}.imp-src-t small{display:block;font-size:13px;line-height:1.5;color:var(--mut)}
+.imp-src-ok{flex:none;font-size:15px}
+.imp-drop{display:grid;justify-items:center;gap:4px;margin-top:12px;padding:24px 16px;border:1.5px dashed var(--line);border-radius:18px;text-align:center;cursor:pointer;position:relative}
+.imp-drop svg{width:24px;height:24px;margin-bottom:4px}.imp-drop b{font-size:15px}.imp-drop small{font-size:13px;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.imp-drop.bad{border-color:var(--acc)}
+.imp-drop:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.imp-err{font-size:13px;line-height:1.5;color:var(--acc-ink);margin:8px 0 0}
+.imp-ok,.imp-note{font-size:13px;line-height:1.5;color:var(--mut);margin:8px 0 0}
+.imp-rvsw{margin-top:12px}
+.imp-foot{display:grid;gap:12px;margin-top:24px}
+.imp-foot .btn[disabled]{opacity:.45}
+.imp-own{justify-self:center;font-size:14px;min-height:44px}
+.imp-run{min-height:calc(100dvh - 260px);display:flex;flex-direction:column;justify-content:center}
+.imp-run h1{font-size:24px;line-height:1.25;margin:0}
+.imp-of{font-size:13px;color:var(--mut);margin:4px 0 12px}
+.imp-prog{height:10px;border-radius:999px;background:var(--soft);overflow:hidden}
+.imp-prog i{display:block;height:100%;border-radius:inherit;background:var(--ink);transition:width .3s}
+.imp-cnt{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:13px;color:var(--mut)}
+.imp .kpi{margin-top:4px}
+.imp-go .chev{width:18px;height:18px;fill:none;stroke:var(--mut);stroke-width:1.8;flex:none}
+.imp-ch{margin-top:12px;padding:16px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.imp-ch-q b{display:block;font-size:15px}.imp-ch-q small{display:block;font-size:13px;color:var(--mut)}
+.imp-ch-c{display:grid;gap:8px;margin-top:12px}
+.imp-pick{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;text-align:start;cursor:pointer}
+.imp-pick b{display:block;font-size:14px}.imp-pick small{display:block;font-size:12px;color:var(--mut)}
+.imp-pick-cv{flex:none;width:40px;aspect-ratio:2/3;border-radius:3px 7px 7px 3px;overflow:hidden;background:var(--soft)}
+.imp-pick-cv .bk{width:100%;height:100%}
+.imp-none{justify-self:start}
+.imp-miss .row{flex-wrap:nowrap}
+.imp-miss .row-t{flex:1;min-width:0;font-size:15px}.imp-miss .row-t small{display:block;font-size:13px;color:var(--mut)}
+.imp-req{flex:none;font-size:13px;color:var(--mut);padding-inline:8px}

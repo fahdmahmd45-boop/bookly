@@ -54,4 +54,6 @@ export async function screen(texts: string[]): Promise<Screen[]> {
   }
 }
 
-export const txt = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+\n/g, '\n').trim().slice(0, max) : '');
+// review text as plain text: control and direction-override characters removed (line breaks kept), trimmed, capped
+export const txt = (v: unknown, max: number) => (typeof v === 'string'
+  ? v.replace(/[\u0000-\u0009\u000B\u000C\u000E-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/g, '').replace(/\s+\n/g, '\n').trim().slice(0, max) : '');

@@ -5,11 +5,11 @@ import { copyFile, mkdir } from 'node:fs/promises';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 
-const files = ['app', 'reveal', 'share'];
+const files = ['app', 'reveal', 'share', 'impw'];   // impw: the library-import file reader (a Web Worker)
 const out = {};
 for (const f of files) {
   let src = await readFile(`client/${f}.js`, 'utf8');
-  if (f === 'app') src = src.replace('/*@SOCIAL@*/', await readFile('client/social.js', 'utf8'));
+  if (f === 'app') src = src.replace('/*@SOCIAL@*/', await readFile('client/social.js', 'utf8')).replace('/*@IMPORT@*/', await readFile('client/import.js', 'utf8'));
   const { code } = await transform(src, { minify: true, target: 'es2020', legalComments: 'none', charset: 'utf8' });
   await writeFile(`public/${f}.js`, code);
   out[f] = createHash('sha1').update(code).digest('hex').slice(0, 10);

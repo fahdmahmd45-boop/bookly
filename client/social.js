@@ -260,7 +260,8 @@ function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
      +grp(T('g.prefs'),seg(T('theme'),'','th',[['auto',T('th.auto')],['light',T('th.light')],['dark',T('th.dark')]],theme())
        +(ACC?`<label class="row sw-row"><span class="row-i">${BELL}</span><span class="row-t">${T('push')}<small id="pushN">${T('push.sub')}</small></span><input type="checkbox" class="sw" id="swPush" aria-label="${T('push')}"></label>`:'')
        +row('sLang',GLOBEI,T('lang'),T('lang.sub'),UIL==='en'?'English':'العربية')
-       +row('sLikes',SPARK,T('interests'),T('interests.sub'),likesN?T('picked',num(likesN)):T('none')))
+       +row('sLikes',SPARK,T('interests'),T('interests.sub'),likesN?T('picked',num(likesN)):T('none'))
+       +row('sImp',IMPI,T('imp'),T('imp.sub')))
      +(ACC?grp(T('g.privsec'),(p&&p.username?row('sPriv',SHIELD,T('privacy'),T('privacy.sub')):'')+row('sAcc',LOCK,T('signsec'),T('signsec.sub'))):'')
      +(ACC?`<div id="admSlot"></div>`+grp('',row('sOut',OUT,T('logout'),'','',{noChev:1}),'','solo-g')
        +grp('',row('sDel',TRASH,T('del'),T('del.sub'),'',{danger:1}),T('del.hint'),'del'):grp(T('g.device'),wipeRow()));
@@ -284,7 +285,7 @@ function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
   const wipe=$('wipe');if(wipe)wipe.onclick=()=>{if(wipe.dataset.armed){wipeDevice();location.hash='#home'}else{wipe.dataset.armed=1;wipe.querySelector('.row-t').firstChild.textContent=T('wipe.confirm')}};
   if(!sub){
     q('[data-th]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.th);q('[data-th]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-    $('sLang').onclick=()=>{location.hash='#settings-lang'};$('sLikes').onclick=()=>likesSheet();
+    $('sLang').onclick=()=>{location.hash='#settings-lang'};$('sLikes').onclick=()=>likesSheet();$('sImp').onclick=impStart;
     {const sw=$('swPush'),pn=$('pushN');if(sw&&A&&A.pushState){const say=st=>{sw.checked=st==='on';sw.disabled=st==='unsupported';pn.textContent=st==='need-install'?T('push.install'):st==='denied'?T('push.denied'):st==='unsupported'?T('push.unsup'):T('push.sub')};
       A.pushState().then(say);
       sw.onchange=async()=>{const on=sw.checked;sw.disabled=true;try{const st=on?await A.pushOn():await A.pushOff();say(st);if(on&&st==='on')toast(T('push.okT'));else if(on&&st==='need-install')toast(T('push.installT'))}catch(e){sw.checked=!on;toast(T('push.failT'))}sw.disabled=false}}}
