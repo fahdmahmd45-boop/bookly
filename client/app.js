@@ -337,14 +337,13 @@ function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0
   <a class="search big" href="#browse" id="hs" style="text-decoration:none"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>ابحث بالعنوان، الكاتب، الموضوع أو ISBN</a>
   <div class="adv">${advWall()}<h2>شريك القراءة</h2><p>قل له وش في بالك، يسألك كم سؤال لين يفهمك، وبعدها يحط لك ٣ كتب ملفوفة على رف، وتقشّرها بنفسك.</p>
    <div class="chips"><button class="chip pri" data-ask="${ABOUT_Q}">${ABOUT_Q}</button>${['أبي كتاب عن السياسة','أبي أقرأ شعر','مبتدئ في الذكاء الاصطناعي','رواية غامضة وقصيرة'].map(q=>`<button class="chip" data-ask="${esc(q)}">${q}</button>`).join('')}</div></div>
-  ${reading.length?`<div class="sec"><h2>تقرأه الحين</h2><a href="#library">مكتبتي</a></div><div class="hrow">${reading.map(card).join('')}</div>`:''}
-  ${goal?`<div class="sec"><h2>هدف ${MONTHS[+m.slice(5)-1]}</h2><a href="#library">مكتبتي</a></div><div class="goal"><b>${num(readM)} من ${num(goal)} كتب</b><div class="bar"><i style="width:${Math.min(100,readM/goal*100)}%"></i></div></div>`:''}
   <div class="sec"><h2>${PICKS&&PICKS.community?'مختارات القرّاء':'مختارات الأسبوع'}</h2><span class="sec-n">${PICKS&&PICKS.community?'من تفاعلكم · ':''}تتجدد كل أحد</span></div><div class="hrow">${feat.map(wide).join('')}</div>
   <div class="sec"><h2>${hasP?'لك، على ذوقك':'ابدأ من هنا'}</h2></div><div class="hrow">${fy.map(card).join('')}</div>
   <div class="sec"><h2>التصنيفات</h2><a href="#browse">الكل</a></div>
   <div class="tiles">${CATS.slice(0,8).map(([k,n],i)=>`<a class="tile" href="#cat-${k}" style="background:${PAL[i*3%PAL.length]}">${catIcon(k)}<span>${n}<small style="display:block">${num(catalog().filter(w=>catOf(w).includes(k)).length)} كتاب</small></span></a>`).join('')}</div>
+  ${reading.length?`<div class="sec"><h2>تقرأه الحين</h2><a href="#library">مكتبتي</a></div><div class="hrow">${reading.map(card).join('')}</div>`:''}
+  ${goal?`<div class="sec"><h2>هدف ${MONTHS[+m.slice(5)-1]}</h2><a href="#library">مكتبتي</a></div><div class="goal"><b>${num(readM)} من ${num(goal)} كتب</b><div class="bar"><i style="width:${Math.min(100,readM/goal*100)}%"></i></div></div>`:''}
   ${rated.length?`<div class="sec"><h2>الأعلى في تقييمك</h2></div><div class="hrow">${rated.map(card).join('')}</div>`:''}
-${(()=>{const rare=WORKS.filter(w=>!w.custom&&Object.values(w.eds).some(e=>e.rare));return rare.length?`<div class="sec"><h2>طبعات نادرة</h2><span class="sub">طبعات تحققنا من ندرتها</span></div><div class="hrow">${rare.map(card).join('')}</div>`:''})()}
   <div class="sec"><h2>أُضيفت حديثًا</h2></div><div class="hrow">${recent.map(card).join('')}</div>
   </section>`;
   v.querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>{location.hash='#advisor';setTimeout(()=>send(b.dataset.ask),50)})}
