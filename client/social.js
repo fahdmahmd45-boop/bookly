@@ -36,6 +36,9 @@ const MON=['يناير','فبراير','مارس','أبريل','مايو','يو�
 async function loadProfile(){if(!ACC||!SA())return;try{const was=JSON.stringify(PROF);PROF=await SA().me();if(PROF){profCache.set(PROF);if(ACC)ACC.pl=true;rmFlush()}if(route.cur!=='u'&&JSON.stringify(PROF)!==was)render(true)}catch(e){}}
 // Pro mark (spec 4E): one shared mark after a reader's name, wherever a name is shown. is_pro is set by an admin only.
 const PRO='<svg viewBox="0 0 16 16" class="pro" role="img" aria-label="Pro"><circle cx="8" cy="8" r="8"/><path d="M4 3h8v10l-4-2.8L4 13z"/></svg>';
+const BUGI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2"/><circle cx="12" cy="16.8" r=".6" style="fill:currentColor"/></svg>';
+const BOOKQ='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/><path d="M12 7.5v6M9 10.5h6"/></svg>';
+const HELPI='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.2-2.5 3.8"/><circle cx="12" cy="17.2" r=".6" style="fill:currentColor"/></svg>';
 const TOURI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
 const PRO_I='<svg viewBox="0 0 16 16" class="pro-i" aria-hidden="true"><circle cx="8" cy="8" r="8"/><path d="M4 3h8v10l-4-2.8L4 13z"/></svg>';
 const CHAT_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>',PAL_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.8 2-1.8 0-1.4-1.3-1.7-1.3-3 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>';
@@ -336,18 +339,25 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
 function paintBadges(){reqBadge(BADGE.req+BADGE.dm+(BADGE.nt||0));document.querySelectorAll('[data-dmn]').forEach(e=>e.textContent=BADGE.dm?num(BADGE.dm):'');document.querySelectorAll('[data-ntn]').forEach(e=>e.textContent=BADGE.nt?num(BADGE.nt):'')}
 function reqBadge(n){const t=document.querySelector('.tabbar [data-v=me]');if(t)t.dataset.n=n?num(n):''}
 
-/* ---------- settings: #settings, #settings-lang, #settings-privacy, #settings-account ----------
+/* each app language is named in itself (العربية, English), so a reader who can't read the current one can still switch back */
+const ownName=l=>{try{return new Intl.DisplayNames([l],{type:'language'}).of(l)}catch(e){return l==='ar'?'العربية':'English'}};
+/* the one address readers write to; every «help» row opens it with a subject and a footer (app version, account, language) */
+const CONTACT='bookslee.sa@gmail.com';
+const mailto=k=>{const p=PROF,plat=/iPhone|iPad|iPod/.test(navigator.userAgent)?'iOS':/Android/.test(navigator.userAgent)?'Android':'Web';
+  const foot=['','','— '+T('c.line'),'Booksle '+String((window.BOOKLY_V||{}).app||'').slice(0,6)+' · '+plat+' · '+UIL,(p&&p.username?'@'+p.username:ACC?ACC.email:T('c.guest'))].join('\n');
+  return 'mailto:'+CONTACT+'?subject='+encodeURIComponent('Booksle · '+T(k))+'&body='+encodeURIComponent(foot)};
+/* ---------- settings: #settings, #settings-lang, #settings-privacy, #settings-account, #settings-help ----------
    The main page holds settings only (navigation lives in «حسابي», the inbox and search). What changes often sits on top;
    what rarely changes sits in a sub-page. «حذف الحساب» stays one tap from here (Apple 5.1.1(v)) but apart from the rest. */
 function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
-  if(sub&&!['lang','privacy','account','pro'].includes(sub)){location.replace('#settings');return}
+  if(sub&&!['lang','privacy','account','pro','help'].includes(sub)){location.replace('#settings');return}
   if((sub==='privacy'&&!(ACC&&p&&p.username))||(sub==='account'&&!ACC)){if(ACC&&!p&&sub==='privacy'){loadProfile().then(()=>{if(route.cur==='settings')settingsPage(sub)})}else location.replace('#settings');if(!(ACC&&!p))return}
   const row=(id,ic,label,sub,val,o)=>{o=o||{};return `<button class="row${o.danger?' danger':''}" id="${id}"><span class="row-i">${ic}</span><span class="row-t">${label}${sub?`<small>${sub}</small>`:''}</span>${val!=null&&val!==''?`<span class="row-v">${val}</span>`:''}${o.noChev?'':CHEV}</button>`};
   const seg=(label,sub,key,opts,cur)=>`<div class="row col"><span class="row-t">${label}${sub?`<small>${sub}</small>`:''}</span><div class="seg" role="group" aria-label="${label}">${opts.map(([k,l])=>`<button data-${key}="${k}" aria-pressed="${cur===k}">${l}</button>`).join('')}</div></div>`;
   const grp=(h,body,hint,cls)=>`${h?`<div class="grp-h">${h}</div>`:''}<div class="grp-b${cls?' '+cls:''}">${body}</div>${hint?`<p class="grp-n">${hint}</p>`:''}`;
   const remOn=(()=>{try{return localStorage.getItem('bookly-remember')!=='0'}catch(e){return true}})();
   const wipeRow=()=>row('wipe',TRASH,T('wipe'),ACC?T('wipe.acc'):T('wipe.guest'),'',{danger:1,noChev:1});
-  const title={lang:T('lang'),privacy:T('privacy'),account:T('signsec'),pro:'Booksle Pro'}[sub]||T('set.title');
+  const title={lang:T('lang'),privacy:T('privacy'),account:T('signsec'),pro:'Booksle Pro',help:T('help')}[sub]||T('set.title');
   const isPro=!!(ACC&&p&&p.is_pro);
   let body='';
   if(!sub){const likesN=S.likes.length;
@@ -360,14 +370,19 @@ function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
        +row('sLikes',SPARK,T('interests'),T('interests.sub'),likesN?T('picked',num(likesN)):T('none'))
        +row('sImp',IMPI,T('imp'),T('imp.sub'))+(ACC?row('sTour',TOURI,T('tour.again'),T('tour.sub')):''))
      +(ACC?grp(T('g.privsec'),(p&&p.username?row('sPriv',SHIELD,T('privacy'),T('privacy.sub')):'')+row('sAcc',LOCK,T('signsec'),T('signsec.sub'))):'')
+     +grp('',row('sHelp',HELPI,T('help'),T('help.sub')),'','solo-g')
      +(ACC?`<div id="admSlot"></div>`+grp('',row('sOut',OUT,T('logout'),'','',{noChev:1}),'','solo-g')
        +grp('',row('sDel',TRASH,T('del'),T('del.sub'),'',{danger:1}),T('del.hint'),'del'):grp(T('g.device'),wipeRow()));
   }else if(sub==='pro'){const ac=accent(),feat=[[PRO_I,'pro.f1'],[CHAT_I,'pro.f2'],[PAL_I,'pro.f3'],[BARS_I,'pro.f4',1],[CARD_I,'pro.f5',1]];
     body=`<div class="st-sub"><div class="pro-hero">${PRO_I}<b>Booksle Pro</b><span>${isPro?T('pro.on'):T('pro.price')}</span></div>`
       +grp(T('pro.g.feat'),feat.map(([ic,k,soon])=>`<div class="row"><span class="row-i">${ic}</span><span class="row-t">${T(k)}<small>${T(k+'s')}</small></span>${soon?`<span class="soon">${T('soon')}</span>`:''}</div>`).join(''))
       +grp(T('pro.g.theme'),`<div class="row col"><span class="row-t">${T('pro.theme')}<small>${isPro?T('pro.theme.sub'):T('pro.theme.lock')}</small></span><div class="acc-sw" role="radiogroup" aria-label="${T('pro.theme')}">${ACCENTS.map(k=>`<button type="button" role="radio" class="acc-${k}" data-acc="${k}" aria-checked="${ac===k}" aria-label="${T('acc.'+k)}"${isPro?'':' disabled'}>${!isPro&&k!=='coral'?LOCK:''}</button>`).join('')}</div></div>`,isPro?'':T('pro.foot'))+`</div>`;
+  }else if(sub==='help'){const mr=(k,ic)=>`<a class="row" href="${esc(mailto(k))}"><span class="row-i">${ic}</span><span class="row-t">${T(k)}<small>${T(k+'.sub')}</small></span>${CHEV}</a>`;
+    body=`<div class="st-sub">`+grp(T('g.contact'),mr('c.bug',BUGI)+mr('c.idea',SPARK)+mr('c.acc',LOCK)+mr('c.other',MAIL),T('c.hint'))
+      +grp('',`<div class="row"><span class="row-i">${MAIL}</span><span class="row-t">${T('c.mail')}<small dir="ltr">${CONTACT}</small></span><button type="button" class="btn sm" id="cCopy">${T('c.copy')}</button></div>`)
+      +grp('',row('cReq',BOOKQ,T('c.req'),T('c.req.sub')))+`</div>`;
   }else if(sub==='lang'){
-    body=`<div class="st-sub">`+grp('',seg(T('applang'),T('applang.sub'),'ui',[['ar','العربية'],['en',EN_READY?'English':`English <span class="soon">${T('soon')}</span>`]],UIL),T('applang.hint'))
+    body=`<div class="st-sub">`+grp('',seg(T('applang'),T('applang.sub'),'ui',[['ar',ownName('ar')],['en',EN_READY?ownName('en'):`${ownName('en')} <span class="soon">${T('soon')}</span>`]],UIL),T('applang.hint'))
       +grp('',seg(T('booklang'),T('booklang.sub'),'lang',[['ar',T('bl.ar')],['en','English'],['both',T('bl.both')]],S.lang),T('booklang.hint'))+`</div>`;
   }else if(sub==='privacy'){const ev=[['everyone',T('everyone')],['nobody',T('nobody')]];
     body=`<div class="st-sub">`+grp(T('g.yours'),`<label class="row sw-row"><span class="row-i">${LOCK}</span><span class="row-t">${T('priv')}<small id="pvn"></small></span><input type="checkbox" class="sw" id="swPriv" aria-label="${T('priv')}" ${p.is_private?'checked':''}></label>`)
@@ -386,7 +401,7 @@ function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
   const wipe=$('wipe');if(wipe)wipe.onclick=()=>{if(wipe.dataset.armed){wipeDevice();location.hash='#home'}else{wipe.dataset.armed=1;wipe.querySelector('.row-t').firstChild.textContent=T('wipe.confirm')}};
   if(!sub){
     q('[data-th]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.th);q('[data-th]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-    $('sPro').onclick=()=>{location.hash='#settings-pro'};$('sLang').onclick=()=>{location.hash='#settings-lang'};$('sLikes').onclick=()=>likesSheet();$('sImp').onclick=impStart;{const tb=$('sTour');if(tb)tb.onclick=()=>{location.hash='#home';setTimeout(tourStart,250)}}
+    $('sPro').onclick=()=>{location.hash='#settings-pro'};$('sHelp').onclick=()=>{location.hash='#settings-help'};$('sLang').onclick=()=>{location.hash='#settings-lang'};$('sLikes').onclick=()=>likesSheet();$('sImp').onclick=impStart;{const tb=$('sTour');if(tb)tb.onclick=()=>{location.hash='#home';setTimeout(tourStart,250)}}
     {const sw=$('swPush'),pn=$('pushN');if(sw&&A&&A.pushState){const say=st=>{sw.checked=st==='on';sw.disabled=st==='unsupported';pn.textContent=st==='need-install'?T('push.install'):st==='denied'?T('push.denied'):st==='unsupported'?T('push.unsup'):T('push.sub')};
       A.pushState().then(say);
       sw.onchange=async()=>{const on=sw.checked;sw.disabled=true;try{const st=on?await A.pushOn():await A.pushOff();say(st);if(on&&st==='on')toast(T('push.okT'));else if(on&&st==='need-install')toast(T('push.installT'))}catch(e){sw.checked=!on;toast(T('push.failT'))}sw.disabled=false}}}
@@ -399,6 +414,9 @@ function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
     return}
   if(sub==='pro'&&ACC&&!p)loadProfile().then(()=>{if(route.cur==='settings'&&location.hash==='#settings-pro'&&PROF)settingsPage('pro')});
   if(sub==='pro'){q('[data-acc]').forEach(b=>b.onclick=()=>{if(!isPro)return;setAccent(b.dataset.acc);q('[data-acc]').forEach(x=>x.setAttribute('aria-checked',x===b))});return}
+  if(sub==='help'){
+    $('cCopy').onclick=async()=>{try{await navigator.clipboard.writeText(CONTACT);toast(T('c.copied'))}catch(e){location.href='mailto:'+CONTACT}};
+    $('cReq').onclick=()=>requestSheet('');return}
   if(sub==='lang'){
     q('[data-ui]').forEach(b=>b.onclick=()=>{const l=b.dataset.ui;if(l===UIL)return;if(!EN_READY){toast(T('soonT'));return}q('[data-ui]').forEach(x=>x.setAttribute('aria-pressed',x===b));setUiLang(l)});
     q('[data-lang]').forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;save();q('[data-lang]').forEach(x=>x.setAttribute('aria-pressed',x===b))});return}
