@@ -73,9 +73,10 @@ async function olByIsbn(is) {
     year: year4(v.publish_date), subjects: (v.subjects || []).map((s) => s.name || s), isbn: is, covers: [`https://covers.openlibrary.org/b/isbn/${is}-L.jpg?default=false`] };
 }
 async function olSearch(title, author) {
-  const u = `https://openlibrary.org/search.json?title=${encodeURIComponent(title)}${author ? `&author=${encodeURIComponent(author)}` : ''}&limit=5&fields=title,author_name,isbn,subject,cover_i,first_publish_year,publisher,number_of_pages_median,language`;
-  return ((await get(u, J))?.docs || []).map((d) => ({ src: 'openlibrary', title: d.title, authors: d.author_name || [], publisher: d.publisher?.[0], pages: d.number_of_pages_median,
-    year: d.first_publish_year ? String(d.first_publish_year) : null, subjects: d.subject || [], langs: d.language || [], isbn: (d.isbn || []).map(isbn13).find(Boolean) || null,
+  const u = `https://openlibrary.org/search.json?title=${encodeURIComponent(title)}${author ? `&author=${encodeURIComponent(author)}` : ''}&limit=5&fields=title,author_name,subject,cover_i,first_publish_year,number_of_pages_median,language`;
+  // a search hit is the work, not one edition: its ISBN and publisher lists mix every edition and language, so neither is kept
+  return ((await get(u, J))?.docs || []).map((d) => ({ src: 'openlibrary', title: d.title, authors: d.author_name || [], pages: d.number_of_pages_median,
+    year: d.first_publish_year ? String(d.first_publish_year) : null, subjects: d.subject || [], langs: d.language || [], isbn: null,
     covers: d.cover_i ? [`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg?default=false`] : [] }));
 }
 function gbVolume(it) {

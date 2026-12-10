@@ -5,8 +5,6 @@ name: Book requests
 # A request that can't be added on its own stays in the admin page with the reason. Runs three times an hour and
 # stops at once when nothing is waiting.
 on:
-  push:                      # TEST ONLY (removed before this reaches main): a real run for the two test readers only
-    branches: [requests-auto]
   schedule:
     - cron: '7,27,47 * * * *'
   workflow_dispatch:
@@ -45,18 +43,17 @@ jobs:
         id: q
         run: echo "n=$(node scripts/import/requests.mjs waiting)" >> "$GITHUB_OUTPUT"
       - name: Image tools
-        if: steps.q.outputs.n != '0'
+        if: steps.q.outputs.n != '0' || github.event_name == 'workflow_dispatch'
         run: npm i --no-save --no-audit --no-fund sharp@0.34
-      - name: Cover fingerprints
-        if: steps.q.outputs.n != '0'
-        run: node scripts/import/requests.mjs hashes --limit ${{ github.event_name == 'push' && '300' || '2500' }}
+      - name: Cover fingerprints   # a manual run does this even when no request is waiting
+        if: steps.q.outputs.n != '0' || github.event_name == 'workflow_dispatch'
+        run: node scripts/import/requests.mjs hashes --limit 2500
       - name: Requests
         env:
           LIMIT: ${{ github.event.inputs.limit || '20' }}
           DRY: ${{ github.event.inputs.dry }}
           ONLY: ${{ github.event.inputs.user }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "push" ]; then DRY=false; ONLY=cad4727e-8cbb-4175-ac39-4d71101f9efc,4165ca8b-254f-4150-9e4b-b55df8b10bc6; fi
           set -- run --limit "$LIMIT"
           [ "$DRY" = "true" ] && set -- "$@" --dry
           [ -n "$ONLY" ] && set -- "$@" --user "$ONLY"
