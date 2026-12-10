@@ -1195,3 +1195,7 @@ svg.pro{display:inline-block;width:.75em;height:.75em;min-width:12px;min-height:
 @keyframes tourIn{from{opacity:0}}@keyframes tourUp{from{transform:translateY(24px);opacity:0}}
 @media (min-width:900px){.tour-rate{top:auto;bottom:50%;transform:translateY(50%);left:50%;right:auto;width:480px;margin-left:-240px;max-height:calc(100vh - 48px);border-radius:24px;animation:tourIn .18s ease-out}}
 @media (prefers-reduced-motion:reduce){.tour-spot{transition:none}.tour-rate{animation:tourIn .18s}}
+/* Sheets with a live search (book picker, find readers, send to): on phones the sheet keeps one height from the start,
+   so results arriving don't grow it upward and push the field out of view under the keyboard; the field stays pinned. */
+@media (max-width:899px){.sheet.sh-q{height:88vh;height:88dvh}
+ .sheet.sh-q input[data-live]{position:sticky;top:0;z-index:2;box-shadow:0 -10px 0 var(--bg),0 8px 12px -10px var(--bg)}}

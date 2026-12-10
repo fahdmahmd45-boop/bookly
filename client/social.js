@@ -383,7 +383,7 @@ async function requestsSheet(){openSheet(shHead('طلبات المتابعة')+'
   q('[data-ok]').forEach(b=>b.onclick=async()=>{try{await SA().acceptFollower(b.dataset.ok);b.closest('.ul-row').remove();toast('وافقت')}catch(e){toast('ما قدرنا')}});
   q('[data-no]').forEach(b=>b.onclick=async()=>{try{await SA().removeFollower(b.dataset.no);b.closest('.ul-row').remove()}catch(e){toast('ما قدرنا')}})}
 
-function findReadersSheet(){openSheet(shHead('ابحث عن قرّاء')+`<input class="search" id="fq" dir="auto" placeholder="@يوزر أو اسم" style="margin:0 0 10px" autocomplete="off"><div id="fr"><p class="sub">اكتب حرفين على الأقل.</p></div>`);
+function findReadersSheet(){openSheet(shHead('ابحث عن قرّاء')+`<input class="search" id="fq" data-live dir="auto" placeholder="@يوزر أو اسم" style="margin:0 0 10px" autocomplete="off"><div id="fr"><p class="sub">اكتب حرفين على الأقل.</p></div>`);
   let t,seq=0;$('fq').oninput=e=>{clearTimeout(t);const q=e.target.value.trim();t=setTimeout(async()=>{const me=++seq;if(q.replace('@','').length<2){$('fr').innerHTML='<p class="sub">اكتب حرفين على الأقل.</p>';return}
     let r=[];try{r=await SA().rpc('search_users',{q})}catch(x){}if(me!==seq)return;ucache(r);
     $('fr').innerHTML=r.length?r.map(x=>`<a class="ul-row" href="#u-${esc(x.username)}" data-close>${avatarHTML(x)}<span><b>${nameHTML(x)}${x.is_private?LOCK:''}</b><small dir="ltr">@${esc(x.username)}</small></span></a>`).join(''):'<p class="sub">ما لقينا أحد بهذا الاسم.</p>'},300)}}
@@ -398,7 +398,7 @@ async function shareToChat(id){const w=W[id];if(!w)return;
   if(!ACC){toast('سجّل دخول عشان ترسل الكتاب لأصحابك',{h:'#me',t:'دخول'});return}
   if(!PROF){await loadProfile()}
   if(!PROF||!PROF.username){usernameSheet(()=>shareToChat(id));return}
-  openSheet(shHead('أرسله لـ')+`<input class="search" id="scq" dir="auto" placeholder="@يوزر أو اسم" style="margin:0 0 10px" autocomplete="off"><div class="sh-pick" id="scl"><div class="up-load"><i></i></div></div>`);
+  openSheet(shHead('أرسله لـ')+`<input class="search" id="scq" data-live dir="auto" placeholder="@يوزر أو اسم" style="margin:0 0 10px" autocomplete="off"><div class="sh-pick" id="scl"><div class="up-load"><i></i></div></div>`);
   const row=x=>`<button data-u="${esc(x.username)}">${avatarHTML(x)}<span><b>${nameHTML(x)}</b><small dir="ltr">@${esc(x.username)}</small></span></button>`;
   let recent=[];try{recent=await SA().rpc('dm_threads')}catch(e){}ucache(recent);
   const show=list=>{const el=$('scl');if(!el)return;el.innerHTML=list.length?list.map(row).join(''):'<p class="sub">ابحث بيوزر صاحبك.</p>';

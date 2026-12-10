@@ -281,7 +281,7 @@ function related(ak){const mine=catalog().filter(w=>w.ak===ak),cs=new Set(mine.f
 
 /* ================= SHEET ================= */
 let lastFocus=null;
-function openSheet(html){stopScan();lastFocus=document.activeElement;$('sheetIn').innerHTML=html;$('sheet').scrollTop=0;$('scrim').classList.add('on');$('sheet').classList.add('on');/* the page behind can't take focus or taps while a sheet is open */{const ap=document.querySelector('.app');if(ap)ap.inert=true}setTimeout(()=>{const f=$('sheet').querySelector('input,button,a');f&&f.focus({preventScroll:true})},60)}
+function openSheet(html){stopScan();lastFocus=document.activeElement;$('sheetIn').innerHTML=html;$('sheet').classList.toggle('sh-q',!!$('sheetIn').querySelector('input[data-live]'));$('sheet').scrollTop=0;$('scrim').classList.add('on');$('sheet').classList.add('on');/* the page behind can't take focus or taps while a sheet is open */{const ap=document.querySelector('.app');if(ap)ap.inert=true}setTimeout(()=>{const f=$('sheet').querySelector('input,button,a');f&&f.focus({preventScroll:true})},60)}
 function closeSheet(){stopScan();if(!$('sheet').classList.contains('on'))return;$('scrim').classList.remove('on');$('sheet').classList.remove('on');{const ap=document.querySelector('.app');if(ap)ap.inert=false}lastFocus&&lastFocus.focus&&lastFocus.focus({preventScroll:true})}
 $('scrim').onclick=closeSheet;$('sheet').addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeSheet()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
@@ -562,7 +562,7 @@ function startPick(){if(!ACC){toast('سجّل دخول عشان تسجّل جل�
   const R=libReading();if(R.length===1){sessStart(R[0].id);return}
   const row=w=>{const ed=edOf(w),l=L(w.id),sub=[l.pg?'وقفت عند صفحة '+num(l.pg):l.st==='reading'?'أقرأه الحين':l.st?ST_L[l.st]:aName(w,ed.lang),l.ls?'آخر جلسة '+lastAgo(l.ls.at):''].filter(Boolean).join(' · ');
     return `<button class="pk-row" data-pk="${esc(w.id)}"><span class="pk-c">${face(w,ed)}</span><span class="pk-t"><b>${esc(ed.t)}</b><small>${esc(sub)}</small></span><span class="pk-p" aria-hidden="true">${PLAY}</span></button>`};
-  openSheet(shHead('وش بتقرأ؟')+`<input class="search" id="pkq" dir="auto" placeholder="ابحث عن كتاب" autocomplete="off" style="margin:0 0 8px">
+  openSheet(shHead('وش بتقرأ؟')+`<input class="search" id="pkq" data-live dir="auto" placeholder="ابحث عن كتاب" autocomplete="off" style="margin:0 0 8px">
     <div id="pkl">${R.length?`<div class="pk-lbl">أقرأها الحين</div>${R.map(row).join('')}`:'<p class="sub">اكتب اسم الكتاب اللي بتقرأه.</p>'}</div>`);
   const wire=()=>$('pkl').querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{closeSheet();sessStart(b.dataset.pk)});wire();
   $('pkq').oninput=e=>{const q=norm(e.target.value.trim());if(q.length<2){$('pkl').innerHTML=R.length?`<div class="pk-lbl">أقرأها الحين</div>${R.map(row).join('')}`:'<p class="sub">اكتب اسم الكتاب اللي بتقرأه.</p>';wire();return}
