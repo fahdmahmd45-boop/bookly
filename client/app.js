@@ -230,7 +230,7 @@ function toggleWant(id){const w=W[id];if(!w)return;const st=L(id).st;if(st==='re
   if(st==='want'){setL(id,{st:null,at:null});toast('شلناه من «أبي أقرأها»')}else{setL(id,{st:'want',ed:edOf(w).lang});toast('انضاف لـ«أبي أقرأها»',{t:'شوف القائمة',h:wantHref()})}
   document.querySelectorAll(`[data-wq="${id}"]`).forEach(b=>{const on=L(id).st==='want';b.setAttribute('aria-pressed',on);if(on)popOnce(b);const sp=b.querySelector('span');if(sp)sp.textContent=on?'في قائمتك':'أبي أقرأه';b.setAttribute('aria-label',(on?'شيل «':'أضف «')+edOf(w).t+(on?'» من «أبي أقرأها»':'» لـ«أبي أقرأها»'))})}
 /* opt: the reader's own shelf, so the cover also gets «…» (book options). The play or want button keeps its corner. */
-const cardH=(w,opt)=>{const ed=edOf(w),r=L(w.id).r,q=L(w.id).st==='reading'?`<button type="button" class="wq pl-q" data-play="${w.id}" aria-label="ابدأ جلسة قراءة: ${esc(ed.t)}">${PLAY}</button>`:wantBtn(w.id);const wrap=q||opt;return `${wrap?`<div class="bcw"${opt?` data-lp="${w.id}"`:''}>`:''}<a class="bc" href="#book-${w.id}">${face(w,ed)}<b ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</b><span>${esc(aName(w,'ar'))}</span>${r?`<span class="st">${stars(r)}</span>`:`<span>${esc(gLabel(w))}${w.y&&typeof w.y==='number'?' · '+num(w.y):''}</span>`}</a>${q||''}${opt?bkoBtn(w.id,q?' alt':''):''}${wrap?'</div>':''}`};
+const cardH=(w,opt)=>{const ed=edOf(w),rd=L(w.id).st==='reading',r=!rd&&L(w.id).r,q=rd?`<button type="button" class="wq pl-q" data-play="${w.id}" aria-label="ابدأ جلسة قراءة: ${esc(ed.t)}">${PLAY}</button>`:wantBtn(w.id);const wrap=q||opt;return `${wrap?`<div class="bcw"${opt?` data-lp="${w.id}"`:''}>`:''}<a class="bc" href="#book-${w.id}">${rd?fillCover(w,ssPct(w),1,ed):face(w,ed)}<b ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</b><span>${esc(aName(w,'ar'))}</span>${rd?`<span class="bc-p">${pctLine(w)}</span>`:r?`<span class="st">${stars(r)}</span>`:`<span>${esc(gLabel(w))}${w.y&&typeof w.y==='number'?' · '+num(w.y):''}</span>`}</a>${q||''}${opt?bkoBtn(w.id,q?' alt':''):''}${wrap?'</div>':''}`};
 const card=w=>cardH(w);
 const wide=w=>{const ed=edOf(w);return `<a class="bw" href="#book-${w.id}" style="text-decoration:none;color:inherit">${face(w,ed)}<div><b ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</b><span>${esc(aName(w,'ar'))}</span><div class="meta"><i>${esc(gLabel(w))}</i>${typeof w.y==='number'?`<i>${num(w.y)}</i>`:''}${L(w.id).r?`<i style="color:var(--gold)">${stars(L(w.id).r)}</i>`:''}</div><p>${esc(w.d)}</p></div></a>`};
 const toast=(m,act)=>{const t=$('toast');if(act){t.innerHTML=`<span>${esc(m)}</span><a href="${act.h}">${esc(act.t)}</a>`;t.classList.add('act')}else{t.textContent=m;t.classList.remove('act')}t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),act?3800:2000)};
@@ -364,7 +364,7 @@ function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<secti
   {let half=F.filter(x=>!x[2]),full=F.filter(x=>x[2]);if(half.length%2)half[half.length-1][2]=true;F.splice(0,F.length,...half,...full)}
 
   v.innerHTML=`<section class="scr">${topbar({back:1})}
-  <div class="bp"><div class="cov">${face(w,ed,1)}</div><div>
+  <div class="bp"><div class="cov">${l.st==='reading'?(()=>{const p=ssPct(w),t=ssTotal(w),pg=+l.pg||0;return `${fillCover(w,p,1,ed)}<div class="cov-p">${p==null?'<b>ما نعرف عدد صفحات الكتاب</b>':`<b>${num(pg)} من ${num(t)} صفحة</b><span>${num(p)}٪ من الكتاب</span>`}<button type="button" class="linkb" id="pgEd">${p==null?'كم صفحة الكتاب؟':'عدّل الصفحة'}</button></div>`})():face(w,ed,1)}</div><div>
    <h1 ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</h1>
    <div class="au">${w.ak?`<a href="#author-${w.ak}">${esc(aName(w,'ar'))}</a>`:esc(aName(w))}${w.co?` <span dir="ltr">(+ ${esc(w.co)})</span>`:''}${yTxt(w)?' · '+esc(yTxt(w)):''}</div>
    <div class="badges">${ed.rare?`<span class="bdg rare">طبعة نادرة</span>`:''}${w.s.map(s=>{const[c,sb]=s.split(':');return `<a class="bdg" href="#cat-${c}-${CATBY[c][2].indexOf(sb)}">${esc(sb)}</a>`}).join('')}${w.m.map(m=>`<span class="bdg">${esc(m)}</span>`).join('')}</div>
@@ -390,7 +390,7 @@ function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<secti
   v.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{setL(id,{ed:b.dataset.ed});bookPage(id)});
   $('askB').onclick=()=>{if(!ACC){toast('سجّل دخول عشان تسأل شريك القراءة');accountSheet('signin');return}send('وش رأيك في «'+ed.t+'» لـ'+aName(w,'ar')+'؟ عن وش هو، وأسلوبه، ويناسبني ولا لا؟',{focus:id})};
   v.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{if(L(id).st===b.dataset.st)return;setSt(id,b.dataset.st,ed.lang);bookPage(id,force)});
-  const rmB=$('bkRmB');if(rmB)rmB.onclick=()=>bookRemove(id);
+  const rmB=$('bkRmB');if(rmB)rmB.onclick=()=>bookRemove(id);const pe=$('pgEd');if(pe)pe.onclick=()=>pageSheet(id);
   v.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const k=b.dataset.tg;setL(id,{[k]:L(id)[k]?null:1,ed:L(id).ed||ed.lang});b.setAttribute('aria-pressed',!!L(id)[k]);toast(L(id)[k]?(k==='fav'?'انضاف للمفضّلة':'انضاف لمكتبتك الورقية'):'تم')});
   v.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=+b.dataset.r;if(ACC&&!w.custom){reviewSheet(id,r);return}setL(id,{r:L(id).r===r?null:r});bookPage(id,force)});
   const fin=$('fin');if(fin)fin.onchange=()=>setL(id,{fin:fin.value||null});const st=$('start');if(st)st.onchange=()=>setL(id,{start:st.value||null});
@@ -539,9 +539,9 @@ function libSessPaint(){const top=$('ltTop');if(!top)return;clearInterval(libSes
   if(!ACC)top.innerHTML=`<div class="lt-card lt-guest"><b>جلسات القراءة</b><span>سجّل دخول، ونحسب لك دقايقك وصفحاتك وأيامك ورا بعض.</span><button class="btn pri wide" id="ltIn">سجّل دخول</button></div>`;
   else if(sw){const ed=edOf(sw),pg=L(s.w).pg;
     top.innerHTML=`<div class="lt-card lt-live"><a class="lt-live-r" href="#session-${esc(s.w)}"><span class="lt-c56">${face(sw,ed)}</span><span class="lt-t"><b>${esc(ed.t)}</b><small>بدأت ${ssTime(s.at)}${pg?' من صفحة '+num(pg):''}</small></span></a>
-      <div class="lt-clock${s.pz?' paused':''}"><b id="ltClock" dir="ltr">${ssClock(ssMs(s))}</b><span>${s.pz?'متوقفة مؤقتًا':'جلسة شغّالة'}</span></div>
+      <div class="lt-clock${s.pz?' paused':''}"><b id="ltClock" dir="ltr">${ssClock(ssView(s).ms)}</b><span>${s.pz?'متوقفة مؤقتًا':s.d?(ssView(s).up?'خلص وقتك':'باقي · مؤقت'):'جلسة شغّالة'}</span></div>
       <div class="ss-act"><button class="btn" id="ltPause">${s.pz?PLAY+'استئناف':SS_PAUSE+'إيقاف مؤقت'}</button><button class="btn pri" id="ltEnd">${SS_STOP}إنهاء</button></div></div>${libGoal()}`;
-    libSess.t=setInterval(()=>{const c=$('ltClock'),x=ssGet();if(!c||!x){clearInterval(libSess.t);return}c.textContent=ssClock(ssMs(x))},1000);
+    libSess.t=setInterval(()=>{const c=$('ltClock'),x=ssGet();if(!c||!x){clearInterval(libSess.t);return}c.textContent=ssClock(ssView(x).ms)},1000);
     $('ltPause').onclick=()=>{const x=ssGet();if(!x)return;if(x.pz){x.ps=(x.ps||0)+Date.now()-x.pz;x.pz=null}else x.pz=Date.now();ssSet(x);libSessPaint()};
     $('ltEnd').onclick=()=>{const x=ssGet();if(!x)return;if(!x.pz){x.pz=Date.now();ssSet(x)}sessEndSheet(x.w)}}
   else{const days=d?d.days:Array.from({length:7},()=>({}));

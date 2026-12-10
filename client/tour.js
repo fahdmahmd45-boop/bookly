@@ -78,22 +78,59 @@ function tourWelcome(el){const nm=(PROF&&(PROF.display_name||PROF.username))||''
    <button type="button" class="btn pri" id="tNext">ورّني</button><button type="button" class="tour-skip wide" id="tSkip">أتعرّف عليه بنفسي</button></section>`;
   $('tNext').onclick=()=>tourGo(1);$('tSkip').onclick=tourEnd;$('tCard').focus({preventScroll:true})}
 /* «خلّنا نعرف ذوقك»: pick a cover, rate it on the big stars; each rating goes through the same path as the book page */
-function tourRate(el){const B=TOUR.books,n=Object.keys(TOUR.rates).length,done=n>=3,sel=B[TOUR.sel];
-  if(!B.length){tourEnd();return}
+/* ---------- «وش آخر كتب قريتها؟» (claude/spec-tour-rate-books.md) ----------
+   The reader looks up books they really read (or taps a popular one) and gives stars. Nothing is saved before a star
+   is tapped; a star saves at once like the book page does (rating only, no review text) and marks the book «قرأته».
+   ✕ on a rated book takes the stars (and that rating on the account) away; the book stays in the library. */
+const TR={q:'',pick:null,pv:{},err:null,ok:null,req:null,t:0};
+const tTitle=id=>esc(edOf(W[id]).t);
+function tourFind(q){q=norm(q.trim());if(!q)return[];
+  const sc=w=>{const t=norm(Object.values(w.eds).map(e=>e.t).join(' ')),a=norm(aName(w,'ar')+' '+aName(w,'en'));return t.startsWith(q)?3:t.includes(q)?2:a.includes(q)?1:0};
+  return WORKS.filter(w=>!w.custom).map(w=>[w,sc(w)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,12).map(x=>x[0].id)}
+function tourRate(el){Object.assign(TR,{q:'',pick:null,pv:{},err:null,ok:null,req:null});
   el.innerHTML=`<div class="tour-dim"></div><section class="tour-rate" id="tCard" role="dialog" aria-modal="true" aria-labelledby="tTitle" tabindex="-1">
-   <span class="grab" aria-hidden="true"></span><h2 id="tTitle">خلّنا نعرف ذوقك</h2><p>قيّم ٣ كتب قرأتها، وشريك القراءة يرشّح لك على ذوقك من أول يوم.</p>
-   <div class="tour-bars" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>
-   <div class="tour-grid">${B.map((id,i)=>{const w=W[id],r=TOUR.rates[id];return `<div class="tour-b"><button type="button" data-tb="${i}" aria-pressed="${i===TOUR.sel}" aria-label="${esc(edOf(w).t)}">${face(w,edOf(w))}${r?`<span class="tour-pill">★ ${num(r)}</span>`:''}</button><span>${esc(edOf(w).t)}</span></div>`}).join('')}</div>
-   <div class="tour-stars"><div class="tour-st-t">قيّم «${esc(edOf(W[sel]).t)}»</div><div class="tour-st" role="group" aria-label="التقييم">${[1,2,3,4,5].map(v=>`<button type="button" data-tv="${v}" class="${(TOUR.rates[sel]||0)>=v?'on':''}" aria-label="${num(v)} من ٥">${TSTAR}</button>`).join('')}</div></div>
-   <span style="flex:1"></span>
-   <button type="button" class="tour-go${done?' on':''}" id="tGo" aria-disabled="${!done}">${done?'يلا نبدأ':n?'قيّمت '+num(n)+' من ٣':'قيّم ٣ كتب'}</button>
-   <button type="button" class="tour-skip wide" id="tLater">أسويها بعدين</button></section>`;
-  el.querySelectorAll('[data-tb]').forEach(b=>b.onclick=()=>{TOUR.sel=+b.dataset.tb;tourRate(el);el.querySelector(`[data-tb="${TOUR.sel}"]`)?.focus()});
-  el.querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>tourSave(sel,+b.dataset.tv));
-  $('tGo').onclick=()=>{if(Object.keys(TOUR.rates).length>=3)tourEnd()};$('tLater').onclick=tourEnd;
+   <span class="grab" aria-hidden="true"></span><h2 id="tTitle">وش آخر كتب قريتها؟</h2>
+   <p>دوّر على كتاب قريته وقيّمه بالنجوم، وشريك القراءة يرشّح لك على ذوقك.</p>
+   <div class="tr-note">${TSTAR}<span>التقييم هنا نجوم بس. المراجعة تكتبها بعدين من صفحة الكتاب.</span></div>
+   <div id="trStrip"></div>
+   <div class="tr-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="trQ" type="search" enterkeyhint="search" dir="auto" autocomplete="off" placeholder="اكتب اسم كتاب قريته أو كاتبه" aria-label="ابحث عن كتاب قريته"><button type="button" class="tr-clr" id="trClr" aria-label="امسح البحث" hidden>×</button></div>
+   <div id="trList"></div><p class="sr" id="trLive" aria-live="polite"></p>
+   <div class="tr-foot" id="trFoot"></div></section>`;
+  const q=$('trQ');q.oninput=()=>{$('trClr').hidden=!q.value;clearTimeout(TR.t);TR.t=setTimeout(()=>{TR.q=q.value;TR.pick=null;TR.err=null;TR.req=null;trList()},250)};
+  $('trClr').onclick=()=>{q.value='';$('trClr').hidden=true;TR.q='';TR.pick=null;TR.req=null;trList();q.focus()};
+  $('tCard').addEventListener('click',trClick);trPaint();
   if(!tourRate.f){tourRate.f=1;$('tCard').focus({preventScroll:true})}}
-async function tourSave(id,v){const el=$('tour');if(!el)return;const was=TOUR.rates[id];TOUR.rates[id]=v;
-  const nxt=TOUR.books.findIndex(x=>!TOUR.rates[x]);if(nxt>=0)TOUR.sel=nxt;tourRate(el);
+function trPaint(){trStrip();trList();trFoot()}
+function trStrip(){const ids=Object.keys(TOUR.rates).filter(id=>W[id]),s=$('trStrip');if(!s)return;
+  s.innerHTML=ids.length?`<div class="tr-sh"><b>قيّمتها</b><small>${kutub(ids.length)}</small></div><div class="tr-strip">${ids.map(id=>`<div class="tr-it${TR.ok===id?' ok':''}"><span class="tr-cv">${face(W[id],edOf(W[id]))}${TR.ok===id?'<i class="tr-ok" aria-hidden="true">✓</i>':''}</span>${starsHTML(TOUR.rates[id],'tr-s')}<button type="button" class="tr-x" data-trx="${id}" aria-label="شيل تقييم «${tTitle(id)}»">×</button></div>`).join('')}</div>`:''}
+const trCard=id=>{const w=W[id],ed=edOf(w),v=TR.pv[id]||TOUR.rates[id]||0;
+  return `<div class="tr-card" id="trCard"><div class="tr-r in"><span class="tr-rc">${face(w,ed)}</span><span class="tr-rt"><b>${esc(ed.t)}</b><small>${esc(aName(w,'ar'))}</small></span></div>
+    <div class="tr-lb">وش تقييمك؟</div><div class="tr-st" role="group" aria-label="التقييم">${[1,2,3,4,5].map(n=>`<button type="button" data-trv="${n}" class="${v>=n?'on':''}" aria-pressed="${v===n}" aria-label="${num(n)} من ٥">${TSTAR}</button>`).join('')}</div>
+    ${TR.err===id?`<div class="tr-err" role="alert"><span>ما انحفظ تقييمك. تأكد من النت وجرّب مرة ثانية.</span><button type="button" class="btn sm" data-trretry="${id}">جرّب مرة ثانية</button></div>`:''}</div>`};
+function trList(){const L2=$('trList');if(!L2)return;const q=TR.q.trim();
+  if(!q){const pop=TOUR_RATE.filter(id=>W[id]&&tCov(id));
+    L2.innerHTML=pop.length?`<div class="tr-h">كتب مشهورة</div><p class="tr-sub">قريت شي منها؟ اضغط عليه وقيّمه.</p>
+      <div class="tr-chips">${pop.map(id=>{const done=!!TOUR.rates[id];return `<button type="button" class="chip tr-chip${TR.pick===id?' on':''}" data-trp="${id}"${done?' disabled aria-disabled="true"':''} aria-pressed="${TR.pick===id}"><span class="tr-cc">${face(W[id],edOf(W[id]))}</span>${tTitle(id)}</button>`}).join('')}</div>
+      ${TR.pick&&pop.includes(TR.pick)?trCard(TR.pick):''}`:'';return}
+  const res=tourFind(q);
+  if(!res.length){L2.innerHTML=TR.req===q?`<div class="tr-none"><b>وصل طلبك</b><span>سجّلنا «${esc(q)}». لما ينضاف نخبرك وتقدر تقيّمه من صفحته.</span></div>`
+    :`<div class="tr-none"><b>ما لقينا «${esc(q)}»</b><span>جرّب كاتب أو جزء من العنوان. أو اطلب نضيفه ونخبرك.</span><button type="button" class="btn" id="trReq">ما لقيته؟ اطلب نضيفه</button></div>`;
+    const rq=$('trReq');if(rq)rq.onclick=async()=>{rq.disabled=true;try{await SA().requestBook({title:q,note:'من جولة التعريف'});TR.req=q;trList()}catch(e){rq.disabled=false;toast('ما وصل طلبك. جرّب مرة ثانية.')}};return}
+  L2.innerHTML=`<div class="tr-res${TR.pick?' picking':''}">${res.map(id=>TR.pick===id?trCard(id):`<button type="button" class="tr-r" data-trp="${id}"><span class="tr-rc">${face(W[id],edOf(W[id]))}</span><span class="tr-rt"><b>${tTitle(id)}</b><small>${esc(aName(W[id],'ar'))}</small></span><span class="tr-go">${TOUR.rates[id]?starsHTML(TOUR.rates[id]):'قيّم'}</span></button>`).join('')}</div>`}
+function trFoot(){const n=Object.keys(TOUR.rates).length,f=$('trFoot');if(!f)return;
+  f.innerHTML=`<button type="button" class="tour-go${n?' on':''}" id="tGo" aria-disabled="${!n}">يلا نبدأ</button>${n?`<p class="tr-done">قيّمت ${kutub(n)}. تقدر تزيد أو تعدّل من صفحة أي كتاب.</p>`:'<button type="button" class="tour-skip wide" id="tLater">ما قريت شي، أكمل</button>'}`;
+  $('tGo').onclick=()=>{if(Object.keys(TOUR.rates).length)tourEnd()};const l=$('tLater');if(l)l.onclick=tourEnd}
+function trClick(e){const p=e.target.closest('[data-trp]'),v=e.target.closest('[data-trv]'),x=e.target.closest('[data-trx]'),r=e.target.closest('[data-trretry]');
+  if(p&&!p.disabled){TR.pick=TR.pick===p.dataset.trp?null:p.dataset.trp;TR.err=null;trList();const b=$('trCard');b&&b.scrollIntoView({block:'center',behavior:'smooth'});const s=b&&b.querySelector('[data-trv]');s&&s.focus({preventScroll:true})}
+  else if(v&&TR.pick)tourSave(TR.pick,+v.dataset.trv);
+  else if(r)tourSave(r.dataset.trretry,TR.pv[r.dataset.trretry]);
+  else if(x)trUnrate(x.dataset.trx)}
+async function tourSave(id,v){if(!v||!W[id])return;TR.pv[id]=v;TR.err=null;trList();
   try{const tk=await SA().token();const r=await fetch('/api/reviews',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({work_id:id,rating:v,read_on:today()})});
-    if(!r.ok)throw r.status;setL(id,{st:'read',r:v,fin:L(id).fin||today(),ed:L(id).ed||edOf(W[id]).lang})}
-  catch(e){if(was)TOUR.rates[id]=was;else delete TOUR.rates[id];TOUR.sel=TOUR.books.indexOf(id);if($('tour'))tourRate($('tour'));toast(e===429?'كثرت المحاولات، جرّب بعد شوي':'ما قدرنا نحفظ التقييم، جرّب مرة ثانية')}}
+    if(!r.ok)throw r.status;setL(id,{st:'read',r:v,fin:L(id).fin||today(),ed:L(id).ed||edOf(W[id]).lang});
+    TOUR.rates[id]=v;delete TR.pv[id];TR.pick=null;TR.ok=id;TR.q='';TR.req=null;const q=$('trQ');if(q){q.value='';$('trClr').hidden=true}
+    $('trLive').textContent=`انحفظ تقييمك لـ «${edOf(W[id]).t}»`;trPaint();setTimeout(()=>{if(TR.ok===id){TR.ok=null;trStrip()}},1600)}
+  catch(e){if(!$('tour'))return;TR.err=id;$('trLive').textContent='ما انحفظ تقييمك';trList()}}
+async function trUnrate(id){const was=TOUR.rates[id];delete TOUR.rates[id];trPaint();
+  try{const rv=await SA().myReview(id);if(rv)await SA().deleteReview(rv.id);setL(id,{r:null})}
+  catch(e){TOUR.rates[id]=was;trPaint();toast('ما قدرنا نشيل التقييم. جرّب مرة ثانية.')}}
