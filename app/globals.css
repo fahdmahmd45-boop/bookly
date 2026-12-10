@@ -898,6 +898,13 @@ button.me-ring{border:0;cursor:pointer;font:inherit}
 [dir=ltr] .chev,[dir=ltr] .tb-i[data-back] svg{transform:scaleX(-1)}
 /* the send arrow and the session ring are mirrored for Arabic; English uses them as drawn */
 [dir=ltr] .composer svg,[dir=ltr] .ss-ring svg{transform:none}
+/* English page: Arabic book text, bios, reviews and messages take their own direction, paragraph by paragraph */
+[dir=ltr] :is(.desc,.sr-d,.rv-p,.rv-q,.up-bio,.rq-q,.msg){unicode-bidi:plaintext}
+/* star fills run from the reading start: right in Arabic, left in English */
+[dir=ltr] span.stc{background-image:linear-gradient(to right,currentColor var(--v),color-mix(in srgb,currentColor 25%,transparent) var(--v))}
+[dir=ltr] .st5{background-image:linear-gradient(to right,var(--acc) var(--v),color-mix(in srgb,var(--mut) 35%,transparent) var(--v))}
+[dir=ltr] .stars button.half{background-image:linear-gradient(to right,var(--gold) 50%,var(--line) 50%)}
+[dir=ltr] .rvs-stars button.half{background-image:linear-gradient(to right,var(--acc) 50%,color-mix(in srgb,var(--mut) 35%,transparent) 50%)}
 .seg .soon{font-size:12px;padding:1px 7px;border-radius:999px;background:var(--acc2);color:var(--acc);margin-inline-start:4px}
 .seg button[data-ui=en]:not([aria-pressed=true]){color:var(--mut)}
 

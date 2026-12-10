@@ -30,6 +30,9 @@ const AD=new Intl.NumberFormat(UIL==='en'?'en-US':'ar-SA',{useGrouping:false});
 const num=n=>AD.format(n);
 /* Grammar that string swapping can't handle (Arabic dual/plural, word order): the English bundle takes the EN branch. */
 const EN=UIL==='en';
+/* Text in the other language (an English title on the Arabic page, an Arabic title on the English page) keeps its own
+   direction, so its punctuation sits right, but lines up with the page's start edge like everything around it. */
+const XA=EN?'left':'right',xd=lang=>!lang||lang===UIL?'':`dir="${lang==='en'?'ltr':'rtl'}" style="text-align:${XA}"`;
 const daysAgo=d=>EN?(d<=0?'Today':d===1?'Yesterday':num(d)+' days ago'):d<=0?'اليوم':d===1?'أمس':d===2?'قبل يومين':d<=10?'قبل '+num(d)+' أيام':'قبل '+num(d)+' يوم';
 /* ---------- app language (عربي / English) ----------
    T('key', ...values) returns the text in the reader's app language; {0}, {1}… are filled from values. A key missing in
@@ -242,9 +245,9 @@ function toggleWant(id){const w=W[id];if(!w)return;const st=L(id).st;if(st==='re
   if(st==='want'){setL(id,{st:null,at:null});toast('شلناه من «أبي أقرأها»')}else{setL(id,{st:'want',ed:edOf(w).lang});toast('انضاف لـ«أبي أقرأها»',{t:'شوف القائمة',h:wantHref()})}
   document.querySelectorAll(`[data-wq="${id}"]`).forEach(b=>{const on=L(id).st==='want';b.setAttribute('aria-pressed',on);if(on)popOnce(b);const sp=b.querySelector('span');if(sp)sp.textContent=on?'في قائمتك':'أبي أقرأه';b.setAttribute('aria-label',(on?'شيل «':'أضف «')+edOf(w).t+(on?'» من «أبي أقرأها»':'» لـ«أبي أقرأها»'))})}
 /* opt: the reader's own shelf, so the cover also gets «…» (book options). The play or want button keeps its corner. */
-const cardH=(w,opt)=>{const ed=edOf(w),rd=L(w.id).st==='reading',r=!rd&&L(w.id).r,q=rd?`<button type="button" class="wq pl-q" data-play="${w.id}" aria-label="ابدأ جلسة قراءة: ${esc(ed.t)}">${PLAY}</button>`:wantBtn(w.id);const wrap=q||opt;return `${wrap?`<div class="bcw"${opt?` data-lp="${w.id}"`:''}>`:''}<a class="bc" href="#book-${w.id}">${rd?fillCover(w,ssPct(w),1,ed):face(w,ed)}<b ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</b><span>${esc(aName(w,'ar'))}</span>${rd?`<span class="bc-p">${pctLine(w)}</span>`:r?`<span class="st">${stars(r)}</span>`:`<span>${esc(gLabel(w))}${w.y&&typeof w.y==='number'?' · '+num(w.y):''}</span>`}</a>${q||''}${opt?bkoBtn(w.id,q?' alt':''):''}${wrap?'</div>':''}`};
+const cardH=(w,opt)=>{const ed=edOf(w),rd=L(w.id).st==='reading',r=!rd&&L(w.id).r,q=rd?`<button type="button" class="wq pl-q" data-play="${w.id}" aria-label="ابدأ جلسة قراءة: ${esc(ed.t)}">${PLAY}</button>`:wantBtn(w.id);const wrap=q||opt;return `${wrap?`<div class="bcw"${opt?` data-lp="${w.id}"`:''}>`:''}<a class="bc" href="#book-${w.id}">${rd?fillCover(w,ssPct(w),1,ed):face(w,ed)}<b ${xd(ed.lang)}>${esc(ed.t)}</b><span>${esc(aName(w,'ar'))}</span>${rd?`<span class="bc-p">${pctLine(w)}</span>`:r?`<span class="st">${stars(r)}</span>`:`<span>${esc(gLabel(w))}${w.y&&typeof w.y==='number'?' · '+num(w.y):''}</span>`}</a>${q||''}${opt?bkoBtn(w.id,q?' alt':''):''}${wrap?'</div>':''}`};
 const card=w=>cardH(w);
-const wide=w=>{const ed=edOf(w);return `<a class="bw" href="#book-${w.id}" style="text-decoration:none;color:inherit">${face(w,ed)}<div><b ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</b><span>${esc(aName(w,'ar'))}</span><div class="meta"><i>${esc(gLabel(w))}</i>${typeof w.y==='number'?`<i>${num(w.y)}</i>`:''}${L(w.id).r?`<i style="color:var(--gold)">${stars(L(w.id).r)}</i>`:''}</div><p>${esc(w.d)}</p></div></a>`};
+const wide=w=>{const ed=edOf(w);return `<a class="bw" href="#book-${w.id}" style="text-decoration:none;color:inherit">${face(w,ed)}<div><b ${xd(ed.lang)}>${esc(ed.t)}</b><span>${esc(aName(w,'ar'))}</span><div class="meta"><i>${esc(gLabel(w))}</i>${typeof w.y==='number'?`<i>${num(w.y)}</i>`:''}${L(w.id).r?`<i style="color:var(--gold)">${stars(L(w.id).r)}</i>`:''}</div><p>${esc(w.d)}</p></div></a>`};
 const toast=(m,act)=>{const t=$('toast');if(act){t.innerHTML=`<span>${esc(m)}</span><a href="${act.h}">${esc(act.t)}</a>`;t.classList.add('act')}else{t.textContent=m;t.classList.remove('act')}t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),act?3800:2000)};
 const ICO={sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',moon:'<svg viewBox="0 0 24 24"><path d="M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5a6.5 6.5 0 0 0 10 10z"/></svg>',user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',back:'<svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>'};
 function theme(){try{return localStorage.getItem('bookly-theme')||'dark'}catch(e){return 'dark'}}
@@ -377,7 +380,7 @@ function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<secti
 
   v.innerHTML=`<section class="scr">${topbar({back:1})}
   <div class="bp"><div class="cov">${l.st==='reading'?(()=>{const p=ssPct(w),t=ssTotal(w),pg=+l.pg||0;return `${fillCover(w,p,1,ed)}<div class="cov-p">${p==null?'<b>ما نعرف عدد صفحات الكتاب</b>':`<b>${num(pg)} من ${num(t)} صفحة</b><span>${num(p)}٪ من الكتاب</span>`}<button type="button" class="linkb" id="pgEd">${p==null?'كم صفحة الكتاب؟':'عدّل الصفحة'}</button></div>`})():face(w,ed,1)}</div><div>
-   <h1 ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</h1>
+   <h1 ${xd(ed.lang)}>${esc(ed.t)}</h1>
    <div class="au">${w.ak?`<a href="#author-${w.ak}">${esc(aName(w,'ar'))}</a>`:esc(aName(w))}${w.co?` <span dir="ltr">(+ ${esc(w.co)})</span>`:''}${yTxt(w)?' · '+esc(yTxt(w)):''}</div>
    <div class="badges">${ed.rare?`<span class="bdg rare">طبعة نادرة</span>`:''}${w.s.map(s=>{const[c,sb]=s.split(':');return `<a class="bdg" href="#cat-${c}-${CATBY[c][2].indexOf(sb)}">${esc(sb)}</a>`}).join('')}${w.m.map(m=>`<span class="bdg">${esc(DL('mood',m))}</span>`).join('')}</div>
    <p class="desc" style="margin-top:12px">${esc(w.d)}</p>
@@ -392,7 +395,7 @@ function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<secti
     ${l.st==='reading'?`<label class="field"><span>بديت فيه</span><input type="date" id="start" value="${l.start||''}" max="${today()}"></label>`:''}
     <div class="bk-act2"><button class="btn sm" id="toChat"><svg viewBox="0 0 24 24"><path d="M21 3 10 14"/><path d="M21 3 14.5 21l-4.5-7-7-4.5z"/></svg><span>أرسله لصديق</span></button></div>
    </div>
-   <div class="facts" style="margin-top:16px">${F.map(([k,val,full])=>`<div${full?' class="full"':''}><span>${k}</span><b${k==='ISBN'?' dir="ltr" style="text-align:right"':''}>${esc(val)}</b></div>`).join('')}</div>
+   <div class="facts" style="margin-top:16px">${F.map(([k,val,full])=>`<div${full?' class="full"':''}><span>${k}</span><b${k==='ISBN'?' '+xd('en'):''}>${esc(val)}</b></div>`).join('')}</div>
    ${w.custom?'':`<div class="sec"><h2>تقييمات القرّاء</h2></div><div class="rv-box" id="rvBox"><div class="up-load"><i></i></div></div>`}
    <div class="panel" style="margin-top:16px"><b>ملاحظاتك الخاصة</b><span class="sub" style="display:block">ما يشوفها غيرك.</span>
     <label class="field"><span>ملاحظات القراءة</span><textarea id="notes" rows="3" placeholder="اقتباس، فكرة، صفحة توقفت عندها…">${esc(l.notes||'')}</textarea></label></div>
@@ -423,12 +426,12 @@ function listSheet(id){const draw=()=>{openSheet(shHead('أضفه لقائمة')
 function authorPage(ak){const a=AU[ak],v=$('view');if(!a){v.innerHTML='<section class="scr"><div class="empty"><b>ما لقينا الكاتب</b></div></section>';return}
   const books=catalog().filter(w=>w.ak===ak).sort((x,y)=>(typeof x.y==='number'?x.y:0)-(typeof y.y==='number'?y.y:0));const rel=related(ak);
   v.innerHTML=`<section class="scr">${topbar({back:1})}
-  <div class="au-h"><span class="av" style="background:${PAL[hash(ak)%PAL.length]}">${esc(a[0].replace(/^ال/,'')[0])}</span><div><h1>${esc(a[0])}</h1><p><span dir="ltr">${esc(a[1])}</span> · ${esc(a[2])}</p></div></div>
+  <div class="au-h"><span class="av" style="background:${PAL[hash(ak)%PAL.length]}">${esc(a[0].replace(/^ال/,'')[0])}</span><div><h1>${esc(a[0])}</h1><p><span dir="ltr">${esc(a[1])}</span> · ${esc(DL('country',a[2]))}</p></div></div>
   <p class="desc">${esc(a[3])}</p>
   <div class="stats" style="margin-top:14px"><div><b>${num(books.length)}</b><span>كتب في Booksle</span></div><div><b>${num(books.filter(w=>L(w.id).st==='read').length)}</b><span>قرأتها</span></div><div><b>${num(new Set(books.flatMap(catOf)).size)}</b><span>مجالات</span></div></div>
   <button class="btn acc" id="askA" style="width:100%;margin-top:14px">اسأل شريك القراءة عن كتب ${esc(a[0])}</button>
-  <div class="sec"><h2>كتبه</h2></div><div class="grid">${books.map(w=>{const ed=edOf(w);return `<a class="bc" href="#book-${w.id}">${face(w,ed)}<b ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</b><span>${typeof w.y==='number'?num(w.y):esc(w.y||'')}</span></a>`}).join('')}</div>
-  ${rel.length?`<div class="sec"><h2>كتّاب قريبين منه</h2></div>${rel.map(k=>`<a class="arow" href="#author-${k}"><span class="av" style="background:${PAL[hash(k)%PAL.length]}">${esc(AU[k][0].replace(/^ال/,'')[0])}</span><span><b>${esc(AU[k][0])}</b><small><span dir="ltr">${esc(AU[k][1])}</span> · ${esc(AU[k][2])}</small></span><span class="c">←</span></a>`).join('')}`:''}</section>`;
+  <div class="sec"><h2>كتبه</h2></div><div class="grid">${books.map(w=>{const ed=edOf(w);return `<a class="bc" href="#book-${w.id}">${face(w,ed)}<b ${xd(ed.lang)}>${esc(ed.t)}</b><span>${typeof w.y==='number'?num(w.y):esc(w.y||'')}</span></a>`}).join('')}</div>
+  ${rel.length?`<div class="sec"><h2>كتّاب قريبين منه</h2></div>${rel.map(k=>`<a class="arow" href="#author-${k}"><span class="av" style="background:${PAL[hash(k)%PAL.length]}">${esc(AU[k][0].replace(/^ال/,'')[0])}</span><span><b>${esc(AU[k][0])}</b><small><span dir="ltr">${esc(AU[k][1])}</span> · ${esc(DL('country',AU[k][2]))}</small></span><span class="c">←</span></a>`).join('')}`:''}</section>`;
   $('askA').onclick=()=>{location.hash='#advisor';setTimeout(()=>send('أبي أقرأ ل'+a[0]),50)}}
 
 /* ================= BROWSE + SEARCH ================= */
@@ -449,10 +452,10 @@ function results(){const r=$('res'),q=norm(bq.trim());
   const subs=CATS.flatMap(([k,n,ss])=>[...(norm(n).includes(q)?[[k,null,n]]:[]),...ss.map((s,i)=>[k,i,s]).filter(x=>norm(x[2]).includes(q))]);
   r.innerHTML=(auth.length?`<div class="sec"><h2>كتّاب</h2></div>${auth.map(authorRow).join('')}`:'')+
    (subs.length?`<div class="sec"><h2>تصنيفات</h2></div><div class="chips">${subs.map(([k,i,n])=>`<a class="chip" href="#cat-${k}${i!=null?'-'+i:''}">${esc(n)}</a>`).join('')}</div>`:'')+
-   (books.length?`<div class="sec"><h2>كتب</h2><span class="sub">${num(books.length)}</span></div>${gridHTML(books)}`:'')+
+   (books.length?`<div class="sec"><h2>${EN?'Books':'كتب'}</h2><span class="sub">${num(books.length)}</span></div>${gridHTML(books)}`:'')+
    (!books.length&&!auth.length&&!subs.length?`<div class="empty"><b>ما لقينا شي</b>${is?'هذا الـ ISBN مو موجود في Booksle للحين. <button class="btn sm" data-scan style="margin-top:10px">أضفه لمكتبتك</button>':'جرّب كلمة أقصر، أو اسأل شريك القراءة.'}${is||!bq.trim()?`<button class="btn sm acc" data-req style="margin-top:12px">ما لقيته؟ اطلب نضيفه</button>`:`<button class="btn sm acc" data-req="${esc(bq.trim())}" style="margin-top:12px">اطلب إضافة «${esc(bq.trim().slice(0,40))}»</button>`}</div>`:`<button class="req-l" data-req>ما لقيت الكتاب اللي تدوره؟ <b>اطلب نضيفه</b></button>`);wireGrid(r)}
 const authorsTop=()=>{const m=AUC();if(authorsTop.m!==m){authorsTop.m=m;authorsTop.l=Object.keys(AU).sort((a,b)=>(m[b]||0)-(m[a]||0))}return authorsTop.l};
-const authorRow=k=>{const c=AUC()[k]||0;return `<a class="arow" href="#author-${k}"><span class="av" style="background:${PAL[hash(k)%PAL.length]}">${esc(AU[k][0].replace(/^ال/,'')[0])}</span><span><b>${esc(AU[k][0])}</b><small><span dir="ltr">${esc(AU[k][1])}</span> · ${esc(AU[k][2])}</small></span><span class="c">${num(c)}</span></a>`};
+const authorRow=k=>{const c=AUC()[k]||0;return `<a class="arow" href="#author-${k}"><span class="av" style="background:${PAL[hash(k)%PAL.length]}">${esc(AU[k][0].replace(/^ال/,'')[0])}</span><span><b>${esc(AU[k][0])}</b><small><span dir="ltr">${esc(AU[k][1])}</span> · ${esc(DL('country',AU[k][2]))}</small></span><span class="c">${num(c)}</span></a>`};
 function catPage(k,si){const c=CATBY[k],v=$('view');if(!c){location.hash='#browse';return}
   const all=catalog().filter(w=>catOf(w).includes(k));const sub=si!=null?c[2][si]:null;const list=sub?all.filter(w=>w.s.includes(k+':'+sub)):all;
   v.innerHTML=`<section class="scr">${topbar({back:1,title:esc(c[1])})}<p class="sub">${num(all.length)} كتاب في ${num(c[2].length)} تصنيفات فرعية</p>
@@ -615,7 +618,7 @@ function accountSheet(step,email,msg){const A=window.BooklyAuth;if(!A){toast('ت
   const wireGo=()=>document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 
   if(step==='account'){const name=ACC.name||'';
-    openSheet(shHead('حسابي')+`<div class="acc-card"><span class="av lg">${esc(((name||ACC.email)[0]||'?').toUpperCase())}</span><div><b>${esc(name||'قارئ Booksle')}</b><small dir="ltr" style="display:block;text-align:right">${esc(ACC.email)}</small><small>مكتبتك وقوائمك وتقييماتك محفوظة في حسابك، وتلقاها في أي جهاز.</small></div></div>
+    openSheet(shHead('حسابي')+`<div class="acc-card"><span class="av lg">${esc(((name||ACC.email)[0]||'?').toUpperCase())}</span><div><b>${esc(name||'قارئ Booksle')}</b><small dir="ltr" style="display:block;text-align:${XA}">${esc(ACC.email)}</small><small>مكتبتك وقوائمك وتقييماتك محفوظة في حسابك، وتلقاها في أي جهاز.</small></div></div>
      <div class="auth-list"><button class="btn" id="aName">${name?'غيّر اسمك':'أضف اسمك'}</button><button class="btn" id="aPw">غيّر كلمة المرور</button><button class="btn" id="outB">تسجيل خروج</button></div>`);
     $('aName').onclick=()=>accountSheet('name');$('aPw').onclick=()=>accountSheet('newpass');
     $('outB').onclick=async()=>{await push();await A.signOut();closeSheet();toast('سجّلت خروج')};return}
@@ -667,7 +670,7 @@ function accountSheet(step,email,msg){const A=window.BooklyAuth;if(!A){toast('ت
       busyBtn('ab','نحفظ…');try{await A.updatePassword(a);closeSheet();toast('غيّرنا كلمة المرور')}catch(x){accountSheet('newpass','',authErr(x))}};return}}
 function profileSheet(){const A=window.BooklyAuth,t=theme();
   const name=ACC&&ACC.name||'';
-  openSheet(shHead(ACC?'حسابي':'الحساب والإعدادات')+(ACC?`<div class="acc-card">${avatarHTML(PROF,'lg')}<div><b>${proMark(PROF)}<bdi>${esc((PROF&&PROF.display_name)||name||'قارئ Booksle')}</bdi></b>${PROF&&PROF.username?`<small dir="ltr" style="display:block;text-align:right">@${esc(PROF.username)}</small>`:''}<small dir="ltr" style="display:block;text-align:right">${esc(ACC.email)}</small></div></div>
+  openSheet(shHead(ACC?'حسابي':'الحساب والإعدادات')+(ACC?`<div class="acc-card">${avatarHTML(PROF,'lg')}<div><b>${proMark(PROF)}<bdi>${esc((PROF&&PROF.display_name)||name||'قارئ Booksle')}</bdi></b>${PROF&&PROF.username?`<small dir="ltr" style="display:block;text-align:${XA}">@${esc(PROF.username)}</small>`:''}<small dir="ltr" style="display:block;text-align:${XA}">${esc(ACC.email)}</small></div></div>
       ${PROF&&PROF.username?`<div class="auth-list two"><a class="btn acc" href="#u-${esc(PROF.username)}" data-close>صفحتي</a><button class="btn" id="aEdit">عدّل صفحتي</button></div>`:`<button class="btn acc wide" id="aUser">اختار يوزرك</button><p class="auth-note">عشان يكون لك صفحة، وتكتب ريفيوهات، ويلقاك أصحابك.</p>`}
       <div class="auth-list two"><button class="btn" id="aFind">ابحث عن قرّاء</button><button class="btn" id="aReq">طلبات المتابعة<span class="req-n" id="reqN"></span></button></div>
       <div class="auth-list two"><button class="btn" id="aPw">غيّر كلمة المرور</button><button class="btn" id="outB">تسجيل خروج</button></div>`
@@ -774,8 +777,8 @@ function lookup(code){const is=isbn13(code);if(!is||!/^97[89]/.test(is)){scanShe
   openSheet(shHead('نبحث عن '+is)+'<p class="sub">لحظة…</p>');
   fetch('/api/isbn/'+is).then(r=>r.json()).then(j=>{if(j.work&&W[j.work]){found(W[j.work],W[j.work].eds[j.lang],is);return}const g=j.guess;if(g&&g.title){const id='u'+is;if(!S.custom[id])S.custom[id]={t:g.title,a:g.author||'',isbn:is,lang:g.lang==='ar'?'ar':'en',img:/^https:\/\//.test(g.cover||'')?g.cover:'',pub:g.publisher||'',pages:+g.pages||0,pending:1};build();found(W[id],null,is,g);return}customForm(is,'',null)}).catch(()=>customForm(is,''))}
 function found(w,ed,is,g){if(!MORE.ok&&!w.custom){const lang=ed&&ed.lang;return MORE.load().then(()=>{const x=W[w.id]||w;found(x,lang&&x.eds[lang]||null,is,g)})}ed=ed||edOf(w);const bits=[ed.pub,ed.pages?num(ed.pages)+' صفحة':'',w.y?(typeof w.y==='number'?num(w.y):w.y):''].filter(Boolean).join(' · ');
-  openSheet(shHead(is?'لقيناه':'الكتاب')+`<div class="scan-res">${face(w,ed,1)}<div><b class="sr-t"${ed.lang==='en'?' dir="ltr"':''}>${esc(ed.t)}</b><div class="sub"${ed.lang==='en'&&w.custom?' dir="ltr" style="text-align:right"':''}>${esc(aName(w,ed.lang==='en'&&w.custom?'en':'ar'))}</div>${bits?`<div class="sub sr-meta">${esc(bits)}</div>`:''}
-   ${is?`<div class="sub sr-meta" dir="ltr" style="text-align:right">ISBN ${is}</div>`:''}${w.custom?'':`<a class="sub" href="#book-${w.id}" data-close>التفاصيل ←</a>`}</div></div>
+  openSheet(shHead(is?'لقيناه':'الكتاب')+`<div class="scan-res">${face(w,ed,1)}<div><b class="sr-t"${ed.lang==='en'?' dir="ltr"':''}>${esc(ed.t)}</b><div class="sub"${w.custom?' '+xd(ed.lang):''}>${esc(aName(w,ed.lang==='en'&&w.custom?'en':'ar'))}</div>${bits?`<div class="sub sr-meta">${esc(bits)}</div>`:''}
+   ${is?`<div class="sub sr-meta" dir="ltr" style="text-align:${XA}">ISBN ${is}</div>`:''}${w.custom?'':`<a class="sub" href="#book-${w.id}" data-close>التفاصيل ←</a>`}</div></div>
    ${w.d&&!w.custom?`<p class="sr-d">${esc(w.d)}</p>`:''}<p class="sr-ask">وش تبي تسوي فيه؟</p>${acts5(w.id)}
    ${w.custom?`<div class="sr-more"><button class="linkb" id="srEdit">البيانات غلط؟ عدّلها</button>${is?'<button class="linkb" id="srLink">هو كتاب عندكم باسم ثاني</button>':''}</div>`:''}`);
   wire5(w.id,ed.lang);
