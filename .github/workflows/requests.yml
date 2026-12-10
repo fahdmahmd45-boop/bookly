@@ -1,0 +1,66 @@
+name: Book requests
+
+# Handles readers' book requests without a person where the facts allow it (scripts/import/requests.mjs):
+# catalogue → Open Library → Google Books → cover checks → category from the source's tags → AI only for what is left.
+# A request that can't be added on its own stays in the admin page with the reason. Runs three times an hour and
+# stops at once when nothing is waiting.
+on:
+  push:                      # TEST ONLY (removed before this reaches main): a dry run for the two test readers
+    branches: [requests-auto]
+  schedule:
+    - cron: '7,27,47 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: 'Dry run: look everything up and write the log, change nothing'
+        type: boolean
+        default: false
+      limit:
+        description: 'How many requests at most'
+        default: '20'
+      user:
+        description: 'Only these readers (user ids, comma separated); empty = everyone'
+        default: ''
+
+concurrency:
+  group: requests
+  cancel-in-progress: false
+
+jobs:
+  requests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_URL: https://zreeujxmqdlelgqjgzhu.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      GOOGLE_BOOKS_API_KEY: ${{ secrets.GOOGLE_BOOKS_API_KEY }}
+      REQUEST_AI_DAILY_USD: '0.25'   # the most the two AI steps may spend in a day (USD)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Anything waiting?
+        id: q
+        run: echo "n=$(node scripts/import/requests.mjs waiting)" >> "$GITHUB_OUTPUT"
+      - name: Image tools
+        if: steps.q.outputs.n != '0'
+        run: npm i --no-save --no-audit --no-fund sharp@0.34
+      - name: Cover fingerprints
+        if: steps.q.outputs.n != '0'
+        run: node scripts/import/requests.mjs hashes --limit ${{ github.event_name == 'push' && '300' || '2500' }}
+      - name: Requests
+        env:
+          LIMIT: ${{ github.event.inputs.limit || '20' }}
+          DRY: ${{ github.event.inputs.dry }}
+          ONLY: ${{ github.event.inputs.user }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then DRY=true; ONLY=cad4727e-8cbb-4175-ac39-4d71101f9efc,4165ca8b-254f-4150-9e4b-b55df8b10bc6; fi
+          set -- run --limit "$LIMIT"
+          [ "$DRY" = "true" ] && set -- "$@" --dry
+          [ -n "$ONLY" ] && set -- "$@" --user "$ONLY"
+          node scripts/import/requests.mjs "$@"
+      - name: Thumbnails for new covers
+        if: steps.q.outputs.n != '0' && github.event.inputs.dry != 'true' && github.event_name != 'push'
+        run: node scripts/import/thumbs.mjs
