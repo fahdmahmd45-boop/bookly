@@ -343,6 +343,7 @@ function reqBadge(n){const t=document.querySelector('.tabbar [data-v=me]');if(t)
 const ownName=l=>{try{return new Intl.DisplayNames([l],{type:'language'}).of(l)}catch(e){return l==='ar'?'العربية':'English'}};
 /* the one address readers write to; every «help» row opens it with a subject and a footer (app version, account, language) */
 const CONTACT='bookslee.sa@gmail.com';
+const DOCI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg>';
 const mailto=k=>{const p=PROF,plat=/iPhone|iPad|iPod/.test(navigator.userAgent)?'iOS':/Android/.test(navigator.userAgent)?'Android':'Web';
   const foot=['','','— '+T('c.line'),'Booksle '+String((window.BOOKLY_V||{}).app||'').slice(0,6)+' · '+plat+' · '+UIL,(p&&p.username?'@'+p.username:ACC?ACC.email:T('c.guest'))].join('\n');
   return 'mailto:'+CONTACT+'?subject='+encodeURIComponent('Booksle · '+T(k))+'&body='+encodeURIComponent(foot)};
@@ -350,14 +351,14 @@ const mailto=k=>{const p=PROF,plat=/iPhone|iPad|iPod/.test(navigator.userAgent)?
    The main page holds settings only (navigation lives in «حسابي», the inbox and search). What changes often sits on top;
    what rarely changes sits in a sub-page. «حذف الحساب» stays one tap from here (Apple 5.1.1(v)) but apart from the rest. */
 function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
-  if(sub&&!['lang','privacy','account','pro','help'].includes(sub)){location.replace('#settings');return}
+  if(sub&&!['lang','privacy','account','pro','help','policy'].includes(sub)){location.replace('#settings');return}
   if((sub==='privacy'&&!(ACC&&p&&p.username))||(sub==='account'&&!ACC)){if(ACC&&!p&&sub==='privacy'){loadProfile().then(()=>{if(route.cur==='settings')settingsPage(sub)})}else location.replace('#settings');if(!(ACC&&!p))return}
   const row=(id,ic,label,sub,val,o)=>{o=o||{};return `<button class="row${o.danger?' danger':''}" id="${id}"><span class="row-i">${ic}</span><span class="row-t">${label}${sub?`<small>${sub}</small>`:''}</span>${val!=null&&val!==''?`<span class="row-v">${val}</span>`:''}${o.noChev?'':CHEV}</button>`};
   const seg=(label,sub,key,opts,cur)=>`<div class="row col"><span class="row-t">${label}${sub?`<small>${sub}</small>`:''}</span><div class="seg" role="group" aria-label="${label}">${opts.map(([k,l])=>`<button data-${key}="${k}" aria-pressed="${cur===k}">${l}</button>`).join('')}</div></div>`;
   const grp=(h,body,hint,cls)=>`${h?`<div class="grp-h">${h}</div>`:''}<div class="grp-b${cls?' '+cls:''}">${body}</div>${hint?`<p class="grp-n">${hint}</p>`:''}`;
   const remOn=(()=>{try{return localStorage.getItem('bookly-remember')!=='0'}catch(e){return true}})();
   const wipeRow=()=>row('wipe',TRASH,T('wipe'),ACC?T('wipe.acc'):T('wipe.guest'),'',{danger:1,noChev:1});
-  const title={lang:T('lang'),privacy:T('privacy'),account:T('signsec'),pro:'Booksle Pro',help:T('help')}[sub]||T('set.title');
+  const title={lang:T('lang'),privacy:T('privacy'),account:T('signsec'),pro:'Booksle Pro',help:T('help'),policy:T('pol')}[sub]||T('set.title');
   const isPro=!!(ACC&&p&&p.is_pro);
   let body='';
   if(!sub){const likesN=S.likes.length;
@@ -370,7 +371,7 @@ function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
        +row('sLikes',SPARK,T('interests'),T('interests.sub'),likesN?T('picked',num(likesN)):T('none'))
        +row('sImp',IMPI,T('imp'),T('imp.sub'))+(ACC?row('sTour',TOURI,T('tour.again'),T('tour.sub')):''))
      +(ACC?grp(T('g.privsec'),(p&&p.username?row('sPriv',SHIELD,T('privacy'),T('privacy.sub')):'')+row('sAcc',LOCK,T('signsec'),T('signsec.sub'))):'')
-     +grp('',row('sHelp',HELPI,T('help'),T('help.sub')),'','solo-g')
+     +grp('',row('sHelp',HELPI,T('help'),T('help.sub'))+row('sPol',DOCI,T('pol'),T('pol.sub')),'','solo-g')
      +(ACC?`<div id="admSlot"></div>`+grp('',row('sOut',OUT,T('logout'),'','',{noChev:1}),'','solo-g')
        +grp('',row('sDel',TRASH,T('del'),T('del.sub'),'',{danger:1}),T('del.hint'),'del'):grp(T('g.device'),wipeRow()));
   }else if(sub==='pro'){const ac=accent(),feat=[[PRO_I,'pro.f1'],[CHAT_I,'pro.f2'],[PAL_I,'pro.f3'],[BARS_I,'pro.f4',1],[CARD_I,'pro.f5',1]];
@@ -381,6 +382,17 @@ function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
     body=`<div class="st-sub">`+grp(T('g.contact'),mr('c.bug',BUGI)+mr('c.idea',SPARK)+mr('c.acc',LOCK)+mr('c.other',MAIL),T('c.hint'))
       +grp('',`<div class="row"><span class="row-i">${MAIL}</span><span class="row-t">${T('c.mail')}<small dir="ltr">${CONTACT}</small></span><button type="button" class="btn sm" id="cCopy">${T('c.copy')}</button></div>`)
       +grp('',row('cReq',BOOKQ,T('c.req'),T('c.req.sub')))+`</div>`;
+  }else if(sub==='policy'){
+    /* privacy policy and terms in plain words: what is kept, who sees it, where it goes, how to delete it (AUDIT P0-4) */
+    const sec=(h,ps)=>`<div class="grp-h">${h}</div><div class="grp-b pol">${ps.map(x=>`<p>${x}</p>`).join('')}</div>`;
+    body=`<div class="st-sub"><p class="pol-in">هذي الصفحة تشرح ببساطة وش نحفظ من بياناتك في Booksle، وليش، وكيف تتحكم فيها. وفيها شروط استخدام المنصة.</p>`
+      +sec('وش نحفظ',['حسابك: إيميلك، واسم المستخدم، والاسم والصورة اللي تختارها. كلمة المرور تنحفظ مشفّرة وما نقدر نشوفها.','قراءتك: مكتبتك، وتقييماتك ومراجعاتك، وجلسات القراءة وأهدافك.','تواصلك: مين تتابع ومين حظرت، ورسايلك الخاصة مع القرّاء.','طلباتك: الكتب اللي تطلب إضافتها، وصورة الغلاف لو رفعتها.','بدون حساب: مكتبتك تبقى في جهازك بس، وما توصلنا.'])
+      +sec('مين يشوف وش',['صفحتك ومراجعاتك يشوفها الكل، إلا لو خلّيت حسابك خاص، وقتها يشوفها بس اللي توافق عليهم.','الرسايل الخاصة بينك وبين اللي تراسله. نحفظها عشان توصل، وما نطّلع عليها إلا لضرورة مثل بلاغ إساءة أو طلب نظامي.','جلسات القراءة وإحصائياتها لك أنت بس.'])
+      +sec('الذكاء الاصطناعي',['لما تكلّم شريك القراءة، رسالتك وقائمة كتبك (اللي قريتها واللي تبي تقراها) تنرسل لمزوّد خدمة الذكاء الاصطناعي عشان يرد عليك. ما نرسل له اسمك ولا إيميلك.','نص المراجعة ينفحص آليًا قبل النشر عشان نمنع الإساءة.'])
+      +sec('وين تنحفظ بياناتك',['عند مزوّدي استضافة وقواعد بيانات خارج المملكة. ما نبيع بياناتك، وما عندنا إعلانات ولا أدوات تتبّع.','نستخدم ملف تعريف واحد (كوكي) عشان نتذكّر دخولك، وتخزين جهازك عشان تشتغل المنصة بسرعة وبدون نت.','لو فعّلت الإشعارات نحفظ عنوان جهازك عشان نرسل لك، وينحذف لما تطفّيها أو تسجّل خروج.'])
+      +sec('تحكّمك في بياناتك',['تعدّل بياناتك من صفحتك، وتحذف أي مراجعة كتبتها.','تحذف حسابك نهائيًا من الإعدادات، وينحذف معه كل شي: الصفحة، والمراجعات، والرسايل، والمكتبة، والصور.',`أو راسلنا على <bdi dir="ltr">${CONTACT}</bdi> وننفّذ طلبك.`])
+      +sec('شروط الاستخدام',['اكتب رأيك في الكتب بحرية، بدون إساءة لأشخاص، ولا كراهية، ولا محتوى جنسي، ولا إزعاج أو انتحال شخصية.','نخفي أو نحذف أي محتوى يخالف، وممكن نوقف الحساب اللي يكرر المخالفة. وتقدر تبلّغ عن أي مراجعة وتحظر أي حساب.','اللي تكتبه مسؤوليتك وحقوقه لك، وبنشره تسمح لنا نعرضه داخل Booksle.','Booksle منصة اكتشاف وما يبيع كتب. معلومات الكتب من مصادر عامة، والأغلفة حقوقها لأصحابها.','المنصة تتطوّر وممكن نغيّر هذي الصفحة. لو التغيير مهم نبلّغك داخل المنصة.'])
+      +`<p class="grp-n">آخر تحديث: ديسمبر ٢٠٢٦</p></div>`;
   }else if(sub==='lang'){
     body=`<div class="st-sub">`+grp('',seg(T('applang'),T('applang.sub'),'ui',[['ar',ownName('ar')],['en',EN_READY?ownName('en'):`${ownName('en')} <span class="soon">${T('soon')}</span>`]],UIL),T('applang.hint'))
       +grp('',seg(T('booklang'),T('booklang.sub'),'lang',[['ar',T('bl.ar')],['en','English'],['both',T('bl.both')]],S.lang),T('booklang.hint'))+`</div>`;
@@ -401,7 +413,7 @@ function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
   const wipe=$('wipe');if(wipe)wipe.onclick=()=>{if(wipe.dataset.armed){wipeDevice();location.hash='#home'}else{wipe.dataset.armed=1;wipe.querySelector('.row-t').firstChild.textContent=T('wipe.confirm')}};
   if(!sub){
     q('[data-th]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.th);q('[data-th]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-    $('sPro').onclick=()=>{location.hash='#settings-pro'};$('sHelp').onclick=()=>{location.hash='#settings-help'};$('sLang').onclick=()=>{location.hash='#settings-lang'};$('sLikes').onclick=()=>likesSheet();$('sImp').onclick=impStart;{const tb=$('sTour');if(tb)tb.onclick=()=>{location.hash='#home';setTimeout(tourStart,250)}}
+    $('sPro').onclick=()=>{location.hash='#settings-pro'};$('sHelp').onclick=()=>{location.hash='#settings-help'};$('sPol').onclick=()=>{location.hash='#settings-policy'};$('sLang').onclick=()=>{location.hash='#settings-lang'};$('sLikes').onclick=()=>likesSheet();$('sImp').onclick=impStart;{const tb=$('sTour');if(tb)tb.onclick=()=>{location.hash='#home';setTimeout(tourStart,250)}}
     {const sw=$('swPush'),pn=$('pushN');if(sw&&A&&A.pushState){const say=st=>{sw.checked=st==='on';sw.disabled=st==='unsupported';pn.textContent=st==='need-install'?T('push.install'):st==='denied'?T('push.denied'):st==='unsupported'?T('push.unsup'):T('push.sub')};
       A.pushState().then(say);
       sw.onchange=async()=>{const on=sw.checked;sw.disabled=true;try{const st=on?await A.pushOn():await A.pushOff();say(st);if(on&&st==='on')toast(T('push.okT'));else if(on&&st==='need-install')toast(T('push.installT'))}catch(e){sw.checked=!on;toast(T('push.failT'))}sw.disabled=false}}}
