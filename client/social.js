@@ -33,7 +33,7 @@ function rvParts(r,full){const cut=t=>{t=String(t);return esc(full||t.length<=20
   return (r.body?`<p class="rv-p">${cut(r.body)}</p>`:'')+(r.liked?`<p class="rv-q"><b>عجبني</b> ${cut(r.liked)}</p>`:'')+(r.disliked?`<p class="rv-q"><b>ما عجبني</b> ${cut(r.disliked)}</p>`:'')+(r.for_whom?`<p class="rv-q"><b>أنصح فيه</b> ${cut(r.for_whom)}</p>`:'')}
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 
-async function loadProfile(){if(!ACC||!SA())return;try{const was=JSON.stringify(PROF);PROF=await SA().me();if(PROF){profCache.set(PROF);if(ACC)ACC.pl=true}if(route.cur!=='u'&&JSON.stringify(PROF)!==was)render(true)}catch(e){}}
+async function loadProfile(){if(!ACC||!SA())return;try{const was=JSON.stringify(PROF);PROF=await SA().me();if(PROF){profCache.set(PROF);if(ACC)ACC.pl=true;rmFlush()}if(route.cur!=='u'&&JSON.stringify(PROF)!==was)render(true)}catch(e){}}
 // Pro mark (spec 4E): one shared mark after a reader's name, wherever a name is shown. is_pro is set by an admin only.
 const PRO='<svg viewBox="0 0 16 16" class="pro" role="img" aria-label="Pro"><circle cx="8" cy="8" r="8"/><path d="M4 3h8v10l-4-2.8L4 13z"/></svg>';
 const TOURI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
@@ -134,7 +134,7 @@ function editPage(msg){const v=$('view');
     toast('حفظنا صفحتك');location.hash='#me'}}
 
 /* ---------- shared bits of a reader page ---------- */
-function t4HTML(p,t4){return `<div class="t4row show">${[0,1,2,3].map(i=>{const w=W[t4[i]];return w?`<a class="t4" href="#book-${w.id}">${face(w,edOf(w))}</a>`:p.me?`<a class="t4" href="#edit"><span class="t4e">+</span></a>`:'<span class="t4 none"></span>'}).join('')}</div>`}
+function t4HTML(p,t4){return `<div class="t4row show">${[0,1,2,3].map(i=>{const w=W[t4[i]];return w?myT4(p,w):p.me?`<a class="t4" href="#edit"><span class="t4e">+</span></a>`:'<span class="t4 none"></span>'}).join('')}</div>`}
 /* ---------- «قرأتها» and «أبي أقرأها»: the reader's own library statuses (no separate list) ---------- */
 const ST_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
 const RB_I='<svg viewBox="0 0 14 16" aria-hidden="true"><path d="M1.5 1.5h11v13L7 10.8 1.5 14.5z"/></svg>';
@@ -147,15 +147,16 @@ const top4Of=(p,sh)=>(p.top4||[]).filter(id=>W[id]&&sh.read.some(x=>x.id===id));
 function shelfRow(p,list,kind){const n=list.length;
   if(!n)return `<p class="sh-empty">${p.me?(kind==='read'?'علّم الكتب اللي خلّصتها «قرأته» وتطلع هنا.':'اضغط الشريطة على أي كتاب، وتطلع هنا.'):'ما فيه كتب هنا للحين.'}</p>`;
   const show=n>4?list.slice(0,3):list;
-  return `<div class="t4row">${show.map(x=>{const w=W[x.id];return `<a class="t4" href="#book-${w.id}" aria-label="${esc(edOf(w).t)}">${face(w,edOf(w))}</a>`}).join('')}${n>4?`<a class="t4 sh-more" href="#shelf-${kind}-${esc(p.username)}"><b dir="ltr">+${num(n-3)}</b><span>عرض الكل</span></a>`:''}</div>`}
+  return `<div class="t4row">${show.map(x=>myT4(p,W[x.id],kind==='read'&&SH_ED)).join('')}${n>4?`<a class="t4 sh-more" href="#shelf-${kind}-${esc(p.username)}"><b dir="ltr">+${num(n-3)}</b><span>عرض الكل</span></a>`:''}</div>`}
 function shelvesHTML(p,tab){const sh=shelvesOf(p),t4=top4Of(p,sh);
   const tb=(k,label,n,ico)=>`<button type="button" role="tab" class="sht sht-${k}" data-sht="${k}" aria-selected="${tab===k}">${ico}<span>${label}</span><small>${num(n)}</small></button>`;
   const panel=tab==='want'?shelfRow(p,sh.want,'want')
-    :`${t4.length||p.me?`<div class="shs-h">أفضل ٤</div>${t4HTML(p,t4)}`:''}<div class="shs-h">كل اللي قرأتها</div>${shelfRow(p,sh.read,'read')}`;
+    :`${t4.length||p.me?`<div class="shs-h">أفضل ٤</div>${t4HTML(p,t4)}`:''}<div class="shs-h">كل اللي قرأتها${p.me&&sh.read.length?`<button type="button" class="shs-ed${SH_ED?' on':''}" data-shed aria-pressed="${SH_ED}">${SH_ED?'تمّ':PEN_I+'عدّل'}</button>`:''}</div>${shelfRow(p,sh.read,'read')}`;
   return `<div class="shtabs" role="tablist" aria-label="قوائم القارئ">${tb('read','قرأتها',sh.read.length,ST_I)}${tb('want','أبي أقرأها',sh.want.length,RB_I)}</div><div class="shpan" role="tabpanel">${panel}</div>`}
 /* the chosen tab is remembered per reader while you browse */
 const SHT={};const shTab=p=>SHT[p.username]||'read';
-function wireShelves(box,p){box.querySelectorAll('[data-sht]').forEach(b=>b.onclick=()=>{SHT[p.username]=b.dataset.sht;const host=box.querySelector('.shelves');host.innerHTML=shelvesHTML(p,shTab(p));wireShelves(box,p);const t=host.querySelector('[aria-selected=true]');t&&t.focus()})}
+function wireShelves(box,p){const ed=box.querySelector('[data-shed]');if(ed)ed.onclick=()=>{SH_ED=!SH_ED;const host=box.querySelector('.shelves');host.innerHTML=shelvesHTML(p,shTab(p));wireShelves(box,p);const b=host.querySelector('[data-shed]');b&&b.focus()};
+  box.querySelectorAll('[data-sht]').forEach(b=>b.onclick=()=>{SH_ED=false;SHT[p.username]=b.dataset.sht;const host=box.querySelector('.shelves');host.innerHTML=shelvesHTML(p,shTab(p));wireShelves(box,p);const t=host.querySelector('[aria-selected=true]');t&&t.focus()})}
 
 /* the full list: #shelf-read-username / #shelf-want-username */
 async function shelfPage(kind,u){const v=$('view');kind=kind==='want'?'want':'read';u=String(u||'').toLowerCase();
@@ -177,12 +178,100 @@ async function shelfPage(kind,u){const v=$('view');kind=kind==='want'?'want':'re
         ${all.length>1?`<button type="button" class="shl-roll" id="shRoll">${DICE}اختر لي واحد</button>`:''}</div>`:''}
       ${pw?`<a class="shl-pick" role="status" href="#book-${pw.id}"><span class="shl-pc">${face(pw,edOf(pw))}</span><span><small>جرّب تبدأ بـ</small><b>${esc(edOf(pw).t)}</b></span></a>`:''}
       ${all.length?`<div class="shl-grid">${list.map(x=>{const w=W[x.id],ed=edOf(w),wb=me&&kind==='read'?'':wantBtn(w.id,'on-cov');
-        return `<div class="shl-i${pick&&pick!==w.id?' dim':''}${pick===w.id?' hit':''}"><a href="#book-${w.id}"><span class="shl-c">${face(w,ed)}</span><b>${esc(ed.t)}</b><small>${esc(aName(w,'ar'))}</small></a>${wb}</div>`}).join('')}</div>`
+        return `<div class="shl-i${pick&&pick!==w.id?' dim':''}${pick===w.id?' hit':''}"${me?` data-lp="${w.id}"`:''}><a href="#book-${w.id}"><span class="shl-c">${face(w,ed)}</span><b>${esc(ed.t)}</b><small>${esc(aName(w,'ar'))}</small></a>${wb}${me?bkoBtn(w.id,wb?' alt':''):''}</div>`}).join('')}</div>`
         :`<div class="empty sm"><b>القائمة فاضية</b>${me?`<span>${kind==='want'?'اضغط الشريطة على أي كتاب وينضاف هنا.':'علّم الكتب اللي خلّصتها «قرأته».'}</span>`:''}</div>`}
     </section>`;
     v.querySelectorAll('[data-so]').forEach(b=>b.onclick=()=>{sort=b.dataset.so;draw()});
     const r=$('shRoll');if(r)r.onclick=()=>{let n=all[Math.floor(Math.random()*all.length)].id;if(n===pick&&all.length>1)n=all[(all.findIndex(x=>x.id===n)+1)%all.length].id;pick=n;draw();const h=v.querySelector('.shl-pick');h&&h.scrollIntoView({block:'nearest',behavior:'smooth'})}};
   draw()}
+
+/* ---------- book options and «شيله من مكتبتي» (claude/spec-remove-book.md) ----------
+   The library entry goes at once and syncs like any other change (with a «gone» mark so other devices drop it too).
+   What lives on the server (your review, your «أفضل ٤») waits 5 seconds for «تراجع». That waiting part is also kept on
+   the device, so it still happens on the next open if the app closes in those seconds. Reading sessions are never touched. */
+let SH_ED=false;
+const PEN_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+const DOTS_I='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></svg>';
+const X_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+const UNDO_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 4 11l5 5"/><path d="M4 11h10a6 6 0 0 1 0 12h-2"/></svg>';
+const bkoBtn=(id,cls)=>`<button type="button" class="bko${cls||''}" data-bko="${id}" aria-label="خيارات «${esc(edOf(W[id]).t)}»">${DOTS_I}</button>`;
+/* a cover on a reader's shelf; on your own page it also gets «…», or ✕ in edit mode */
+function myT4(p,w,edit){const t=esc(edOf(w).t),a=`<a class="t4" href="#book-${w.id}" aria-label="${t}">${face(w,edOf(w))}</a>`;
+  if(!p.me)return a;
+  return `<span class="t4w" data-lp="${w.id}">${a}${edit?`<button type="button" class="bkx" data-bkx="${w.id}" aria-label="شيل «${t}» من مكتبتي">${X_I}</button>`:bkoBtn(w.id)}</span>`}
+const rmRefresh=()=>{if(!$('sheet').classList.contains('on'))render(true)};
+/* your review of this book, if any: undefined = couldn't check (offline) */
+const rvFetch=id=>!ACC||!SA()||!W[id]||W[id].custom?Promise.resolve(null):SA().myReview(id).then(r=>r||null,()=>undefined);
+
+function bookOpts(id){const w=W[id];if(!w)return;const ov=document.querySelector('.shf-ov');if(ov){const d=ov.querySelector('.shf-dim');d&&d.click()}
+  const ed=edOf(w),l=L(id),rvP=rvFetch(id),inT4=!!(PROF&&(PROF.top4||[]).includes(id)&&l.st==='read');
+  const sub=[aName(w,'ar'),ST_L[l.st],l.r?'★ '+fmtR(l.r):''].filter(Boolean).join(' · ');
+  openSheet(`<div class="bko-h"><span class="lk-cov bko-c">${face(w,ed)}</span><span class="bko-t"><b>${esc(ed.t)}</b><small>${esc(sub)}</small></span><button class="x" data-close aria-label="إغلاق">×</button></div>
+    <div class="bko-l">غيّر حالة الكتاب</div>
+    <div class="status" role="group" aria-label="حالة القراءة">${[['reading','أقرأه الحين'],['read','قرأته'],['want','أبي أقرأه']].map(([k,t])=>`<button type="button" data-ost="${k}" aria-pressed="${l.st===k}">${t}</button>`).join('')}</div>
+    <div class="bko-sep"></div>
+    ${inT4?`<button type="button" class="row" id="bkoT4"><span class="row-i">${ST_I}</span><span class="row-t">شيله من «أفضل ٤»<small>يبقى في مكتبتك</small></span></button>`:''}
+    ${S.lib[id]?`<button type="button" class="row danger" id="bkoRm"><span class="row-i">${TRASH}</span><span class="row-t">شيله من مكتبتي<small>ينشال من كل الرفوف</small></span></button>`:''}`);
+  $('sheetIn').querySelectorAll('[data-ost]').forEach(b=>b.onclick=()=>{const k=b.dataset.ost;closeSheet();if(L(id).st!==k){setSt(id,k);rmRefresh()}});
+  const t4=$('bkoT4');if(t4)t4.onclick=async()=>{t4.disabled=true;try{PROF=await SA().updateProfile({top4:(PROF.top4||[]).filter(x=>x!==id)});profCache.set(PROF);closeSheet();toast('شلناه من «أفضل ٤»');rmRefresh()}catch(e){t4.disabled=false;toast('ما قدرنا نشيله. تأكد من النت وجرّب مرة ثانية.')}};
+  const rm=$('bkoRm');if(rm)rm.onclick=()=>bookRemove(id,rvP,rm)}
+
+/* from «…», the book page button or ✕ in edit mode: ask first only when there's a rating or a review to lose */
+function bookRemove(id,rvP,btn){if(!W[id]||!S.lib[id])return;const s=ssGet();if(s&&s.w===id){toast('عندك جلسة شغّالة لهذا الكتاب. خلّصها أول');return}
+  if(btn){if(btn.disabled)return;btn.disabled=true}
+  (rvP||rvFetch(id)).then(rv=>{if(btn)btn.disabled=false;
+    if(rv===undefined){toast('ما قدرنا نشيله. تأكد من النت وجرّب مرة ثانية.');return}
+    if(rv||L(id).r)rmConfirm(id,rv);else{closeSheet();rmDo(id,null)}})}
+
+function rmConfirm(id,rv){const w=W[id],ed=edOf(w),body=rv?rv.body||rv.liked||rv.disliked||rv.for_whom||'':'',r=rv&&rv.rating!=null?+rv.rating:L(id).r;
+  openSheet(shHead(`تشيل «${esc(ed.t)}» من مكتبتك؟`)+`<p class="rmc-p">${body?'بينشال تقييمك ومراجعتك بعد.':'بينشال تقييمك بعد.'}</p>
+    <div class="rmc-card"><span class="lk-cov rmc-c">${face(w,ed)}</span><span class="rmc-t">${r?starsHTML(r):''}${body?`<span class="rmc-q">${esc(body)}</span>`:''}</span></div>
+    <button type="button" class="btn dng wide" id="rmAll">${TRASH}شيل الكل</button>
+    ${rv?`<button type="button" class="btn wide rmc-k" id="rmKeep">${body?'خلّ المراجعة':'خلّ تقييمي'}</button><p class="rmc-n">${body?'يطلع من رفّك بس تبقى مراجعتك ونجومك ظاهرة في صفحة الكتاب وملفك.':'يطلع من رفّك بس يبقى تقييمك ظاهر في صفحة الكتاب وملفك.'}</p>`:''}
+    <button type="button" class="btn ghost wide rmc-x" data-close>إلغاء</button>`);
+  $('rmAll').onclick=()=>{closeSheet();rmDo(id,rv&&rv.id)};
+  const k=$('rmKeep');if(k)k.onclick=()=>{closeSheet();rmDo(id,null)}}
+
+/* the server part waiting for «تراجع», kept on the device: [{u,id,rv,t4,at}] */
+const RM_LS='bookly-rm',RM={b:[],t:0,left:0,end:0};
+const rmQ=()=>{try{const q=JSON.parse(localStorage.getItem(RM_LS)||'[]');return Array.isArray(q)?q:[]}catch(e){return []}};
+const rmQSet=q=>{try{q.length?localStorage.setItem(RM_LS,JSON.stringify(q)):localStorage.removeItem(RM_LS)}catch(e){}};
+const rmSame=(a,b)=>a.id===b.id&&a.at===b.at;
+function rmDo(id,rv){const snap={...S.lib[id]},item={u:ACC?ACC.id:null,id,rv:rv||null,t4:!!(PROF&&(PROF.top4||[]).includes(id)),at:Date.now()};
+  delete S.lib[id];(S.gone=S.gone||{})[id]=Date.now();save(id);
+  if(ACC&&(item.rv||item.t4))rmQSet([...rmQ(),item]);
+  RM.b.push({item,snap});rmToast();rmRefresh()}
+function rmToast(){const n=RM.b.length,t=$('toast');clearTimeout(toast.h);clearTimeout(RM.t);
+  t.innerHTML=`<span>${n===1?'شلناه':n===2?'شلنا كتابين':'شلنا '+num(n)+' كتب'}</span><button type="button" class="tu" id="rmU">${UNDO_I}تراجع</button><i class="tbar" aria-hidden="true"></i>`;
+  t.setAttribute('role','status');t.classList.remove('hold');t.classList.add('act','rm','on');
+  RM.end=Date.now()+5000;RM.t=setTimeout(rmCommit,5000);
+  const u=$('rmU');u.onclick=rmUndo;
+  u.onfocus=()=>{clearTimeout(RM.t);RM.left=Math.max(800,RM.end-Date.now());t.classList.add('hold')};
+  u.onblur=()=>{if(!RM.b.length)return;RM.end=Date.now()+RM.left;RM.t=setTimeout(rmCommit,RM.left);t.classList.remove('hold')}}
+const rmToastOff=()=>{const t=$('toast');if(t.classList.contains('rm'))t.classList.remove('rm','on','act','hold')};
+function rmUndo(){clearTimeout(RM.t);const b=RM.b;RM.b=[];rmQSet(rmQ().filter(x=>!b.some(y=>rmSame(y.item,x))));
+  b.forEach(({item,snap})=>{if(Object.keys(snap).length){S.lib[item.id]=snap;if(S.gone)delete S.gone[item.id];save(item.id)}});
+  rmToastOff();toast(b.length===1?'رجّعناه':'رجّعناهم');rmRefresh()}
+function rmCommit(){clearTimeout(RM.t);const b=RM.b;RM.b=[];rmToastOff();if(b.length)rmFlush(b.map(x=>x.item))}
+/* runs the waiting server part: the given items now, or (on opening the app) anything left over from before */
+async function rmFlush(only){if(!ACC||!SA())return;const me=ACC.id;
+  const due=rmQ().filter(x=>x.u===me&&(only?only.some(y=>rmSame(x,y)):Date.now()-x.at>5000&&!RM.b.some(y=>rmSame(y.item,x))));
+  for(const x of due){try{if(x.rv)await SA().deleteReview(x.rv);
+      if(x.t4&&PROF&&(PROF.top4||[]).includes(x.id)&&!(S.lib[x.id]&&S.lib[x.id].st==='read')){PROF=await SA().updateProfile({top4:PROF.top4.filter(k=>k!==x.id)});profCache.set(PROF)}
+      rmQSet(rmQ().filter(y=>!rmSame(x,y)))}
+    catch(e){toast('ما قدرنا نشيل مراجعتك من الحساب. بنحاول مرة ثانية.');break}}
+  if(due.some(x=>x.rv))rmRefresh()}
+
+/* «…» and ✕ anywhere; a long press (450ms, still finger) on your own cover opens the same sheet */
+document.addEventListener('click',e=>{const o=e.target.closest&&e.target.closest('[data-bko]'),x=!o&&e.target.closest&&e.target.closest('[data-bkx]');
+  if(o){e.preventDefault();e.stopPropagation();bookOpts(o.dataset.bko)}else if(x){e.preventDefault();e.stopPropagation();bookRemove(x.dataset.bkx)}},true);
+let LP=null;
+document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('[data-lp]');if(!h||e.button>0||e.target.closest('button'))return;clearTimeout(LP&&LP.t);
+  LP={h,x:e.clientX,y:e.clientY,t:setTimeout(()=>{LP.f=1;h.classList.add('lp');navigator.vibrate&&navigator.vibrate(10);bookOpts(h.dataset.lp);setTimeout(()=>h.classList.remove('lp'),400)},450)}},{passive:true});
+document.addEventListener('pointermove',e=>{if(LP&&!LP.f&&Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>8){clearTimeout(LP.t);LP=null}},{passive:true});
+['pointerup','pointercancel'].forEach(k=>document.addEventListener(k,()=>{if(LP&&!LP.f){clearTimeout(LP.t);LP=null}},{passive:true}));
+document.addEventListener('click',e=>{if(LP&&LP.f){if(e.target.closest&&e.target.closest('[data-lp]')===LP.h){e.preventDefault();e.stopPropagation()}LP=null}},true);
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-lp]'))e.preventDefault()});
 
 function diaryHTML(diary,me){
   /* written reviews as quote cards, rating-only books as a cover shelf: each book shows once */
