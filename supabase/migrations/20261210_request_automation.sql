@@ -74,11 +74,12 @@ begin
   select array_agg(distinct x) into a from (select public.norm_title(u) x from unnest(coalesce(p_authors, '{}')) u) s where char_length(x) >= 3;
   if t is null then return null; end if;
   if a is not null then
+    -- an edition's own title counts before a work's «also known as» list (those lists hold a few wrong entries)
     select w.id into wid from public.works w join public.authors au on au.key = w.author_key
      where (public.norm_title(au.name_ar) = any (a) or public.norm_title(au.name_en) = any (a))
        and (exists (select 1 from public.editions e where e.work_id = w.id and public.norm_title(e.title) = any (t))
             or exists (select 1 from unnest(w.alt_titles) x where public.norm_title(x) = any (t)))
-     order by w.created_at limit 1;
+     order by exists (select 1 from public.editions e where e.work_id = w.id and public.norm_title(e.title) = any (t)) desc, w.created_at limit 1;
     if wid is not null then return jsonb_build_object('work', wid, 'how', 'title+author'); end if;
   end if;
   select e.work_id into wid from public.editions e where public.norm_title(e.title) = any (t) order by e.id limit 1;
