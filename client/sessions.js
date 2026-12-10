@@ -9,9 +9,9 @@ const ssGet=()=>{try{const s=JSON.parse(localStorage.getItem(SS_LS)||'null');ret
 const ssSet=s=>{try{s?localStorage.setItem(SS_LS,JSON.stringify(s)):localStorage.removeItem(SS_LS)}catch(e){}};
 /* reading time so far in ms: now − start − paused (a pause still open counts up to its start) */
 const ssMs=s=>Math.max(0,(s.pz||Date.now())-s.at-(s.ps||0));
-const ssClock=ms=>{const t=Math.floor(ms/1000),h=Math.floor(t/3600),m=Math.floor(t/60)%60,x=t%60,p=n=>String(n).padStart(2,'0');return (h?`${h}:${p(m)}:${p(x)}`:`${p(m)}:${p(x)}`).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d])};
-const ssTime=ms=>new Date(ms).toLocaleTimeString('ar-SA-u-nu-arab',{hour:'numeric',minute:'2-digit'});
-const ssMin=m=>m<60?num(m)+' دقيقة':num(Math.floor(m/60))+' س'+(m%60?' '+num(m%60)+' د':'');
+const ssClock=ms=>{const t=Math.floor(ms/1000),h=Math.floor(t/3600),m=Math.floor(t/60)%60,x=t%60,p=n=>String(n).padStart(2,'0');return (h?`${h}:${p(m)}:${p(x)}`:`${p(m)}:${p(x)}`).replace(/\d/g,d=>UIL==='en'?d:'٠١٢٣٤٥٦٧٨٩'[d])};
+const ssTime=ms=>new Date(ms).toLocaleTimeString(UIL==='en'?'en-US':'ar-SA-u-nu-arab',{hour:'numeric',minute:'2-digit'});
+const ssMin=m=>EN?(m<60?num(m)+' min':num(Math.floor(m/60))+'h'+(m%60?' '+num(m%60)+'m':'')):m<60?num(m)+' دقيقة':num(Math.floor(m/60))+' س'+(m%60?' '+num(m%60)+' د':'');
 const ssPages=w=>{const e=edOf(w);return e&&+e.pages||0};
 
 /* ---------- timer or stopwatch, and the cover that fills (claude/spec-reading-timer-fill.md, direction أ) ----------
@@ -91,7 +91,7 @@ function timeUpSheet(id){const s=ssGet();if(!s||!s.d)return;
 /* end of a session: one field (the page you reached), the % live on the cover; the page count is asked once if unknown */
 function sessEndSheet(id,msg,vals){const s=ssGet(),w=W[id];if(!s||!w)return;const ed=edOf(w),mins=Math.max(1,Math.round(ssMs(s)/60000)),known=ssTotal(w);
   const v=vals||{f:L(id).pg||'',t:'',tp:'',ef:0},retry=msg==='SAVE';
-  openSheet(`<div class="se-h"><h3>خلّصت الجلسة</h3><b>${ssMin(mins)}</b><small>${esc(ed.t)} · ${ssTime(s.at)} – ${ssTime(s.pz||Date.now())}</small></div>
+  openSheet(`<div class="se-h"><h3>خلّصت الجلسة</h3><b>${ssMin(mins)}</b><small><bdi>${esc(ed.t)}</bdi> · ${ssTime(s.at)} – ${ssTime(s.pz||Date.now())}</small></div>
     <div class="se-row"><label class="se-f"><span>وصلت صفحة كم؟</span><input id="ssT" inputmode="numeric" pattern="[0-9]*" maxlength="5" value="${esc(String(v.t))}" autocomplete="off"></label><span class="se-cv" id="seCv">${fillCover(w,ssPct(w),0,ed)}</span></div>
     <p class="se-from" id="seFrom"${v.f===''||v.ef?' hidden':''}>بديت من صفحة <span id="seFv">${num(+v.f||0)}</span> · <button type="button" class="linkb" id="seEdF">غيّرها</button></p>
     <label class="field se-fl" id="seFL"${v.f===''||v.ef?'':' hidden'}><span>من صفحة</span><input id="ssF" inputmode="numeric" pattern="[0-9]*" maxlength="5" value="${esc(String(v.f))}" autocomplete="off"></label>
@@ -127,7 +127,7 @@ function sessEndSheet(id,msg,vals){const s=ssGet(),w=W[id];if(!s||!w)return;cons
 function rewardSheet(id,mins,read,to,oldP,newP){const w=W[id];if(!w)return;const ed=edOf(w),t=ssTotal(w),fill=newP!=null;let first=true;
   const draw=()=>{const d=SUM.d,anim=first&&fill&&oldP!=null&&oldP!==newP&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
     openSheet(`<div class="rw"><div class="rw-n"><b>${read?'+'+num(read):num(mins)}</b><span>${read?'صفحة':'دقيقة'}</span></div>
-    ${fill?`<div class="rw-f"><span class="rw-cv" id="rwCv">${fillCover(w,anim?oldP:newP,0,ed,oldP!=null&&oldP!==newP?oldP:null)}</span><div class="rw-ft"><b dir="rtl">${oldP!=null&&oldP!==newP?num(oldP)+'٪ ← ':''}<span id="rwP">${num(newP)}٪</span></b><span>${to?'وصلت صفحة '+num(to)+(t?' من '+num(t):''):esc(ed.t)}</span>${oldP!=null&&oldP!==newP?'<small>الخط المنقّط مكانك قبل الجلسة</small>':''}</div></div>`
+    ${fill?`<div class="rw-f"><span class="rw-cv" id="rwCv">${fillCover(w,anim?oldP:newP,0,ed,oldP!=null&&oldP!==newP?oldP:null)}</span><div class="rw-ft"><b dir="${EN?'ltr':'rtl'}">${oldP!=null&&oldP!==newP?num(oldP)+'٪ ← ':''}<span id="rwP">${num(newP)}٪</span></b><span>${to?'وصلت صفحة '+num(to)+(t?(EN?' of ':' من ')+num(t):''):esc(ed.t)}</span>${oldP!=null&&oldP!==newP?'<small>الخط المنقّط مكانك قبل الجلسة</small>':''}</div></div>`
       :`<p class="rw-l">${read?ssMin(mins)+' · ':''}${esc(ed.t)}${to?' · وصلت صفحة '+num(to):''}</p>`}
     ${d?`<div class="rw-s"><b>${d.streak>1?num(d.streak)+' أيام ورا بعض':'أول يوم في السلسلة'}</b><div class="lt-wk">${d.days.map((x,i)=>`<span class="${x.m?'on':''}${x.d===d.today?' now':''}"><i></i>${DN7[i]}</span>`).join('')}</div></div>`:'<div class="rw-s sk"></div>'}
     ${libGoal()}<button class="btn pri wide" id="rwOk">تمام</button></div>`);
@@ -178,7 +178,7 @@ function sessPastSheet(id,msg,vals){if(!ACC){toast('سجّل دخول عشان �
 
 /* the book page block: start (or go back to) a session, the last one, and «a session from before» */
 function sessBlock(id){const l=L(id);if(l.st!=='reading')return '';const s=ssGet(),on=s&&s.w===id,ls=l.ls;
-  const ago=ls?(()=>{const d=Math.floor((new Date(today()+'T00:00:00+03:00')-new Date(new Date(ls.at).toISOString().slice(0,10)+'T00:00:00+03:00'))/864e5);return d<=0?'اليوم':d===1?'أمس':'قبل '+num(d)+' أيام'})():'';
+  const ago=ls?(()=>{const d=Math.floor((new Date(today()+'T00:00:00+03:00')-new Date(new Date(ls.at).toISOString().slice(0,10)+'T00:00:00+03:00'))/864e5);return daysAgo(d)})():'';
   return `<button class="btn acc wide ss-go" data-sess="${esc(id)}">${PLAY}${on?'ارجع للجلسة':'ابدأ جلسة قراءة'}</button>
     <p class="ss-last">${ls?`آخر جلسة ${ago} · ${ssMin(ls.m)}${l.pg?' · وقفت عند صفحة '+num(l.pg):''}`:'ما سجّلت جلسات لهذا الكتاب للحين'} · <button class="linkb" data-past="${esc(id)}">أضف جلسة سابقة</button></p>`}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-sess],[data-play],[data-past]');if(!a)return;e.preventDefault();e.stopPropagation();
@@ -192,7 +192,7 @@ function statsHTML(){if(!ACC)return `<div class="st-guest"><b>إحصائيات �
   if(!d||d.loading)return seg+`<div class="st-box sk" aria-busy="true">${'<div><b></b><span></span></div>'.repeat(4)}</div><div class="sec"><h2>كل يوم</h2></div><div class="st-chart sk"></div>`;
   if(d.err)return seg+`<div class="st-err"><span>ما قدرنا نجيب إحصائياتك.</span><button class="btn sm" id="stRetry">جرّب مرة ثانية</button></div>`;
   if(!d.sessions)return seg+`<div class="st-empty"><b>ما سجّلت جلسات ${statsPer==='week'?'هالأسبوع':'هالشهر'}</b><button class="btn sm" id="stStart">${PLAY}ابدأ جلسة</button></div>`;
-  const mx=Math.max(1,...d.days.map(x=>x.m)),DN=['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
+  const mx=Math.max(1,...d.days.map(x=>x.m)),DN=EN?['Sun','Mon','Tue','Wed','Thu','Fri','Sat']:['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
   return seg+`<div class="st-box"><div><b>${ssMin(d.minutes)}</b><span>وقت القراءة</span></div><div><b>${num(d.pages)}</b><span>صفحة</span></div><div><b>${num(d.sessions)}</b><span>جلسات</span></div><div><b>${num(d.books)}</b><span>كتب</span></div></div>
     <div class="sec"><h2>كل يوم</h2><span class="sub">بالدقائق</span></div>
     <div class="st-chart${statsPer==='month'?' mo':''}">${d.days.map(x=>{const dt=new Date(x.d+'T12:00:00+03:00');return `<div class="st-c${x.d===d.today?' now':''}${x.m?'':' zero'}"><em>${x.m?num(x.m):''}</em><i style="height:${x.m?Math.max(6,x.m/mx*100):0}%"></i><span>${statsPer==='week'?DN[dt.getUTCDay()]:num(+x.d.slice(8))}</span></div>`}).join('')}</div>`}

@@ -14,3 +14,8 @@ public/impw.js
 lib/assets.json
 public/vendor/barcode-detector-3.2.5.js
 public/vendor/zxing_reader.wasm
+.i18n/
+public/app.en.js
+public/reveal.en.js
+public/share.en.js
+public/impw.en.js

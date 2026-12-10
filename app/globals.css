@@ -142,7 +142,7 @@ span.stc{display:inline-block;white-space:nowrap;line-height:1;color:inherit;fon
 .bars{display:grid;gap:8px}
 .brow{display:grid;grid-template-columns:4.5em minmax(0,1fr) 2em;gap:8px;align-items:center;font-size:13px}
 .brow .tr{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.brow .tr i{display:block;height:100%;background:var(--ink);border-radius:5px}
-.brow span:last-child{color:var(--mut);text-align:left}
+.brow span:last-child{color:var(--mut);text-align:end}
 .list{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
 .list h3{font-size:17px}
 .list .mini{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-top:10px}
@@ -200,7 +200,7 @@ body.immersive .app{padding:0;background:#100d0b}
 .rv-top{display:grid;grid-template-columns:44px 1fr auto;align-items:center;height:52px;font-size:14px;color:var(--mut)}
 .rv-top>span:nth-child(2){text-align:center;color:var(--ink)}
 .rv-x{width:44px;height:44px;border-radius:50%;background:#ffffff14;display:grid;place-items:center;text-decoration:none;color:var(--ink);font-size:24px}
-.rv-n{font-size:13px;min-width:44px;text-align:left}
+.rv-n{font-size:13px;min-width:44px;text-align:end}
 .rv-h{text-align:center;margin:10px 0 4px}
 .rv-h h1{font-size:24px}
 .rv-h p{color:var(--mut);font-size:14px;margin:8px 0 0}
@@ -296,7 +296,7 @@ body.immersive .app{padding:0;background:#100d0b}
 /* ================= REVEAL v2 ================= */
 /* ---- the shelf reveal (inside the reading-partner chat) ---- */
 .sb-card{justify-self:stretch;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 12px 10px;width:min(100%,560px)}
-.sb-h{font-size:13px;color:var(--mut);margin:0 2px 8px}.sb-h a{color:var(--acc-ink);margin-right:6px}
+.sb-h{font-size:13px;color:var(--mut);margin:0 2px 8px}.sb-h a{color:var(--acc-ink);margin-inline-start:6px}
 .sb-shelf{position:relative;height:196px;perspective:1100px;perspective-origin:50% 35%}
 .sb-wall{position:absolute;inset:0 0 18px;border-radius:10px 10px 2px 2px;background:#3a2719;box-shadow:inset 0 10px 18px rgba(0,0,0,.35),inset 0 -6px 10px rgba(0,0,0,.25)}
 .sb-books{position:absolute;inset:0;transform-style:preserve-3d}
@@ -360,8 +360,8 @@ a,button{-webkit-tap-highlight-color:transparent}
 .auth-list{display:grid;gap:8px;margin-top:16px}
 .linkb.center{display:block;margin:14px auto 0}
 .pw{position:relative;display:block}
-.pw input{padding-left:64px}
-.pw .eye{position:absolute;left:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mut);font:inherit;font-size:13px;min-height:36px;padding:0 8px;cursor:pointer}
+.pw input{padding-inline-end:64px}
+.pw .eye{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mut);font:inherit;font-size:13px;min-height:36px;padding:0 8px;cursor:pointer}
 .otp{width:100%;font-size:28px;letter-spacing:.5em;text-align:center;padding:14px 8px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-variant-numeric:tabular-nums}
 .otp:focus{outline:2px solid var(--acc);outline-offset:1px}
 
@@ -531,7 +531,7 @@ img.av{object-fit:cover;background:var(--soft);padding:0}
 .rv-mine.can-sh{cursor:pointer}
 .rv-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .rq-w{position:relative}.rq-w .rq{padding-bottom:12px}
-.rq-sh{position:absolute;bottom:10px;left:10px;min-height:36px;display:inline-flex;align-items:center;gap:5px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px}
+.rq-sh{position:absolute;bottom:10px;inset-inline-end:10px;min-height:36px;display:inline-flex;align-items:center;gap:5px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px}
 .rq-sh svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .rv-mine b{font-weight:400;margin-inline-end:8px}.rv-mine p{margin:6px 0 0;font-size:14px;line-height:1.6}.rv-mine small{display:block;margin-top:6px;color:var(--mut);font-size:12px}
 .rvw{border-top:1px solid var(--line);padding:12px 0}
@@ -802,7 +802,7 @@ button.me-ring{border:0;cursor:pointer;font:inherit}
 .rs-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .rs{position:relative;display:block;color:inherit;text-decoration:none}
 .rs-c{position:relative;display:block;aspect-ratio:2/3;border-radius:2px 5px 5px 2px;overflow:hidden}.rs-c .bk{position:absolute;inset:0;font-size:6px;aspect-ratio:auto}
-.rs-b{position:absolute;bottom:5px;left:5px;background:rgba(0,0,0,.72);color:#fff;font-size:12px;line-height:1;padding:4px 6px;border-radius:999px}
+.rs-b{position:absolute;bottom:5px;inset-inline-end:5px;background:rgba(0,0,0,.72);color:#fff;font-size:12px;line-height:1;padding:4px 6px;border-radius:999px}
 
 /* share card sheet (client/share.js) */
 .shc{display:flex;flex-direction:column;align-items:center;gap:12px}
@@ -896,6 +896,8 @@ button.me-ring{border:0;cursor:pointer;font:inherit}
 .me-br{margin-top:10px}
 /* English (left to right): arrows point the other way */
 [dir=ltr] .chev,[dir=ltr] .tb-i[data-back] svg{transform:scaleX(-1)}
+/* the send arrow and the session ring are mirrored for Arabic; English uses them as drawn */
+[dir=ltr] .composer svg,[dir=ltr] .ss-ring svg{transform:none}
 .seg .soon{font-size:12px;padding:1px 7px;border-radius:999px;background:var(--acc2);color:var(--acc);margin-inline-start:4px}
 .seg button[data-ui=en]:not([aria-pressed=true]){color:var(--mut)}
 
@@ -910,7 +912,7 @@ button.me-ring{border:0;cursor:pointer;font:inherit}
 
 
 /* «أبي أقرأه» (claude/want-button.md) — over covers: a 44px see-through button, the visible 34px circle is ::before */
-.bcw>.wq,.wq.on-cov{position:absolute;left:1px;top:calc(150cqw - 45px);width:44px;height:44px;padding:0;border:0;background:none;color:#fff;z-index:1;display:grid;place-items:center}
+.bcw>.wq,.wq.on-cov{position:absolute;inset-inline-end:1px;top:calc(150cqw - 45px);width:44px;height:44px;padding:0;border:0;background:none;color:#fff;z-index:1;display:grid;place-items:center}
 .bcw>.wq::before,.wq.on-cov::before{content:"";position:absolute;left:5px;top:5px;width:34px;height:34px;border-radius:50%;background:rgba(20,20,20,.8);box-shadow:0 0 0 1px rgba(255,255,255,.28)}
 .bcw>.wq svg,.wq.on-cov svg{position:relative;width:13px;height:15px}
 .bcw>.wq[aria-pressed=true]::before,.wq.on-cov[aria-pressed=true]::before{background:var(--acc);box-shadow:0 0 0 1.5px rgba(255,255,255,.6)}

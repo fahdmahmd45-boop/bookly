@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { EN_READY } from '@/lib/i18n';
 import localFont from 'next/font/local';
 import './globals.css';
 import { moveScript } from '@/lib/move';
@@ -26,7 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ar" dir="rtl" className={thm.variable}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: moveScript }} />
-        <script dangerouslySetInnerHTML={{ __html: "try{var EN_READY=false;if(EN_READY&&localStorage.getItem('bookly-ui-lang')==='en'){document.documentElement.lang='en';document.documentElement.dir='ltr'}}catch(e){}try{var ac=localStorage.getItem('bookly-accent');if(ac&&ac!=='coral'&&/^(blue|green|violet|amber)$/.test(ac))document.documentElement.setAttribute('data-acc',ac)}catch(e){}try{var t=localStorage.getItem('bookly-theme');if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}" }} />
+        <script dangerouslySetInnerHTML={{ __html: "try{var EN_READY="+(EN_READY?"true":"false")+";if(EN_READY&&localStorage.getItem('bookly-ui-lang')==='en'){document.documentElement.lang='en';document.documentElement.dir='ltr'}}catch(e){}try{var ac=localStorage.getItem('bookly-accent');if(ac&&ac!=='coral'&&/^(blue|green|violet|amber)$/.test(ac))document.documentElement.setAttribute('data-acc',ac)}catch(e){}try{var t=localStorage.getItem('bookly-theme');if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}" }} />
         <link rel="preconnect" href="https://zreeujxmqdlelgqjgzhu.supabase.co" />
         <link rel="preconnect" href="https://zreeujxmqdlelgqjgzhu.supabase.co" crossOrigin="" />
       </head>

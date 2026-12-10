@@ -6,6 +6,32 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 
 const files = ['app', 'reveal', 'share', 'impw'];   // impw: the library-import file reader (a Web Worker)
+
+// English bundles (public/<file>.en.js): the same minified code with every Arabic text segment swapped through
+// i18n/en.json. A segment is a run of text between quotes, tags or ${ } that holds Arabic letters. What isn't in the
+// dictionary stays Arabic and is listed in .i18n/todo.json, so the build itself shows how much is left.
+const DICT = JSON.parse(await readFile('i18n/en.json', 'utf8'));
+const SEG = /[^'"`<>{}\n]*[\u0600-\u06FF][^'"`<>{}\n]*/g;
+const SKIP = new Set(DICT.skip || []);
+const TODO = {};
+for (const [k, v] of Object.entries({ ...DICT.segments, ...DICT.phrases })) {
+  if (/['"`\\]|\$\{/.test(v) && !(k in (DICT.phrases || {}))) throw new Error(`i18n/en.json: no quotes, backticks or backslashes in «${k}» → «${v}»`);
+}
+const PHRASES = Object.entries(DICT.phrases || {}).sort((a, b) => b[0].length - a[0].length);
+function toEnglish(code, file) {
+  for (const [k, v] of PHRASES) code = code.split(k).join(v);
+  code = code.replace(SEG, (seg, at) => {
+    const t = seg.trim();
+    if (DICT.segments[t] != null) return seg.slice(0, seg.indexOf(t)) + DICT.segments[t] + seg.slice(seg.indexOf(t) + t.length);
+    // Regexes and expressions that happen to hold Arabic (search normalisation, intent matching) are code, never UI text.
+    if (!SKIP.has(t) && !/=|\.(replace|test|split)\(/.test(t)) { const e = TODO[t] || (TODO[t] = { n: 0, file, at: code.slice(Math.max(0, at - 60), at + seg.length + 40) }); e.n++; }
+    return seg;
+  });
+  // Arabic guillemets read oddly in English text; the one regex that matches them was escaped by a phrase above.
+  code = code.replace(/«/g, '“').replace(/»/g, '”');
+  try { new Function(code); } catch (e) { throw new Error(`public/${file}.en.js does not parse: ${e.message}`); }
+  return code;
+}
 const out = {};
 for (const f of files) {
   let src = await readFile(`client/${f}.js`, 'utf8');
@@ -13,9 +39,16 @@ for (const f of files) {
   const { code } = await transform(src, { minify: true, target: 'es2020', legalComments: 'none', charset: 'utf8' });
   await writeFile(`public/${f}.js`, code);
   out[f] = createHash('sha1').update(code).digest('hex').slice(0, 10);
+  // the app's English bundle carries the catalogue vocabulary (categories, moods…) it swaps in at start (see DATA_EN)
+  const en = (f === 'app' ? `window.BOOKLY_DATA_EN=${JSON.stringify(DICT.data || {})};` : '') + toEnglish(code, f);
+  await writeFile(`public/${f}.en.js`, en);
+  out[f + '.en'] = createHash('sha1').update(en).digest('hex').slice(0, 10);
   console.log(`client/${f}.js ${(Buffer.byteLength(src) / 1024).toFixed(1)}KB → public/${f}.js ${(Buffer.byteLength(code) / 1024).toFixed(1)}KB`);
 }
 await writeFile('lib/assets.json', JSON.stringify(out) + '\n');
+await mkdir('.i18n', { recursive: true });
+await writeFile('.i18n/todo.json', JSON.stringify(TODO, null, 1) + '\n');
+console.log(`English: ${Object.keys(TODO).length} Arabic segments still untranslated (.i18n/todo.json)`);
 
 // Barcode decoder for browsers without a native BarcodeDetector (iPhone Safari): ZXing-C++ compiled to WebAssembly, self-hosted.
 await mkdir('public/vendor', { recursive: true });

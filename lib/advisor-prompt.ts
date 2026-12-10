@@ -68,7 +68,11 @@ export function buildAdvisorPrompt(cat: Catalog, b: any, { full = false, lite = 
     : [RULES, `${head}\n${lines}`];
   const sinceRecs = transcript.split('\n').reduce((n, l) => (l.includes('[رشّحت') ? 0 : l.startsWith('القارئ:') ? n + 1 : n), 0);
   const clearNote = lite && pick && pick.clear && !shelf.length && !focus ? 'طلب القارئ واضح بما يكفي: رشّح الحين ٣ كتب، لا تسأل.\n' : '';
-  const styleNote = lite ? 'الأسلوب: لهجة خليجية سعودية (تبي، ودك، وش)، بدون أي رموز تنسيق مثل ** أو #، وكل خيار في options من كلمتين إلى أربع كلمات بس.\n' : '';
+  // The English page: everything the reader sees (say, options, why, hint, summary) comes back in plain English.
+  const en = b.ui === 'en';
+  const styleNote = en
+    ? 'الأسلوب: القارئ يستخدم Booksle بالإنجليزي، فاكتب say وكل options وwhy وhint وsummary بالإنجليزي البسيط الودود، حتى لو العناوين في الفهرس عربية، بدون رموز تنسيق، وكل خيار في options من كلمتين إلى أربع كلمات.\n'
+    : lite ? 'الأسلوب: لهجة خليجية سعودية (تبي، ودك، وش)، بدون أي رموز تنسيق مثل ** أو #، وكل خيار في options من كلمتين إلى أربع كلمات بس.\n' : '';
   const turnNote = sinceRecs >= 3 ? 'هذي رسالة القارئ رقم ' + sinceRecs + ' بدون ترشيح: لازم ترشّح الحين، ممنوع تسأل.' : 'رسائل القارئ بعد آخر ترشيح: ' + sinceRecs + '.';
   const user = `${clearNote}${styleNote}${turnNote}
 لغة القراءة المفضلة: ${lang} (آخر عمود في الفهرس يوضح اللغات المتاحة).

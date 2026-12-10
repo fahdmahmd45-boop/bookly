@@ -66,7 +66,7 @@ function wireUn(onState){const i=$('un'),m=$('unm');let t,seq=0;const set=(cls,t
     const me=++seq;set('','نشيّك…',false);try{const ok=await SA().rpc('username_available',{u});if(me!==seq)return;ok?set('ok',PROF&&PROF.username?'✓ متاح. بعد ما تحفظه، ما تقدر تغيّره لين شهر':'✓ متاح','ok'):set('bad','مأخوذ أو محجوز، جرّب غيره',false)}catch(e){if(me===seq)set('bad','ما قدرنا نشيّك، جرّب بعد شوي',false)}};
   i.oninput=()=>{clearTimeout(t);t=setTimeout(check,350)};if(i.value)check();return()=>i.value.trim().toLowerCase()}
 /* a username can change once every 30 days (the database enforces it); returns the next allowed date, or '' */
-const arDate=d=>new Date(d+'T12:00:00').toLocaleDateString('ar-SA-u-ca-gregory-nu-arab',{day:'numeric',month:'long'});
+const arDate=d=>new Date(d+'T12:00:00').toLocaleDateString(UIL==='en'?'en-GB':'ar-SA-u-ca-gregory-nu-arab',{day:'numeric',month:'long'});
 function unLock(p){const t=p&&p.username_changed_at&&new Date(p.username_changed_at).getTime();if(!t)return '';const n=t+30*864e5;return n>Date.now()?arDate(new Date(n).toISOString().slice(0,10)):''}
 function usernameSheet(then,msg){openSheet(shHead('اختار يوزرك')+`<p class="sub" style="margin-top:0">باليوزر يلقاك أصحابك، ويطلع اسمك على ريفيوهاتك. تقدر تغيّره بعدين، مرة كل شهر.</p>
   <form id="uf">${unField(PROF&&PROF.username||'')}${authMsg(msg)}<button class="btn acc wide" id="ub">احفظ</button></form>`);
@@ -415,7 +415,7 @@ function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
     v.querySelectorAll('.seg button').forEach(b=>{const a=[...b.attributes].find(x=>x.name.startsWith('data-pv-'));if(!a)return;const k=a.name.slice(8),val=a.value;
       b.onclick=async()=>{const grpB=v.querySelectorAll(`[data-pv-${k}]`),was=PROF[k];grpB.forEach(x=>x.setAttribute('aria-pressed',x===b));
         try{PROF=await SA().updateProfile({[k]:val});toast(T('saved'))}catch(e){grpB.forEach(x=>x.setAttribute('aria-pressed',x.getAttribute('data-pv-'+k)===(was||'everyone')));toast(T('saveFail'))}}})}}
-function likesSheet(){openSheet(shHead(T('interests'))+`<p class="sub" style="margin-top:0">اختار اللي يشدّك، ونرشّح لك على أساسه.</p><div class="chips">${[...MOODS,...CATS.map(c=>c[0])].map(x=>`<button class="chip" data-like="${x}" aria-pressed="${S.likes.includes(x)}">${CATBY[x]?CATBY[x][1]:x}</button>`).join('')}</div><button class="btn acc wide" data-close style="margin-top:16px">تم</button>`);
+function likesSheet(){openSheet(shHead(T('interests'))+`<p class="sub" style="margin-top:0">اختار اللي يشدّك، ونرشّح لك على أساسه.</p><div class="chips">${[...MOODS,...CATS.map(c=>c[0])].map(x=>`<button class="chip" data-like="${x}" aria-pressed="${S.likes.includes(x)}">${CATBY[x]?CATBY[x][1]:DL('mood',x)}</button>`).join('')}</div><button class="btn acc wide" data-close style="margin-top:16px">تم</button>`);
   $('sheetIn').querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>{const x=b.dataset.like;S.likes.includes(x)?S.likes=S.likes.filter(y=>y!==x):S.likes.push(x);save();b.setAttribute('aria-pressed',S.likes.includes(x));const rv=document.querySelector('#sLikes .row-v');if(rv)rv.textContent=S.likes.length?T('picked',num(S.likes.length)):T('none')})}
 
 /* ---------- reader page: #u-username ---------- */
@@ -535,8 +535,8 @@ function reportSheet(rid){if(!ACC){accountSheet('signin');return}
 
 /* ---------- share your review as a story picture (client/share.js, loaded on first use) ---------- */
 const canShare=r=>!!(r&&r.rating&&r.status!=='pending'&&r.status!=='hidden');
-function loadShare(){if(window.BooklyShare)return Promise.resolve();return loadShare.p||(loadShare.p=new Promise((ok,no)=>{const s=document.createElement('script');s.src='/share.js?v='+((window.BOOKLY_V||{}).share||'1');s.async=true;s.onload=ok;s.onerror=()=>{loadShare.p=null;no()};document.head.appendChild(s)}))}
-const daysAr=n=>n===1?'يوم واحد':n===2?'يومين':n<=10?num(n)+' أيام':num(n)+' يوم';
+function loadShare(){if(window.BooklyShare)return Promise.resolve();return loadShare.p||(loadShare.p=new Promise((ok,no)=>{const s=document.createElement('script');s.src='/share'+(UIL==='en'?'.en':'')+'.js?v='+((window.BOOKLY_V||{})[UIL==='en'?'share.en':'share']||'1');s.async=true;s.onload=ok;s.onerror=()=>{loadShare.p=null;no()};document.head.appendChild(s)}))}
+const daysAr=n=>EN?(n===1?'1 day':num(n)+' days'):n===1?'يوم واحد':n===2?'يومين':n<=10?num(n)+' أيام':num(n)+' يوم';
 async function shareReview(id,mine){const w=W[id];if(!w||!canShare(mine))return;const ed=edOf(w),l=L(id),p=PROF||{};
   const fin=mine.read_on||l.fin||'',dt=s=>{const x=new Date(s);return s&&!isNaN(x)?x:null},f=dt(fin),st=dt(l.start);
   const dates=[];if(f&&st&&st<=f)dates.push({label:'بدأ',value:dShort(l.start)},{label:'خلّص',value:dShort(fin)},{label:'المدة',value:daysAr(Math.max(1,Math.round((f-st)/864e5)))});else if(f)dates.push({label:'خلّص',value:dShort(fin)});
@@ -646,7 +646,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 /* ---------- messages: inbox (#inbox) and a conversation (#dm-username) ---------- */
 const MSG='<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>';
-function dmTime(t){const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString('ar-SA',{hour:'numeric',minute:'2-digit'}):dShort(t)}
+function dmTime(t){const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString(UIL==='en'?'en-US':'ar-SA',{hour:'numeric',minute:'2-digit'}):dShort(t)}
 async function inboxPage(){const v=$('view');if(!ACC){location.replace('#me');return}
   const tb=topbar({back:1,title:'الرسائل',noProf:1});v.innerHTML=`<section class="scr inb">${tb}<div class="up-load"><i></i></div></section>`;
   if(!PROF){await loadProfile();if(route.cur!=='inbox')return}
@@ -708,7 +708,7 @@ function deleteAccountSheet(){const u=(PROF&&PROF.username)||'';const word=u||'�
     catch(e){g.disabled=false;g.textContent='احذف حسابي نهائيًا';toast('ما قدرنا نحذف الحساب، جرّب مرة ثانية')}}}
 
 /* ---------- notifications (#notifs): new followers, likes on your reviews, follow requests ---------- */
-function ago(t){const s=(Date.now()-new Date(t))/1e3;return s<60?'الحين':s<3600?num(Math.floor(s/60))+' د':s<86400?num(Math.floor(s/3600))+' س':s<604800?num(Math.floor(s/86400))+' ي':dShort(t)}
+function ago(t){const s=(Date.now()-new Date(t))/1e3;const u=EN?['now','m','h','d']:['الحين',' د',' س',' ي'];return s<60?u[0]:s<3600?num(Math.floor(s/60))+u[1]:s<86400?num(Math.floor(s/3600))+u[2]:s<604800?num(Math.floor(s/86400))+u[3]:dShort(t)}
 function ntFollowBtn(x){return x.my_follow==='accepted'?`<button class="btn sm nt-b" data-nf="${x.user_id}" data-st="accepted">تتابعه</button>`:x.my_follow==='pending'?`<button class="btn sm nt-b" data-nf="${x.user_id}" data-st="pending">طلبت</button>`:`<button class="btn sm acc nt-b" data-nf="${x.user_id}" data-st="">${ADDP}تابِعه</button>`}
 async function notifsPage(){const v=$('view');const tb=topbar({back:1,title:'التنبيهات',noProf:1});
   if(!ACC){v.innerHTML=`<section class="scr">${tb}<div class="empty"><b>سجّل دخولك</b><span>عشان تشوف مين تابعك وعجبته مراجعاتك.</span></div></section>`;return}
@@ -745,7 +745,7 @@ const FN_AR={advisor:'شريك القراءة',moderation:'فحص المراجع
 async function aiReport(box,days){box.innerHTML='<div class="up-load"><i></i></div>';let r=null;try{r=await SA().rpc('ai_usage_report',{p_days:days})}catch(e){}
   if(!box.isConnected)return;if(!r){box.innerHTML='<p class="sub">ما قدرنا نجيب التقرير.</p>';return}
   const usd=n=>'US\x24'.slice(2)+(+n||0).toFixed((+n||0)<1?4:2),k=n=>num(Math.round((+n||0)/100)/10)+'K';
-  box.innerHTML=`<div class="seg" role="group" style="margin:12px 0">${[1,7,30].map(d=>`<button data-ad="${d}" aria-pressed="${days===d}">${d===1?'اليوم':'آخر '+num(d)+' يوم'}</button>`).join('')}</div>
+  box.innerHTML=`<div class="seg" role="group" style="margin:12px 0">${[1,7,30].map(d=>`<button data-ad="${d}" aria-pressed="${days===d}">${d===1?(EN?'Today':'اليوم'):EN?'Last '+num(d)+' days':'آخر '+num(d)+' يوم'}</button>`).join('')}</div>
     <div class="ai-tot"><div><b>${usd(r.total.cost)}</b><span>التكلفة</span></div><div><b>${num(r.total.calls||0)}</b><span>استدعاء</span></div></div>
     ${r.by_fn.length?`<div class="ai-tbl" role="table">${r.by_fn.map(x=>`<div class="ai-r" role="row"><b>${esc(FN_AR[x.fn]||x.fn)}<small>${esc(x.model)}${x.source==='import'?' · الاستيراد':''}</small></b>
       <span>${num(x.calls)} استدعاء${x.failed?` · <em>${num(x.failed)} فشل</em>`:''}</span>

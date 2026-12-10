@@ -5,11 +5,20 @@ export const shell = "<div class=\"app\">\n  <nav class=\"tabbar\" aria-label=\"
 // content at once instead of a blank screen. It must stay identical to the start of home() in client/app.js (same
 // classes, same text): app.js then redraws it in place and nothing moves. The top-bar buttons are empty placeholders
 // of the same size until app.js fills them (they depend on sign-in).
+import en from '@/i18n/en.json';
+
+// The same pieces in English come from the dictionary the English bundle is built from, so both stay in step.
+const segs = en.segments as Record<string, string>;
+const E = (ar: string) => segs[ar] ?? ar;
 const chips = ['وش فكرة Booksle؟', 'أبي كتاب عن السياسة', 'أبي أقرأ شعر', 'مبتدئ في الذكاء الاصطناعي', 'رواية غامضة وقصيرة'];
-export const homeFirst =
+const top = (t: (s: string) => string) =>
   '<section class="scr"><header class="tb"><div class="tb-in"><a class="brand" href="#home"><i></i>Booksle</a>' +
   '<div class="tb-a"><span class="tb-i" aria-hidden="true"></span><span class="tb-i" aria-hidden="true"></span></div></div></header>' +
-  '<h1 class="hero-t">وش ودّك تقرأ؟</h1>' +
-  '<a class="search big" href="#browse" style="text-decoration:none"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>ابحث بالعنوان، الكاتب، الموضوع أو ISBN</a>' +
-  '<div class="adv"><h2>شريك القراءة</h2><p>قل له وش في بالك، يسألك كم سؤال لين يفهمك، وبعدها يحط لك ٣ كتب ملفوفة على رف، وتقشّرها بنفسك.</p>' +
-  '<div class="chips">' + chips.map((q, i) => `<button class="chip${i ? '' : ' pri'}" type="button">${q}</button>`).join('') + '</div></div></section>';
+  `<h1 class="hero-t">${t('وش ودّك تقرأ؟')}</h1>` +
+  `<a class="search big" href="#browse" style="text-decoration:none"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>${t('ابحث بالعنوان، الكاتب، الموضوع أو ISBN')}</a>` +
+  `<div class="adv"><h2>${t('شريك القراءة')}</h2><p>${t('قل له وش في بالك، يسألك كم سؤال لين يفهمك، وبعدها يحط لك ٣ كتب ملفوفة على رف، وتقشّرها بنفسك.')}</p>` +
+  '<div class="chips">' + chips.map((q, i) => `<button class="chip${i ? '' : ' pri'}" type="button">${t(q)}</button>`).join('') + '</div></div></section>';
+export const homeFirst = top((s) => s);
+export const homeFirstEn = top(E);
+// Tab labels for the English page, set before first paint (app.en.js sets the same ones again from T()).
+export const tabsEn: Record<string, string> = { nav: 'Navigation', home: 'Home', advisor: 'Reading partner', browse: 'Browse', library: 'Library', me: 'Profile' };

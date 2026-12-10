@@ -3,6 +3,14 @@ const {AU,CATS,W:WL,FEATURED,PICKS,CB}=window.BOOKLY_DATA;
 // the catalogue file sends our own covers as paths (see catalogJSON); put the storage address back once
 const fullUrl=e=>{if(CB&&e){if(e.img&&!/^(https?:|\/)/.test(e.img))e.img=CB+e.img;if(e.th&&!/^(https?:|\/)/.test(e.th))e.th=CB+e.th}};
 for(const w of WL){fullUrl(w.ar);fullUrl(w.en)}
+/* English page: the catalogue's fixed vocabulary is Arabic data. The English bundle is prefixed with its English names
+   (i18n/en.json → data). Category and subcategory names are swapped once, here, in CATS and in every book's `cat:sub` tags
+   together, so the places that match one against the other still agree. Moods and the rest are swapped only where shown
+   (DL), because they are also stored in the reader's interests. */
+const DATA_EN=window.BOOKLY_DATA_EN||null;
+const DL=(k,v)=>DATA_EN&&v!=null&&DATA_EN[k][v]||v;
+if(DATA_EN){const sb=s=>DATA_EN.sub[s]||s;CATS.forEach(c=>{c[1]=DATA_EN.cat[c[0]]||c[1];c[2]=c[2].map(sb)});
+  for(const w of WL)if(w.s)w.s=w.s.map(x=>{const i=x.indexOf(':');return i<0?x:x.slice(0,i+1)+sb(x.slice(i+1))})}
 /* The rest of the catalogue (descriptions, publisher, notes, bios, full-size covers; see splitCatalog) loads after the
    first screen. Pages that show those fields wait for it (MORE.need), so they never redraw with new text. */
 const MORE={ok:!window.BOOKLY_MORE,p:null,load(){if(this.ok)return Promise.resolve();if(this.p)return this.p;let n=0;
@@ -15,16 +23,20 @@ const MORE={ok:!window.BOOKLY_MORE,p:null,load(){if(this.ok)return Promise.resol
     this.load().then(()=>{if((location.hash.slice(1)||'home')===h)route(1)});return true}};
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const AD=new Intl.NumberFormat('ar-SA',{useGrouping:false});
+/* the app language first: numbers, times and dates follow it (Arabic digits in Arabic, Latin in English) */
+const EN_READY=!!window.BOOKLY_EN;
+const UIL=EN_READY?(()=>{try{return localStorage.getItem('bookly-ui-lang')==='en'?'en':'ar'}catch(e){return 'ar'}})():'ar';
+const AD=new Intl.NumberFormat(UIL==='en'?'en-US':'ar-SA',{useGrouping:false});
 const num=n=>AD.format(n);
+/* Grammar that string swapping can't handle (Arabic dual/plural, word order): the English bundle takes the EN branch. */
+const EN=UIL==='en';
+const daysAgo=d=>EN?(d<=0?'Today':d===1?'Yesterday':num(d)+' days ago'):d<=0?'اليوم':d===1?'أمس':d===2?'قبل يومين':d<=10?'قبل '+num(d)+' أيام':'قبل '+num(d)+' يوم';
 /* ---------- app language (عربي / English) ----------
    T('key', ...values) returns the text in the reader's app language; {0}, {1}… are filled from values. A key missing in
    English falls back to Arabic. Phase 1 covers settings and the tab bar; the rest of the app is still Arabic only.
    Names, reviews and book titles are never translated. */
-/* EN_READY: English shows in settings but stays locked until every screen is translated (phase 2). To open it, set this to
-   true here AND the same flag in app/layout.tsx. */
-const EN_READY=false;
-const UIL=EN_READY?(()=>{try{return localStorage.getItem('bookly-ui-lang')==='en'?'en':'ar'}catch(e){return 'ar'}})():'ar';
+/* EN_READY comes from the server (lib/i18n.ts, BOOKLY_EN_READY): English shows in settings but stays locked until it's on.
+   The English bundle (public/app.en.js) is the same code with its Arabic text swapped at build time (i18n/en.json). */
 const STR={ar:{
  'tab.home':'الرئيسية','tab.advisor':'شريك القراءة','tab.browse':'تصفّح','tab.library':'مكتبتي','tab.me':'حسابي','tab.nav':'التنقل','back':'رجوع',
  'set.title':'الإعدادات','set.edit':'عدّل الملف','set.pickUser':'اختار يوزرك','set.guestT':'ما سجّلت دخول','set.guestS':'سجّل عشان تنحفظ مكتبتك وتصير لك صفحة','set.signin':'دخول','set.reader':'قارئ Booksle',
@@ -203,11 +215,11 @@ function edOf(w,force){const e=w.eds,pref=force||L(w.id).ed;if(pref&&e[pref])ret
   if(S.lang==='ar'&&e.ar)return e.ar;if(S.lang==='en'&&e.en)return e.en;if(e.ar&&e.ar.img)return e.ar;return e.ar||e.en}
 const aKey=w=>w.ak;
 function aName(w,lang){if(w.custom)return w.aName||'كاتب غير معروف';const a=AU[w.ak];if(lang==='en')return a[1]+(w.co?', '+w.co:'');return a[0]+(w.co?' وآخرون':'')}
-const yTxt=w=>w.y==null?null:(typeof w.y==='number'?(w.yNote?w.yNote+' ':'')+num(w.y):w.y);
+const yTxt=w=>w.y==null?null:(typeof w.y==='number'?(w.yNote?w.yNote+' ':'')+num(w.y):DL('year',w.y));
 const catOf=w=>w.s.map(x=>x.split(':')[0]);
 const subOf=w=>w.s.map(x=>x.split(':')[1]);
 const gLabel=w=>w.custom?'كتاب مضاف':subOf(w)[0]||CATBY[catOf(w)[0]]?.[1]||'';
-const lenOf=w=>{const p=w.eds.ar?.pages||w.eds.en?.pages;return p?(p<250?'قصير':p<=450?'متوسط':'طويل'):(w.len||'متوسط')};
+const lenOf=w=>{const p=w.eds.ar?.pages||w.eds.en?.pages;return p?(p<250?'قصير':p<=450?'متوسط':'طويل'):({قصير:'قصير',متوسط:'متوسط',طويل:'طويل'}[w.len]||'متوسط')};/* w.len is catalogue data (always Arabic); the values are UI words, so the English bundle shows them in English */
 /* a work's tags never change once loaded: build them once (home ranks the whole catalogue with them) */
 const TAGC=new WeakMap();const tags=w=>{let t=TAGC.get(w);if(!t){t=[...w.s,...w.s.map(x=>x.split(':')[0]),...w.m,...w.th,'@'+w.ak,lenOf(w)];TAGC.set(w,t)}return t};
 const col=w=>PAL[hash(w.id)%PAL.length];
@@ -273,7 +285,7 @@ const sim=(a,b)=>{const A=new Set(tags(a)),B=tags(b);let i=0;B.forEach(t=>A.has(
 const langOK=w=>S.lang==='both'||w.eds[S.lang];
 function forYou(n){const p=profile(),nope=new Set(S.nope);return catalog().filter(w=>!S.lib[w.id]?.st&&!nope.has(w.id)&&langOK(w)).map(w=>[w,score(w,p)+Math.random()*.3]).sort((a,b)=>b[1]-a[1]).slice(0,n).map(x=>x[0])}
 function hintOf(w){const sub=(w.s[0]||'').split(':').pop()||'';const tr=w.ol&&w.ol!=='ar'?' مترجم':'';const th=(w.th||[]).slice(0,2);const p=w.eds.ar?.pages||w.eds.en?.pages;const ln=p?(p<180?'قصير':p>420?'طويل':''):'';
-  return[sub+tr,th.length?'عن '+th.join(' و'):'',[(w.m||[])[0],ln].filter(Boolean).join(' و')].filter(Boolean).join(' · ')}
+  return[sub+tr,th.length?(EN?'About '+th.join(' and '):'عن '+th.join(' و')):'',[DL('mood',(w.m||[])[0]),ln].filter(Boolean).join(EN?', ':' و')].filter(Boolean).join(' · ')}
 function cleanHint(h,w){h=String(h||'').replace(/\s+/g,' ').trim().slice(0,140);const t=edOf(w).t,a=aName(w,'ar').replace(' وآخرون','');if(!h||(t&&h.includes(t))||(a&&h.includes(a)))return hintOf(w);return h}
 /* the reveal always has three wrapped books: top up a short list with the closest matches */
 function fill3(recs){const out=recs.slice(0,3);if(out.length&&out.length<3){const ex=new Set([...out.map(r=>r.id),...chat.flatMap(m=>m.recs||[]).map(r=>r.id),...S.nope]);
@@ -357,8 +369,8 @@ function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0
 function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<section class="scr"><div class="empty"><b>ما لقينا الكتاب</b><a href="#browse">ارجع للتصفّح</a></div></section>';return}
   addSeen(id);const l=L(id),ed=edOf(w,force),other=Object.values(w.eds).filter(x=>x!==ed);
   const ln=ed.lang==='en'?'الإنجليزية':'العربية',tr=w.ol&&w.ol!==ed.lang;
-  const F=[['اللغة',tr?ln+' (مترجمة'+(OL[w.ol]?' عن '+OL[w.ol]:'')+')':ln],['المترجم',ed.tr],['الناشر',ed.pub],['النشر',yTxt(w)],['الطبعة',ed.ed?String(ed.ed).replace(/^الطبعة\s+/,''):null],
-    ['الصفحات',ed.pages?num(ed.pages):null],['الصيغة',ed.bind],['الصعوبة',w.dif],['بلد الكاتب',w.ak?AU[w.ak][2]:null],
+  const F=[['اللغة',tr?ln+(EN?' (translated'+(OL[w.ol]?' from '+OL[w.ol]:'')+')':' (مترجمة'+(OL[w.ol]?' عن '+OL[w.ol]:'')+')'):ln],['المترجم',ed.tr],['الناشر',ed.pub],['النشر',yTxt(w)],['الطبعة',ed.ed?String(ed.ed).replace(/^الطبعة\s+/,''):null],
+    ['الصفحات',ed.pages?num(ed.pages):null],['الصيغة',DL('bind',ed.bind)],['الصعوبة',DL('dif',w.dif)],['بلد الكاتب',w.ak?DL('country',AU[w.ak][2]):null],
     ['ISBN',ed.isbn?(isbn13(ed.isbn)||ed.isbn)+(ed.isbnNote?' ('+ed.isbnNote+')':''):null],['الندرة',ed.rare?(ed.rareNote||'طبعة نادرة (تحققنا منها)'):null]]
     .filter(x=>x[1]).map(([k,v])=>[k,v,String(v).length>22||k==='ISBN'||k==='الندرة']);
   {let half=F.filter(x=>!x[2]),full=F.filter(x=>x[2]);if(half.length%2)half[half.length-1][2]=true;F.splice(0,F.length,...half,...full)}
@@ -367,7 +379,7 @@ function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<secti
   <div class="bp"><div class="cov">${l.st==='reading'?(()=>{const p=ssPct(w),t=ssTotal(w),pg=+l.pg||0;return `${fillCover(w,p,1,ed)}<div class="cov-p">${p==null?'<b>ما نعرف عدد صفحات الكتاب</b>':`<b>${num(pg)} من ${num(t)} صفحة</b><span>${num(p)}٪ من الكتاب</span>`}<button type="button" class="linkb" id="pgEd">${p==null?'كم صفحة الكتاب؟':'عدّل الصفحة'}</button></div>`})():face(w,ed,1)}</div><div>
    <h1 ${ed.lang==='en'?'dir="ltr" style="text-align:right"':''}>${esc(ed.t)}</h1>
    <div class="au">${w.ak?`<a href="#author-${w.ak}">${esc(aName(w,'ar'))}</a>`:esc(aName(w))}${w.co?` <span dir="ltr">(+ ${esc(w.co)})</span>`:''}${yTxt(w)?' · '+esc(yTxt(w)):''}</div>
-   <div class="badges">${ed.rare?`<span class="bdg rare">طبعة نادرة</span>`:''}${w.s.map(s=>{const[c,sb]=s.split(':');return `<a class="bdg" href="#cat-${c}-${CATBY[c][2].indexOf(sb)}">${esc(sb)}</a>`}).join('')}${w.m.map(m=>`<span class="bdg">${esc(m)}</span>`).join('')}</div>
+   <div class="badges">${ed.rare?`<span class="bdg rare">طبعة نادرة</span>`:''}${w.s.map(s=>{const[c,sb]=s.split(':');return `<a class="bdg" href="#cat-${c}-${CATBY[c][2].indexOf(sb)}">${esc(sb)}</a>`}).join('')}${w.m.map(m=>`<span class="bdg">${esc(DL('mood',m))}</span>`).join('')}</div>
    <p class="desc" style="margin-top:12px">${esc(w.d)}</p>
    <button class="ask-b" id="askB"><svg viewBox="0 0 24 24"><path d="M7.3 3h9.4a2.3 2.3 0 0 1 2.3 2.3v10.9a2.3 2.3 0 0 1-2.3 2.3H7.3A2.3 2.3 0 0 1 5 16.2V5.3A2.3 2.3 0 0 1 7.3 3z"/><path d="M15.8 3v15.5"/><path d="M11.6 18.5v2.6l-1.2-.9-1.2.9v-2.6"/><circle cx="8.5" cy="9.8" r="1.1" style="fill:currentColor;stroke:none"/><circle cx="12.3" cy="9.8" r="1.1" style="fill:currentColor;stroke:none"/><path d="M8.5 13c1.1 1.3 2.7 1.3 3.8 0"/></svg>اسأل شريك القراءة عنه قبل تقرأه</button>
    ${other.length?`<div class="seg ed-switch" role="group" aria-label="النسخة">${Object.values(w.eds).map(x=>`<button data-ed="${x.lang}" aria-pressed="${x===ed}">${x.lang==='en'?'English':'العربية'}</button>`).join('')}</div>`:''}
@@ -573,16 +585,17 @@ function startPick(){if(!ACC){toast('سجّل دخول عشان تسجّل جل�
     const hit=w=>Object.values(w.eds).some(e=>e&&norm(e.t||'').includes(q));
     const mine=WORKS.filter(w=>S.lib[w.id]&&hit(w)),rest=WORKS.filter(w=>!S.lib[w.id]&&!w.custom&&hit(w)).slice(0,Math.max(0,20-mine.length));
     $('pkl').innerHTML=mine.length||rest.length?`${mine.length?`<div class="pk-lbl">من مكتبتك</div>${mine.slice(0,20).map(row).join('')}`:''}${rest.length?`<div class="pk-lbl">من الكتالوج</div>${rest.map(row).join('')}`:''}`:'<p class="sub">ما لقينا كتاب بهذا الاسم.</p>';wire()}}
-const lastAgo=t=>{const d=Math.floor((Date.now()-t)/864e5);return d<1?'اليوم':d===1?'أمس':d===2?'قبل يومين':d<=10?'قبل '+num(d)+' أيام':'قبل '+num(d)+' يوم'};
+const lastAgo=t=>daysAgo(Math.floor((Date.now()-t)/864e5));
 const histRow=x=>{const ed=edOf(x.w);return `<a class="hrowi" href="#book-${x.w.id}">${face(x.w,ed)}<span><b>${esc(ed.t)}</b><small>${esc(aName(x.w,'ar'))}${x.l.fin?' · '+num(+x.l.fin.slice(8))+' '+MONTHS[+x.l.fin.slice(5,7)-1]:''}</small></span><span class="st">${stars(x.l.r)}</span></a>`};
 function histHTML(d){const g={};d.sort((a,b)=>b.l.fin.localeCompare(a.l.fin)).forEach(x=>{const k=x.l.fin.slice(0,7);(g[k]=g[k]||[]).push(x)});
   return Object.entries(g).map(([k,xs])=>`<h3>${MONTHS[+k.slice(5)-1]} ${num(+k.slice(0,4))} · ${num(xs.length)}</h3>${xs.map(histRow).join('')}`).join('')}
 /* ================= ACCOUNT ================= */
 const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-function authErr(x){const m=String(x&&(x.code||'')+' '+(x.message||'')).toLowerCase();
+const authText=x=>String(x&&(x.code||'')+' '+(x.message||'')).toLowerCase(),authExists=x=>/already|exists|registered/.test(authText(x));
+function authErr(x){const m=authText(x);
   if(/invalid login|invalid_credentials/.test(m))return 'الإيميل أو كلمة المرور غلط.';
   if(/not confirmed|email_not_confirmed/.test(m))return 'NOT_CONFIRMED';
-  if(/already|exists|registered/.test(m))return 'هذا الإيميل عنده حساب. ادخل بكلمة المرور، أو اضغط «نسيت كلمة المرور».';
+  if(authExists(x))return 'هذا الإيميل عنده حساب. ادخل بكلمة المرور، أو اضغط «نسيت كلمة المرور».';
   if(/expired|invalid.*otp|token|otp_/.test(m))return 'الرمز غلط أو انتهى. اطلب رمز جديد.';
   if(/rate|seconds|too many|security purposes/.test(m))return 'طلبات كثيرة ورا بعض. انتظر دقيقة وجرّب.';
   if(/weak|password should|at least/.test(m))return 'كلمة المرور ضعيفة. خلها ٨ حروف أو أكثر، وفيها أرقام وحروف.';
@@ -626,7 +639,7 @@ function accountSheet(step,email,msg){const A=window.BooklyAuth;if(!A){toast('ت
       try{if(!await A.rpc('username_available',{u:un}))return accountSheet('signup',em,'اليوزر @'+un+' مأخوذ، جرّب غيره.')}catch(x){}
       if(!EMAIL_RE.test(em))return accountSheet('signup',em,'اكتب إيميل صحيح.');if(pw.length<8)return accountSheet('signup',em,'كلمة المرور لازم تكون ٨ حروف أو أكثر.');
       busyBtn('ab','نسوي حسابك…');try{const r=await A.signUp(em,pw,nm,un);if(r.session)await signedIn(r.user,'هلا! سوّينا حسابك');else accountSheet('code',em,'','signup')}
-      catch(x){const m=authErr(x);/عنده حساب/.test(m)?accountSheet('signin',em,m):accountSheet('signup',em,m)}};return}
+      catch(x){const m=authErr(x);authExists(x)?accountSheet('signin',em,m):accountSheet('signup',em,m)}};return}
 
   if(step==='otp'||step==='forgot'){const fg=step==='forgot';
     openSheet(shHead(fg?'نسيت كلمة المرور':'ادخل برمز')+`<p class="sub" style="margin-top:0">${fg?'اكتب إيميلك، ونرسل لك رمز تختار بعده كلمة مرور جديدة.':'نرسل لك رمز على إيميلك، وتدخل بدون كلمة مرور.'}</p>
@@ -640,7 +653,7 @@ function accountSheet(step,email,msg){const A=window.BooklyAuth;if(!A){toast('ت
       <button class="btn acc wide" id="ab">${purpose==='recovery'?'كمّل':'تأكيد'}</button></form>
       <div class="auth-links"><button class="linkb" id="rs">أرسل رمز جديد</button><button class="linkb" data-go="signin">غيّر الإيميل</button></div>`);
     wireGo();const otp=$('otp');otp.focus();otp.oninput=()=>{otp.value=otp.value.replace(/\D/g,'').slice(0,8);if(otp.value.length===6&&!$('ab').disabled)$('af').requestSubmit()};
-    const rs=$('rs');let left=Math.max(0,Math.ceil(((accountSheet.cool||0)-Date.now())/1000));const tickR=()=>{if(!rs.isConnected)return;rs.disabled=left>0;rs.textContent=left>0?`رمز جديد بعد ${num(left)} ث`:'أرسل رمز جديد';if(left-->0)setTimeout(tickR,1000)};
+    const rs=$('rs');let left=Math.max(0,Math.ceil(((accountSheet.cool||0)-Date.now())/1000));const tickR=()=>{if(!rs.isConnected)return;rs.disabled=left>0;rs.textContent=left>0?(EN?`New code in ${num(left)}s`:`رمز جديد بعد ${num(left)} ث`):'أرسل رمز جديد';if(left-->0)setTimeout(tickR,1000)};
     if(!left){accountSheet.cool=Date.now()+60000;left=60}tickR();
     rs.onclick=async()=>{accountSheet.cool=Date.now()+60000;left=60;tickR();try{purpose==='signup'?await A.resendSignup(email):purpose==='recovery'?await A.sendResetCode(email):await A.sendLoginCode(email);toast('أرسلنا رمز جديد')}catch(x){toast(authErr(x))}};
     $('af').onsubmit=async e=>{e.preventDefault();const t=otp.value.replace(/\D/g,'');if(t.length<6)return;busyBtn('ab','نتأكد…');
@@ -661,7 +674,7 @@ function profileSheet(){const A=window.BooklyAuth,t=theme();
      :`<button class="btn acc wide" id="pIn" style="margin-top:0">سجّل دخول أو سوِّ حساب</button><p class="auth-note">عشان مكتبتك تنحفظ وتلقاها في أي جهاز.</p>`)+`
     <div class="set-h">المظهر</div><div class="seg" role="group">${[['auto','تلقائي'],['light','فاتح'],['dark','داكن']].map(([k,l])=>`<button data-th="${k}" aria-pressed="${t===k}">${l}</button>`).join('')}</div>
     <div class="set-h">لغة القراءة</div><div class="seg" role="group">${[['ar','عربي'],['en','English'],['both','الاثنين']].map(([k,l])=>`<button data-lang="${k}" aria-pressed="${S.lang===k}">${l}</button>`).join('')}</div>
-    <div class="set-h">وش يعجبك <small>(يحسّن الترشيحات)</small></div><div class="chips">${[...MOODS,...CATS.map(c=>c[0])].map(x=>`<button class="chip" data-like="${x}" aria-pressed="${S.likes.includes(x)}">${CATBY[x]?CATBY[x][1]:x}</button>`).join('')}</div>
+    <div class="set-h">وش يعجبك <small>(يحسّن الترشيحات)</small></div><div class="chips">${[...MOODS,...CATS.map(c=>c[0])].map(x=>`<button class="chip" data-like="${x}" aria-pressed="${S.likes.includes(x)}">${CATBY[x]?CATBY[x][1]:DL('mood',x)}</button>`).join('')}</div>
     <div class="auth-list"><button class="btn ghost-danger" id="wipe">امسح بياناتي من هذا الجهاز</button></div>`);
   const q=x=>$('sheetIn').querySelectorAll(x);
   if(ACC){const ae=$('aEdit');if(ae)ae.onclick=()=>editProfileSheet();const au=$('aUser');if(au)au.onclick=()=>usernameSheet(()=>profileSheet());$('aFind').onclick=()=>{if(needUser(findReadersSheet))findReadersSheet()};$('aReq').onclick=()=>requestsSheet();$('aPw').onclick=()=>accountSheet('newpass');$('outB').onclick=async()=>{await push();await A.signOut();closeSheet();toast('سجّلت خروج')};
@@ -679,7 +692,7 @@ async function wipeDevice(){clearTimeout(tm);again=false;
 function settings(){location.hash='#settings'}
 function settingsOld(){openSheet(shHead('الإعدادات')+`<div class="sub" style="margin-bottom:8px">لغة القراءة</div><div class="seg" role="group">${[['ar','عربي'],['en','English'],['both','الاثنين']].map(([k,t])=>`<button data-lang="${k}" aria-pressed="${S.lang===k}">${t}</button>`).join('')}</div>
   <p class="sub">نختار لك نسخة الكتاب باللغة اللي تفضّلها، وشريك القراءة يرشّح على أساسها.</p>
-  <div class="sub" style="margin:18px 0 8px">وش يعجبك (يحسّن الترشيحات)</div><div class="chips">${[...MOODS,...CATS.map(c=>c[0])].map(t=>`<button class="chip" data-like="${t}" aria-pressed="${S.likes.includes(t)}">${CATBY[t]?CATBY[t][1]:t}</button>`).join('')}</div>
+  <div class="sub" style="margin:18px 0 8px">وش يعجبك (يحسّن الترشيحات)</div><div class="chips">${[...MOODS,...CATS.map(c=>c[0])].map(t=>`<button class="chip" data-like="${t}" aria-pressed="${S.likes.includes(t)}">${CATBY[t]?CATBY[t][1]:DL('mood',t)}</button>`).join('')}</div>
   <button class="opt" id="wipe" style="margin-top:20px"><span class="ic"><svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></span><span><b>امسح بياناتي</b><small>يمسح المكتبة والقوائم والذوق</small></span></button>`);
   $('sheetIn').querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;save();render(true);settings()});
   $('sheetIn').querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>{const t=b.dataset.like;S.likes.includes(t)?S.likes=S.likes.filter(x=>x!==t):S.likes.push(t);save();b.setAttribute('aria-pressed',S.likes.includes(t))});
@@ -850,13 +863,13 @@ async function askAI(){const read=Object.entries(S.lib).filter(([w,l])=>l.st==='
   const lastRec=[...chat].reverse().find(m=>m.recs&&m.recs.length),lastMe=[...chat].reverse().find(m=>m.role==='me');
   const shelf=lastRec?lastRec.recs.filter(r=>W[r.id]).map(r=>({id:r.id,open:!!(lastRec.chosen===r.id||(lastRec.rv&&lastRec.rv.opened&&lastRec.rv.opened[r.id]))})):[];
   const tk=window.BooklyAuth&&await window.BooklyAuth.token();if(!tk)return null;
-  const r=await fetch('/api/advisor',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({transcript,read,want,nope:S.nope,likes:S.likes,shown,lang:S.lang,shelf,focus:lastMe&&lastMe.focus,wrapped:lastMe&&lastMe.wrapped})});
+  const r=await fetch('/api/advisor',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({transcript,read,want,nope:S.nope,likes:S.likes,shown,lang:S.lang,ui:UIL,shelf,focus:lastMe&&lastMe.focus,wrapped:lastMe&&lastMe.wrapped})});
   if(r.status===503){sampleFn=null;return null}if(r.status===429){const j=await r.json().catch(()=>({}));if(j.error==='daily_cap')return {cap:true};return null}if(!r.ok){const e=await r.json().catch(()=>({}));if(e.error==='busy')return {role:'ai',busy:true,text:'خدمة الذكاء عليها ضغط الحين وما ردّت. أرسلها مرة ثانية بعد ثواني.',options:[]};return null}const res=await r.json();let j=res&&res.reply;
   if(!j){const txt=(res&&res.text)||'';const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a)return null;try{j=JSON.parse(txt.slice(a,b+1))}catch(e){return null}}
   const bad=new Set([...read.map(x=>x.replace(/\(.*$/,'')),...S.nope,...shown]);
   const recs=(Array.isArray(j.recs)?j.recs:[]).filter(r=>r&&W[r.id]&&!W[r.id].custom&&!bad.has(r.id)).slice(0,3).map(r=>({id:r.id,why:String(r.why||'').slice(0,240),hint:String(r.hint||'').slice(0,160)}));
   const opts=(Array.isArray(j.options)?j.options:[]).map(x=>String(x).slice(0,60)).filter(Boolean).slice(0,6);
-  if(!recs.length&&opts.length&&!opts.some(o=>/رشّح|رشح/.test(o)))opts.unshift('رشّح لي على طول');
+  if(!recs.length&&opts.length&&!opts.some(o=>/رشّح|رشح|recommend|suggest/i.test(o)))opts.unshift('رشّح لي على طول');
   return {role:'ai',text:String(j.say||'').slice(0,1800)||(recs.length?'جهّزت لك كتبك. افتحها واكشفها بنفسك.':'وضّح لي أكثر؟'),options:recs.length?[]:opts.slice(0,6),recs,summary:String(j.summary||'').slice(0,60)}}
 /* local fallback advisor: keyword → category → sub → depth → 3 picks */
 const KW={pol:['سياس','حكم','دول','علاقات','خليج','شرق اوسط','politic'],phil:['فلسف','وجود','philos'],psy:['نفس','سلوك','عادات','قرار','psych'],ai:['ذكاء','اصطناعي','تعلم الاله','تعلم الآلة','machine','ai ','deep','شبكات'],cs:['برمج','كود','software','code'],algo:['خوارزم','هياكل','algorithm'],math:['رياضي','math'],sci:['علوم','تقني','علم ','science'],hist:['تاريخ','history'],econ:['اقتصاد','economic'],biz:['اعمال','ريادة','شركة','ناشئ','business','startup'],lit:['روايه','رواية','ادب','قصص','novel'],poet:['شعر','قصيد','poem','poetry'],rel:['دين','تصوف','روحان','اسلام','ثقاف'],bio:['سيره','سيرة','حياة','biograph'],fic:['خيال','فانتاز','جريم','رعب','غموض','غامض','fantasy','crime','horror']};
@@ -868,21 +881,21 @@ function localAI(text){const t=norm(text),f=LS_;
   if(f.wait==='cat'&&f.map&&f.map[text]){f.cat=f.map[text];f.sub=null;f.depth=null}
   else if(f.wait==='sub'&&f.map&&text in f.map){f.sub=f.map[text]}
   else if(f.wait==='depth'&&f.map&&f.map[text]){f.depth=f.map[text]}
-  else if(/فاجئ|اي شي|أي شي|اي شيء|أي شيء|ما ادري|ما أدري|اختار لي|رشح لي|رشّح لي|surprise/.test(t)){f.cat=null;f.sub=null;f.depth='any'}
+  else if(/فاجئ|اي شي|أي شي|اي شيء|أي شيء|ما ادري|ما أدري|اختار لي|رشح لي|رشّح لي|surprise|anything|just recommend|pick for me/.test(t)){f.cat=null;f.sub=null;f.depth='any'}
   else if(f.wait==='book'&&f.map&&f.map[text]){const w=W[f.like];f.wait=null;
     if(f.map[text]==='same'&&w){const r=similar(w,3).map(x=>({id:x.id,why:'قريب من «'+edOf(w).t+'» في '+(tags(x).filter(g=>tags(w).includes(g)).slice(0,2).map(g=>g.split(':').pop()).join(' و')||'روحه')+'. '+x.d}));
       if(r.length)return{role:'ai',text:'جهّزت لك كتب قريبة منه.',recs:r,summary:'قريب من «'+edOf(w).t+'»'}}
     if(f.map[text]==='add'&&w){setL(w.id,{st:'want',ed:edOf(w).lang});f.wait='book2';return{role:'ai',text:'ضفته لقائمة «أبي أقرأه» في مكتبتك. تبي أجهّز لك كتب قريبة منه؟',options:['إيه، جهّز لي','أبي شي مختلف']}}
     for(const k in f)delete f[k]}
-  else if(/ما ناسبتني|ما ناسبني|مو هذا/.test(t)){f.wait='fix';f.map={'أبي أخف':'light','أبي أعمق':'deep','أبي أقصر':'short'};return{role:'ai',text:'ولا يهمك. وش اللي ما ناسبك فيها؟',options:['أبي أخف','أبي أعمق','أبي أقصر','موضوع ثاني']}}
+  else if(/ما ناسبتني|ما ناسبني|مو هذا|didn.?t suit|not this/.test(t)){f.wait='fix';f.map={'أبي أخف':'light','أبي أعمق':'deep','أبي أقصر':'short'};return{role:'ai',text:'ولا يهمك. وش اللي ما ناسبك فيها؟',options:['أبي أخف','أبي أعمق','أبي أقصر','موضوع ثاني']}}
   else if(f.wait==='fix'&&f.map&&f.map[text]){f.depth=f.map[text];f.wait=null}
-  else if(/شي ثاني|من جديد|موضوع ثاني/.test(t)){for(const k in f)delete f[k]}
-  else if(/اقصر|أقصر/.test(t)){f.depth='short'}else if(/اعمق|أعمق/.test(t)){f.depth='deep'}else if(/غيره|غيرها/.test(t)){}
-  else if(f.wait==='book2'&&/إيه|ايه|جهز|جهّز/.test(text)&&W[f.like]){const w=W[f.like];f.wait=null;const r=similar(w,3).map(x=>({id:x.id,why:x.d}));if(r.length)return{role:'ai',text:'جهّزت لك كتب قريبة منه.',recs:r,summary:'قريب من «'+edOf(w).t+'»'}}
+  else if(/شي ثاني|من جديد|موضوع ثاني|something else|another topic|start over/.test(t)){for(const k in f)delete f[k]}
+  else if(/اقصر|أقصر|shorter/.test(t)){f.depth='short'}else if(/اعمق|أعمق|deeper/.test(t)){f.depth='deep'}else if(/غيره|غيرها|other/.test(t)){}
+  else if(f.wait==='book2'&&/إيه|ايه|جهز|جهّز|\byes\b|set (them|it) up/i.test(text)&&W[f.like]){const w=W[f.like];f.wait=null;const r=similar(w,3).map(x=>({id:x.id,why:x.d}));if(r.length)return{role:'ai',text:'جهّزت لك كتب قريبة منه.',recs:r,summary:'قريب من «'+edOf(w).t+'»'}}
   else if((()=>{const strip=x=>norm(x).replace(/^(روايه|كتاب|ديوان)\s+/,'').trim();const hitW=catalog().filter(w=>Object.values(w.eds).some(e=>{const n=strip(e.t);return n.length>=4&&t.includes(n)})).sort((a,b)=>strip(edOf(b).t).length-strip(edOf(a).t).length)[0];
       if(!hitW)return false;f.like=hitW.id;f.wait='book';f.map={'جهّز لي كتب قريبة منه':'same','ضيفه لمكتبتي':'add','أبي شي ثاني':'other'};return true})()){
     const w=W[f.like],ed=edOf(w),a=aName(w,'ar'),l=L(w.id);
-    const bits=[`«${ed.t}» لـ${a}${w.y?'، نُشرت أول مرة '+(typeof w.y==='number'?num(w.y):w.y):''}.`,w.d,ed.pages?`عدد صفحاتها ${num(ed.pages)} تقريبًا، ومستواها ${w.dif||'متوسط'}.`:'',l.st==='read'?'وأنت قرأته من قبل.':l.st==='want'?'وهو عندك في «أبي أقرأه».':''].filter(Boolean);
+    const bits=[`«${ed.t}» لـ${a}${w.y?'، نُشرت أول مرة '+(typeof w.y==='number'?num(w.y):w.y):''}.`,w.d,ed.pages?`عدد صفحاتها ${num(ed.pages)} تقريبًا، ومستواها ${DL('dif',w.dif||'متوسط')}.`:'',l.st==='read'?'وأنت قرأته من قبل.':l.st==='want'?'وهو عندك في «أبي أقرأه».':''].filter(Boolean);
     return{role:'ai',text:bits.join(' ')+' وش تبي نسوي؟',options:l.st?['جهّز لي كتب قريبة منه','أبي شي ثاني']:['جهّز لي كتب قريبة منه','ضيفه لمكتبتي','أبي شي ثاني']}}
   else{let hit=null;for(const[k,ws]of Object.entries(KW))if(ws.some(x=>t.includes(norm(x)))){hit=k;break}
     for(const[k,,subs]of CATS)for(const s of subs)if(t.includes(norm(s))){hit=k;f.sub=s}
@@ -892,14 +905,14 @@ function localAI(text){const t=norm(text),f=LS_;
     if(hit){f.cat=hit;if(!f.sub)f.sub=null;f.depth=null}else{f.cat=null}}
   if(!f.cat&&f.depth!=='any'){const cs=CATS.filter(c=>catalog().some(w=>catOf(w).includes(c[0])));f.wait='cat';f.map=Object.fromEntries(cs.map(c=>[c[1],c[0]]));return{role:'ai',text:'تمام. وش المجال اللي يشدّك؟',options:cs.slice(0,8).map(c=>c[1])}}
   if(f.cat&&f.sub===null&&f.wait!=='sub'){const subs=CATBY[f.cat][2].filter(s=>catalog().some(w=>w.s.includes(f.cat+':'+s)&&!done(w.id)));if(subs.length>1){f.wait='sub';f.map=Object.fromEntries([...subs.map(s=>[s,s]),['أي شي فيه','']]);return{role:'ai',text:'حلو، '+CATBY[f.cat][1]+'. أي زاوية فيه بالضبط؟',options:[...subs,'أي شي فيه']}}}
-  if(!f.depth){f.wait='depth';f.map={'خفيف وسهل':'light','عميق ودسم':'deep','قصير':'short','ما يفرق':'any'};return{role:'ai',text:'وتبيه يكون كيف؟',options:Object.keys(f.map)}}
+  if(!f.depth){f.wait='depth';f.map=EN?{'Light and easy':'light','Deep and rich':'deep','Short':'short','Doesn’t matter':'any'}:{'خفيف وسهل':'light','عميق ودسم':'deep','قصير':'short','ما يفرق':'any'};return{role:'ai',text:'وتبيه يكون كيف؟',options:Object.keys(f.map)}}
   f.wait=null;const recs=pickLocal({cat:f.cat,sub:f.sub||null,depth:f.depth});
   if(!recs.length)return{role:'ai',text:'ما بقى في الفهرس كتاب جديد يناسب هذا بالضبط. نجرّب مجال ثاني؟',options:['فاجئني','شي ثاني']};
-  const dl={light:'خفيف وسهل',deep:'عميق',short:'قصير',any:''}[f.depth]||'';const summ=[f.sub||(f.cat?CATBY[f.cat][1]:'مفاجأة'),dl].filter(Boolean).join('، ');
+  const dl=(EN?{light:'light and easy',deep:'deep',short:'short',any:''}:{light:'خفيف وسهل',deep:'عميق',short:'قصير',any:''})[f.depth]||'';const summ=[f.sub||(f.cat?CATBY[f.cat][1]:'مفاجأة'),dl].filter(Boolean).join('، ');
   return{role:'ai',text:'تمام، فهمت عليك. جهّزت لك كتبك، افتحها واكشفها بنفسك.',recs,summary:summ}}
 
 /* ================= SHELF REVEAL (inside the chat) ================= */
-function loadReveal(){if(window.BooklyReveal&&window.BooklyReveal.shelf)return Promise.resolve();return loadReveal.p||(loadReveal.p=new Promise((ok,no)=>{const s=document.createElement('script');s.src='/reveal.js?v='+((window.BOOKLY_V||{}).reveal||'1');s.async=true;s.onload=ok;s.onerror=()=>{loadReveal.p=null;no()};document.head.appendChild(s)}))}
+function loadReveal(){if(window.BooklyReveal&&window.BooklyReveal.shelf)return Promise.resolve();return loadReveal.p||(loadReveal.p=new Promise((ok,no)=>{const s=document.createElement('script');s.src='/reveal'+(UIL==='en'?'.en':'')+'.js?v='+((window.BOOKLY_V||{})[UIL==='en'?'reveal.en':'reveal']||'1');s.async=true;s.onload=ok;s.onerror=()=>{loadReveal.p=null;no()};document.head.appendChild(s)}))}
 function shelfFill(m){if(m.shelf&&m.shelf.every(id=>W[id]))return m.shelf;const ex=new Set(m.recs.map(r=>r.id)),out=[];
   const mine=Object.keys(S.lib).filter(id=>W[id]&&!W[id].custom&&!ex.has(id));for(const id of mine.sort(()=>Math.random()-.5)){if(out.length>=8)break;out.push(id);ex.add(id)}
   for(const r of m.recs)for(const w of similar(W[r.id],8,ex)){if(out.length>=22)break;out.push(w.id);ex.add(w.id)}
@@ -921,7 +934,8 @@ function mountShelf(host,m){if(!m.chosen&&!m.rv)m.recs=fill3(m.recs.filter(r=>W[
 function restOffer(host,m){if(!m.chosen||m.restDone||!host.isConnected)return;const rest=m.recs.map(r=>r.id).filter(id=>id!==m.chosen&&W[id]&&!L(id).st&&!S.nope.includes(id));
   let box=host.nextElementSibling&&host.nextElementSibling.classList.contains('sb-rest')?host.nextElementSibling:null;if(!rest.length){box&&box.remove();return}
   if(!box){box=document.createElement('div');box.className='sb-rest';host.after(box)}
-  box.innerHTML=`<span>اخترت «${esc(edOf(W[m.chosen]).t)}». الكتاب${rest.length>1?'ين':''} الباقي${rest.length>1?'ين':''}؟</span><div class="sb-rest-r">${rest.map(id=>`<span class="sb-rest-c">${face(W[id],edOf(W[id]))}</span>`).join('')}<button type="button" class="btn pri">ضيف${rest.length>1?'هم':'ه'} لـ«أبي أقرأها»</button></div>`;
+  const two=rest.length>1;
+  box.innerHTML=`<span>${EN?`You chose “${esc(edOf(W[m.chosen]).t)}”. What about the other ${two?'two':'one'}?`:`اخترت «${esc(edOf(W[m.chosen]).t)}». الكتاب${two?'ين':''} الباقي${two?'ين':''}؟`}</span><div class="sb-rest-r">${rest.map(id=>`<span class="sb-rest-c">${face(W[id],edOf(W[id]))}</span>`).join('')}<button type="button" class="btn pri">${EN?`Add ${two?'them':'it'} to “Want to read”`:`ضيف${two?'هم':'ه'} لـ«أبي أقرأها»`}</button></div>`;
   box.querySelector('button').onclick=()=>{rest.forEach(id=>{if(!L(id).st)setL(id,{st:'want',ed:edOf(W[id]).lang})});m.restDone=1;box.remove();toast(rest.length>1?'انضافوا لـ«أبي أقرأها»':'انضاف لـ«أبي أقرأها»',{t:'شوف القائمة',h:wantHref()})}}
 function openReveal(){location.hash='#advisor'}
 
