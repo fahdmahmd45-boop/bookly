@@ -88,9 +88,14 @@ function gbVolume(it) {
 }
 async function gb(q) {
   const key = process.env.GOOGLE_BOOKS_API_KEY ? `&key=${process.env.GOOGLE_BOOKS_API_KEY}` : '';
-  return ((await get(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=5${key}`, J))?.items || []).map(gbVolume);
+  return ((await get(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=5${key}`, { ...J, tries: 1 }))?.items || []).map(gbVolume);
 }
-const tryIt = async (L, name, fn) => { try { return await fn(); } catch (e) { L.add('source', false, { source: name, error: String(e.message).slice(0, 120) }); return null; } };
+// a source that answers «too many requests» is left alone for the rest of this run (the next run tries it again)
+const OFF = new Set();
+const tryIt = async (L, name, fn) => {
+  if (OFF.has(name)) return null;
+  try { return await fn(); } catch (e) { if (/HTTP 429/.test(e.message)) OFF.add(name); L.add('source', false, { source: name, error: String(e.message).slice(0, 120), ...(OFF.has(name) ? { skipped_for_this_run: true } : {}) }); return null; }
+};
 
 // ---------- cover checks (no AI) ----------
 // A 64-bit fingerprint of a picture: an 8×8 grid of average brightness, each cell marked brighter or darker than the
@@ -116,11 +121,13 @@ async function coverCheck(bytes, hashes, own = false) {
   if (w < MIN_W) return { bad: `too small (${w}px wide)` };
   const ratio = w / h, [lo, hi] = own ? [0.5, 0.85] : RATIO;
   if (ratio < lo || ratio > hi) return { bad: `shape ${ratio.toFixed(2)} (width ÷ height) is outside ${lo}–${hi}` };
-  if (st.entropy < 3 || st.channels.every((c) => c.stdev < 12)) return { bad: 'placeholder (a flat, empty picture)' };
+  // «image not available» pictures are a few flat greys; a quiet, mostly white cover still scores well above this
+  const ent = +st.entropy.toFixed(2);
+  if (ent < 2 || st.channels.every((c) => c.stdev < 6)) return { bad: `placeholder (a flat, empty picture; detail ${ent})`, ent };
   const hash = await dhash(bytes);
   if (PLACEHOLDERS.has(hash)) return { bad: 'known placeholder picture' };
   for (const [ed, hh] of hashes) if (ham(hash, hh) <= DUP_BITS) return { bad: `same picture as another book's cover (edition ${ed})`, hash };
-  return { ok: true, hash, w, h };
+  return { ok: true, hash, w, h, ent };
 }
 async function fetchBytes(url) {
   const r = await get(url, { type: 'bytes', delay: 400, tries: 2, timeout: 15000 });
@@ -186,6 +193,7 @@ async function handle(r, C) {
     const metas = []; let strong = null;
     if (isbn) {
       for (const [name, fn] of [['openlibrary', () => olByIsbn(isbn)], ['google', async () => (await gb(`isbn:${isbn}`))[0] || null]]) {
+        if (OFF.has(name)) continue;
         const m = await tryIt(L, name, fn);
         L.add('source', !!m, { source: name, by: 'isbn', title: m?.title, authors: m?.authors, tags: m?.subjects?.length || 0, cover: !!m?.covers?.length });
         if (m) metas.push(m);
@@ -197,6 +205,7 @@ async function handle(r, C) {
     }
     if (!metas.length) {
       for (const [name, fn] of [['openlibrary', () => olSearch(plain, r.author)], ['google', () => gb(`intitle:${plain}` + (r.author ? `+inauthor:${r.author}` : ''))]]) {
+        if (OFF.has(name)) continue;
         const list = (await tryIt(L, name, fn)) || [];
         const m = r.author ? list.find((x) => sameTitle(x.title, r.title) && sameAuthor(r.author, x.authors)) : null;
         L.add('source', !!m, { source: name, by: 'title+author', results: list.length, title: m?.title, authors: m?.authors, cover: !!m?.covers?.length });
@@ -231,7 +240,7 @@ async function handle(r, C) {
       if (cover) break;
       const f = await tryIt(L, m.src + ' cover', () => fetchBytes(url));
       const c = f ? await coverCheck(f.bytes, C.hashes) : { bad: 'no picture at the source' };
-      L.add('cover', !!c.ok, { source: m.src, url: url.slice(0, 120), bytes: f?.bytes.length || 0, w: c.w, h: c.h, hash: c.hash, why: c.bad });
+      L.add('cover', !!c.ok, { source: m.src, url: url.slice(0, 120), bytes: f?.bytes.length || 0, w: c.w, h: c.h, detail: c.ent, hash: c.hash, why: c.bad });
       if (c.ok) cover = { ...c, bytes: f.bytes, type: f.type, src: m.src }; else coverWhy.push(`${m.src === 'google' ? 'Google' : 'Open Library'}: ${c.bad}`);
     }
     // 4. category without AI

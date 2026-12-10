@@ -61,6 +61,11 @@ jobs:
           [ "$DRY" = "true" ] && set -- "$@" --dry
           [ -n "$ONLY" ] && set -- "$@" --user "$ONLY"
           node scripts/import/requests.mjs "$@"
+      - name: TEST ONLY · budget used up, then AI unreachable (dry)
+        if: github.event_name == 'push'
+        run: |
+          echo "--- daily budget 0 ---"; REQUEST_AI_DAILY_USD=0 node scripts/import/requests.mjs run --dry --user 4165ca8b-254f-4150-9e4b-b55df8b10bc6 --limit 5 | grep -E "request |ai |decision|done"
+          echo "--- bad key ---"; OPENAI_API_KEY=sk-invalid node scripts/import/requests.mjs run --dry --user 4165ca8b-254f-4150-9e4b-b55df8b10bc6 --limit 5 | grep -E "request |ai |decision|done"
       - name: Thumbnails for new covers
         if: steps.q.outputs.n != '0' && github.event.inputs.dry != 'true' && github.event_name != 'push'
         run: node scripts/import/thumbs.mjs
