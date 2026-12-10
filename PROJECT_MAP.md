@@ -26,6 +26,7 @@ The app itself is plain JavaScript in `client/`, not React: Next only serves the
 | `components/AuthBridge.tsx` | Supabase sign-in bridge (the only React component) |
 | `public/sw.js` | Service worker: keeps versioned files (app.js?v=, catalogue?v=, covers) offline |
 | `scripts/import/` | Catalogue import pipeline: crawl → enrich → promote (AI classify) → covercheck (AI). Run by `.github/workflows/import.yml` |
+| `scripts/import/requests.mjs`, `subject-map.mjs` | Readers' book requests, handled automatically: catalogue → Open Library → Google Books → cover checks and category with no AI → AI only for what is left. Run by `.github/workflows/requests.yml` three times an hour; decisions in `book_request_log`; what it can't add stays in the admin page with `auto_note` |
 | `scripts/qa/` | Speed and site checks run by workflows (`perf.yml`, `siteqa.yml`, `advisor-eval.yml`) |
 | `data/` | Input files for imports (Goodreads, Diwan, covers) |
 | `design/` | Approved design system |
@@ -43,5 +44,6 @@ The app itself is plain JavaScript in `client/`, not React: Next only serves the
 ## Where AI is called
 - **Reading partner**: `app/api/advisor` → `lib/ai.ts` (paid, logged in `ai_usage`).
 - **Catalogue import**: `scripts/import/ai.mjs` (classify books, check covers; paid, logged in `ai_usage`).
+- **Book requests**: `scripts/import/requests.mjs` (only when the free sources give no category, or for a reader's own cover photo; one short call each, `req-classify` / `req-covercheck`, capped by `REQUEST_AI_DAILY_USD`).
 - **Reviews**: `lib/review-check.ts` → OpenAI moderation endpoint (free; abuse only).
 Nothing else calls an AI.
