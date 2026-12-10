@@ -12,7 +12,8 @@ export async function GET(req: Request) {
   const id = u.searchParams.get('id') || '';
   const lang = u.searchParams.get('l') === 'en' ? 'en' : 'ar';
   if (!/^[\w-]{1,120}$/.test(id)) return new Response('bad id', { status: 400 });
-  const cat = await getCatalog();
+  let cat;
+  try { cat = await getCatalog(); } catch { return new Response('cover unavailable', { status: 503, headers: { 'cache-control': 'no-store' } }); }
   const w = cat.W.find((x) => x.id === id);
   const ed = w && (w[lang] || w.ar || w.en);
   const src = ed?.img;

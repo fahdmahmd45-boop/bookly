@@ -61,6 +61,10 @@ async function weeklyPicks(): Promise<Catalog['PICKS']> {
   } catch { return undefined; }
 }
 
+// The seed file is only for running the site with no database at all. With a database, a failed read must never turn
+// into the seed's ~80 old books (readers' libraries would look empty): this server keeps answering with the last
+// catalogue it built, and if it has none it throws, so Next keeps the last good page and the CDN its last good file.
+let lastGood: Catalog | null = null;
 export async function getCatalog(): Promise<Catalog> {
   if (!SB_URL || !SB_KEY) return fromSeed();
   try {
@@ -72,7 +76,7 @@ export async function getCatalog(): Promise<Catalog> {
       restAll('works', 'select=id,author_key,co_authors,cats,moods,topics,year,year_note,orig_lang,difficulty,length,description,featured_rank&order=created_at,id', stamp),
       restAll('editions', 'select=work_id,lang,title,translator,publisher,pages,binding,edition,isbn13,isbn,isbn_note,verified,cover_url,thumb_url,rare,rare_note&order=id', stamp)
     ]);
-    if (!works.length) return fromSeed();
+    if (!works.length) throw new Error('catalogue came back empty');
     const AU: Record<string, string[]> = {};
     for (const a of au) AU[a.key] = [a.name_ar, a.name_en || a.name_ar, a.country || '', a.bio || ''];
     const byWork: Record<string, any> = {};
@@ -95,10 +99,11 @@ export async function getCatalog(): Promise<Catalog> {
       });
     const FEATURED = works.filter((w) => w.featured_rank != null).sort((a, b) => a.featured_rank - b.featured_rank).map((w) => w.id);
     const PICKS = await weeklyPicks();
-    return { AU, CATS: cats.map((c) => [c.key, c.name_ar, c.subs || []]), W, FEATURED, PICKS, source: 'db' };
+    return (lastGood = { AU, CATS: cats.map((c) => [c.key, c.name_ar, c.subs || []]), W, FEATURED, PICKS, source: 'db' });
   } catch (e) {
-    console.error('catalog fetch failed, using seed', e);
-    return fromSeed();
+    console.error('catalog fetch failed', lastGood ? '(serving the last good catalogue)' : '(no earlier catalogue on this server)', e);
+    if (lastGood) return lastGood;
+    throw e;
   }
 }
 

@@ -98,7 +98,9 @@ export async function POST(req: Request) {
   const uid = userIdFromToken(token);
   let b: any;
   try { b = await req.json(); } catch { return NextResponse.json({ error: 'bad_json' }, { status: 400 }); }
-  const cat = await getCatalog();
+  let cat;
+  // no catalogue, no recommendations: the page falls back to its own built-in partner (same as when the AI is off)
+  try { cat = await getCatalog(); } catch { refundAdvisor(uid); return NextResponse.json({ error: 'down' }, { status: 503 }); }
   const built = buildAdvisorPrompt(cat, b, { lite: LITE });
   if (!built) return NextResponse.json({ error: 'empty' }, { status: 400 });
   const { system, user } = built;
@@ -110,6 +112,9 @@ export async function POST(req: Request) {
       refundAdvisor(uid);
       if (e instanceof AIError) {
         console.error('ai error', e.status, e.body);
+        // out of credit or the key was refused: not a busy moment. 503 makes the page use its built-in partner instead of
+        // asking the reader to send the same message again and again
+        if (e.down) return NextResponse.json({ error: 'down' }, { status: 503 });
         // overloaded / rate-limited / too slow even after retries: tell the reader it's a busy moment, not their message
         const busy = e.status === 429 || e.status >= 500;
         return NextResponse.json({ error: busy ? 'busy' : 'upstream' }, { status: 502 });

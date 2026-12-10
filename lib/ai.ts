@@ -10,7 +10,9 @@ const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
 export const aiReady = () => !!(process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY);
 export const aiProvider = () => (process.env.OPENAI_API_KEY ? 'openai' : process.env.ANTHROPIC_API_KEY ? 'anthropic' : null);
 
-export class AIError extends Error { constructor(public status: number, public body: string) { super(`ai ${status}`); } }
+// down: the provider can't answer until someone acts (no credit left, key refused). Waiting and retrying won't help.
+export class AIError extends Error { constructor(public status: number, public body: string, public down = false) { super(`ai ${status}`); } }
+const NO_CREDIT = /insufficient_quota|billing|exceeded your current quota/i;
 
 // OpenAI sometimes answers 503 "server_is_overloaded" (or 429/5xx) for a few seconds: those are retried
 // with a short pause, as long as the whole call still fits in its time budget. Any other error fails at once.
@@ -26,6 +28,7 @@ export async function aiText(opts: { system: string[]; user: string; maxTokens: 
   const budget = opts.timeoutMs ?? 28_000;
   const deadline = Date.now() + budget;
   const signal = AbortSignal.timeout(budget);
+  let down: AIError | null = null;   // OpenAI is out of credit or refused the key: Claude answers instead when its key is set
   if (process.env.OPENAI_API_KEY) {
     // reasoning models spend output tokens on thinking first: keep it light and leave room for the answer
     const call = (extra: Record<string, unknown>) => fetch('https://api.openai.com/v1/responses', {
@@ -48,6 +51,8 @@ export async function aiText(opts: { system: string[]; user: string; maxTokens: 
       }
       if (RETRY.has(r.status)) {
         const body = (await r.text()).slice(0, 500);
+        // an empty balance answers 429 too, but no retry fixes it (logged as 402 so the usage report shows it apart from busy moments)
+        if (NO_CREDIT.test(body)) { down = fail(OPENAI_MODEL, new AIError(402, body, true)); break; }
         const wait = Math.min(Number(r.headers.get('retry-after')) * 1000 || 0, 4000) || [700, 1800, 3500][attempt] || 0;
         // stop when out of tries, or when a retry would not leave ~8s for the model to answer
         if (attempt >= 2 || Date.now() + wait + 8_000 > deadline) throw fail(OPENAI_MODEL, new AIError(r.status, body));
@@ -55,6 +60,7 @@ export async function aiText(opts: { system: string[]; user: string; maxTokens: 
         await sleep(wait);
         continue;
       }
+      if (r.status === 401 || r.status === 403) { down = fail(OPENAI_MODEL, new AIError(r.status, (await r.text()).slice(0, 500), true)); break; }
       if (!r.ok) throw fail(OPENAI_MODEL, new AIError(r.status, (await r.text()).slice(0, 500)));
       const j = await r.json();
       const usage = openaiUsage(j);
@@ -65,7 +71,7 @@ export async function aiText(opts: { system: string[]; user: string; maxTokens: 
     }
   }
   const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) throw new AIError(503, 'no key');
+  if (!key) throw down || new AIError(503, 'no key', true);
   const system = opts.system.map((text, i) => (i === opts.system.length - 1 && opts.system.length > 1 ? { type: 'text', text, cache_control: { type: 'ephemeral' } } : { type: 'text', text }));
   const call = (extra: Record<string, unknown>) => fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -75,7 +81,7 @@ export async function aiText(opts: { system: string[]; user: string; maxTokens: 
   });
   let r = await call({ thinking: { type: 'disabled' } });
   if (r.status === 400) r = await call({}); // a model that doesn't accept the thinking switch
-  if (!r.ok) throw fail(ANTHROPIC_MODEL, new AIError(r.status, (await r.text()).slice(0, 500)));
+  if (!r.ok) throw fail(ANTHROPIC_MODEL, new AIError(r.status, (await r.text()).slice(0, 500), !!down || r.status === 401 || r.status === 403));
   const j = await r.json();
   const au = j.usage || {};
   logAI({ fn, model: ANTHROPIC_MODEL, user_id: opts.userId, usage: { input: (au.input_tokens || 0) + (au.cache_read_input_tokens || 0) + (au.cache_creation_input_tokens || 0), cached: au.cache_read_input_tokens || 0, output: au.output_tokens || 0, reasoning: 0, web: 0 }, ok: true, status: 200, ms: Date.now() - t0 });

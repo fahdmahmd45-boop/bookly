@@ -3,7 +3,10 @@ import { catalogJSON } from '@/lib/catalog';
 // GET /api/catalog?v=<hash> (first part) and /api/catalog?v=<hash>&part=more (the rest, see splitCatalog). When the hash matches the current catalog the response is cached for a year
 // (browser and CDN, keyed by the full URL); a stale or missing hash gets the current catalog with a short cache.
 export async function GET(req: Request) {
-  const { body: first, more, v } = await catalogJSON();
+  let cat;
+  // the database can't be read right now: say so and cache nothing, so the page's loader tries again (never an old catalogue)
+  try { cat = await catalogJSON(); } catch { return new Response('{"error":"unavailable"}', { status: 503, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }); }
+  const { body: first, more, v } = cat;
   const q = new URL(req.url).searchParams, asked = q.get('v');
   const body = q.get('part') === 'more' ? more : first;
   const fresh = asked === v;

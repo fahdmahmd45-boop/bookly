@@ -5,7 +5,9 @@
 const SS_LS='bookly-sess';
 const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/></svg>';
 const SS_PAUSE='<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>',SS_STOP='<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
-const ssGet=()=>{try{const s=JSON.parse(localStorage.getItem(SS_LS)||'null');return s&&s.w&&+s.at?s:null}catch(e){return null}};
+/* the running session, if its book is still in the catalogue. A book that was merged or removed leaves its session
+   behind in the phone: counting that as «running» blocked every new session, with no way to end it */
+const ssGet=()=>{try{const s=JSON.parse(localStorage.getItem(SS_LS)||'null');return s&&s.w&&+s.at&&W[s.w]?s:null}catch(e){return null}};
 const ssSet=s=>{try{s?localStorage.setItem(SS_LS,JSON.stringify(s)):localStorage.removeItem(SS_LS)}catch(e){}};
 /* reading time so far in ms: now − start − paused (a pause still open counts up to its start) */
 const ssMs=s=>Math.max(0,(s.pz||Date.now())-s.at-(s.ps||0));
