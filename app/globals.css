@@ -775,6 +775,12 @@ html.kb .toast{bottom:16px}
 .nt-b{flex:none;display:inline-flex;align-items:center;gap:5px}
 .nt-b svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .nt-c{flex:none;width:38px}
+.nt-bk{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--acc2);color:var(--acc-ink)}
+.nt-bk svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.nt-rq[data-myreq]{cursor:pointer}
+.nt-cs{flex:none;display:flex}
+.nt-cs .bk{width:30px;height:45px;border-radius:4px;box-shadow:0 0 0 2px var(--card)}
+.nt-cs .bk+.bk{margin-inline-start:-14px}
 .nt-c .bk{width:38px;height:56px;border-radius:5px}
 .ntf .ul-act{flex:none}
 .nt-t a{text-decoration:none}

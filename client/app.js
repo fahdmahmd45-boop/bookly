@@ -996,7 +996,7 @@ if(window.visualViewport){let full=visualViewport.height;visualViewport.addEvent
 route();
 authBoot();
 /* a library import left running carries on (see client/import.js) */
-setTimeout(impResume,2500);addEventListener('bookly-auth',()=>setTimeout(()=>{if(IMP.job&&IMP.job.phase!=='done')impRun()},1500));
+setTimeout(impResume,2500);addEventListener('bookly-auth',()=>setTimeout(impResume,1500));
 /* the rest of the catalogue, once the first screen is up */
 (window.requestIdleCallback||setTimeout)(()=>MORE.load(),{timeout:1500});
 /* No flicker on redraw: right after launch the page redraws several times (saved copy, sign-in, library sync, profile).

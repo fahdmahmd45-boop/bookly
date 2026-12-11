@@ -97,7 +97,26 @@ async function impRun(){const J=IMP.job;if(!J||J.phase==='done'||impRun.on)retur
 /* reviews that can't go up stay with their book as a private draft: never lost (a bare rating is already on the book) */
 function impKeepRevs(J){for(const r of J.revs)if(r.body&&L(r.work_id).st&&!L(r.work_id).rev)S.lib[r.work_id].rev=r.body;J.revs=[];save()}
 function impPaint(){if(route.cur==='import'&&(location.hash==='#import'||location.hash===''))importPage()}
-function impResume(){if(IMP.job&&IMP.job.phase!=='done')impRun()}
+function impResume(){if(IMP.job&&IMP.job.phase!=='done')impRun();else impApproved()}
+/* «لما ينضاف أي واحد منها، يحط في مكتبتك بنفس حالته»: books asked for from this import's «not found» list go into the
+   library, as the file had them, once their request is approved. The file's shelf, rating and dates live only in this
+   saved job, so this runs on the device that imported. Ratings go up like the import's own. */
+async function impApproved(){const J=IMP.job;if(!J||!J.miss||!J.miss.some(m=>m.req)||!ACC||!SA()||impApproved.on)return;
+  if(!ACC.synced){setTimeout(impApproved,1500);return}   // the account's library first, so nothing here overwrites it
+  impApproved.on=1;
+  try{let rs;try{rs=await SA().myRequests()}catch(e){return}
+    const ok=(rs||[]).filter(r=>r.status==='approved'&&r.work_id&&W[r.work_id]);if(!ok.length)return;
+    const revs=[];let n=0;
+    for(const r of ok){const i=J.miss.findIndex(m=>m.req&&norm(m.t)===norm(r.title));if(i<0)continue;
+      const rec=J.miss.splice(i,1)[0],w=W[r.work_id],ed=w.eds[/[\u0600-\u06FF]/.test(rec.t)?'ar':'en']||edOf(w);
+      if(L(w.id).st||L(w.id).own||L(w.id).fav)continue;   // already there: the reader's own entry wins
+      const e=impEntry(rec,ed);if(!(e.st||e.own||e.fav))continue;
+      S.lib[w.id]=e;markDirty(w.id);n++;
+      if(rec.r)revs.push({work_id:w.id,rating:rec.r,body:J.rv&&rec.rev?rec.rev:null,spoiler:!!(J.rv&&rec.rev&&rec.sp),read_on:rec.st==='read'&&rec.fin&&rec.fin<=today()?rec.fin:null})}
+    impSave();if(!n)return;save();
+    if(revs.length&&PROF&&PROF.username)try{const tk=await SA().token();await fetch('/api/reviews/import',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({items:revs,on_book:!PROF.is_private,session:J.sid})})}catch(e){}
+    toast(EN?(n===1?'A book you asked for was added to your library':num(n)+' books you asked for were added to your library'):(n===1?'انضاف كتاب':'انضافت '+kutub(n))+' من اللي طلبتها لمكتبتك',{t:'مكتبتي',h:'#library-shelf'});if(route.cur==='library')render()}
+  finally{impApproved.on=0}}
 
 /* ---- screens (design/DESIGN_SYSTEM.md §4C): upload → progress → summary, plus «choose» and «not found» ---- */
 function impStart(){if(IMP.job&&IMP.job.phase==='done'){IMP.job=null;impSave()}IMP.recs=null;IMP.file=null;IMP.err='';location.hash='#import'}
