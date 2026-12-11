@@ -1332,7 +1332,18 @@
   "آخر تحديث: ديسمبر ٢٠٢٦": "Last updated: December 2026",
   "نبشرك 🎉": "Good news 🎉",
   "انقبل طلبك «$": "Your request “$",
-  "» وصار في Booksle": "” was approved and is now on Booksle"
+  "» وصار في Booksle": "” was approved and is now on Booksle",
+  "كتاب مرسل": "A book",
+  "رسالة من": "Message from",
+  "بلّغ عن الرسالة": "Report this message",
+  "توصل للإدارة مع نصها، وصاحبها ما يدري إنك بلّغت": "It goes to the Booksle team with its text. The sender is not told.",
+  "الرسائل $": "Messages $",
+  "بلّغ عنها": "Reported by",
+  "· صاحبها حذفها": "· deleted by its sender",
+  "سكّر البلاغ": "Close report",
+  "ما فيه بلاغات": "No reports",
+  "تحذف الرسالة عند الطرفين؟": "Delete the message for both readers?",
+  "سكّرنا البلاغ": "Report closed"
  },
  "phrases": {
   "[\"س\",\"ح\",\"ن\",\"ث\",\"ر\",\"خ\",\"ج\"]": "[\"S\",\"S\",\"M\",\"T\",\"W\",\"T\",\"F\"]",

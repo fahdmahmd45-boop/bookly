@@ -702,8 +702,13 @@ async function dmPage(u){const v=$('view');u=String(u||'').toLowerCase();if(!ACC
   const list=$('dml'),toEnd=()=>{scrollTo(0,document.body.scrollHeight)};toEnd();
   let last=t.messages.length?t.messages[t.messages.length-1].id:0;
   $('dmMore').onclick=()=>userMenu(o.username,t.i_blocked,()=>dmPage(u));
+  /* tap a message you received to report it (the admin page gets it with its text; the sender is not told) */
+  const theirs=b=>{const id=+b.dataset.id,p=b.querySelector('p'),txt=p?p.textContent:'كتاب مرسل';
+    openSheet(shHead('رسالة من <bdi dir="ltr">@'+esc(o.username)+'</bdi>')+`<p class="dm-pv" dir="auto">${esc(txt.length>160?txt.slice(0,160)+'…':txt)}</p><button class="opt danger" id="dmRep"><span><b>بلّغ عن الرسالة</b><small>توصل للإدارة مع نصها، وصاحبها ما يدري إنك بلّغت</small></span></button>`);
+    $('dmRep').onclick=async()=>{try{const ok=await SA().rpc('report_message',{p_id:id});closeSheet();toast(ok?'وصلنا بلاغك، شكرًا':'ما قدرنا')}catch(x){closeSheet();toast((x.message||'').includes('slow_down')?'شوي شوي، جرّب بعد دقيقة':'ما قدرنا')}}};
   /* tap one of your own messages to delete it (it goes for both of you) */
-  list.onclick=e=>{const b=e.target.closest('.bb.me[data-id]');if(!b||b.classList.contains('sending'))return;const id=+b.dataset.id,txt=b.querySelector('p').textContent;
+  list.onclick=e=>{const got=e.target.closest('.bb:not(.me)[data-id]');if(got&&!e.target.closest('a')){theirs(got);return}
+    const b=e.target.closest('.bb.me[data-id]');if(!b||b.classList.contains('sending'))return;const id=+b.dataset.id,txt=b.querySelector('p').textContent;
     openSheet(shHead('رسالتك')+`<p class="dm-pv" dir="auto">${esc(txt.length>160?txt.slice(0,160)+'…':txt)}</p><button class="opt danger" id="dmDel"><span><b>احذف الرسالة</b><small>تنحذف عندك وعند <bdi dir="ltr">@${esc(o.username)}</bdi></small></span></button>`);
     $('dmDel').onclick=async()=>{try{const ok=await SA().rpc('delete_message',{p_id:id});closeSheet();if(ok){b.remove();if(!list.querySelector('.bb'))list.innerHTML='<p class="sub dm-empty">ابدأ المحادثة عن كتاب. الرسائل نص بس.</p>';toast('انحذفت الرسالة')}else toast('ما قدرنا نحذفها')}catch(x){toast('ما قدرنا نحذفها')}}};
   const f=$('dmf');if(f)f.onsubmit=async e=>{e.preventDefault();const i=$('dmi'),body=i.value.trim();if(!body)return;i.value='';
@@ -798,12 +803,14 @@ async function adminPage(tab){const v=$('view');tab=tab||adminPage.tab||'req';ad
   const tb=topbar({back:1,title:'الإدارة',noProf:1});v.innerHTML=`<section class="scr adm">${tb}<div class="up-load"><i></i></div></section>`;
   let q=null;try{q=await SA().rpc('admin_queue')}catch(e){}if(route.cur!=='admin')return;
   if(!q){v.innerHTML=`<section class="scr adm">${tb}<div class="empty"><b>هذي الصفحة للإدارة بس</b><a href="#home">الرئيسية</a></div></section>`;return}
-  const rq=q.requests||[],rv=q.reviews||[];
+  const rq=q.requests||[],rv=q.reviews||[],dm=q.messages||[];
   const catOpts=CATS.map(([k,n,ss])=>`<optgroup label="${esc(n)}">${ss.map(x=>`<option value="${k}:${esc(x)}">${esc(x)}</option>`).join('')}</optgroup>`).join('');
   v.innerHTML=`<section class="scr adm">${tb}
-    <div class="seg" role="group" style="margin-top:6px"><button data-at="req" aria-pressed="${tab==='req'}">طلبات الكتب ${rq.length?'('+num(rq.length)+')':''}</button><button data-at="rv" aria-pressed="${tab==='rv'}">المراجعات ${rv.length?'('+num(rv.length)+')':''}</button><button data-at="ai" aria-pressed="${tab==='ai'}">استهلاك الذكاء</button></div>
-    ${tab==='ai'?'<div id="aiRep"><div class="up-load"><i></i></div></div>':tab==='req'?(rq.length?rq.map(r=>`<form class="adm-c" data-rq="${r.id}">
-        ${r.cover_path&&SA().requestCoverUrl?`<a class="adm-cv" href="${esc(SA().requestCoverUrl(r.cover_path))}" target="_blank" rel="noopener"><img src="${esc(SA().requestCoverUrl(r.cover_path))}" alt="الغلاف اللي صوّره القارئ" loading="lazy"></a>`:''}<div class="adm-h"><b>${esc(r.title)}</b><small>${esc(r.author||'بدون كاتب')} · طلبه <bdi dir="ltr">@${esc(r.username)}</bdi> · ${dShort(r.created_at)}</small>${r.isbn?`<small dir="ltr">ISBN ${esc(r.isbn)}</small>`:''}${r.note?`<p>${esc(r.note)}</p>`:''}</div>
+    <div class="seg" role="group" style="margin-top:6px"><button data-at="req" aria-pressed="${tab==='req'}">طلبات الكتب ${rq.length?'('+num(rq.length)+')':''}</button><button data-at="rv" aria-pressed="${tab==='rv'}">المراجعات ${rv.length?'('+num(rv.length)+')':''}</button><button data-at="dm" aria-pressed="${tab==='dm'}">الرسائل ${dm.length?'('+num(dm.length)+')':''}</button><button data-at="ai" aria-pressed="${tab==='ai'}">استهلاك الذكاء</button></div>
+    ${tab==='ai'?'<div id="aiRep"><div class="up-load"><i></i></div></div>':tab==='dm'?(dm.length?dm.map(m=>`<div class="adm-c" data-mr="${m.id}"><div class="adm-h"><b>رسالة من <bdi dir="ltr">@${esc(m.sender||'—')}</bdi></b><small>بلّغ عنها <bdi dir="ltr">@${esc(m.reporter||'—')}</bdi> · ${dShort(m.created_at)}${m.report_count>1?' · '+num(m.report_count)+' بلاغ':''}${m.still_there?'':' · صاحبها حذفها'}</small></div>
+        <p class="dm-pv" dir="auto">${bookMsg(m.body)?'كتاب مرسل':esc(m.body)}</p>
+        <div class="adm-b">${m.still_there?'<button class="btn sm ghost-danger" data-a="remove">احذف الرسالة</button>':''}<button class="btn sm" data-a="dismiss">سكّر البلاغ</button></div></div>`).join(''):'<div class="empty"><b>ما فيه بلاغات</b></div>'):tab==='req'?(rq.length?rq.map(r=>`<form class="adm-c" data-rq="${r.id}">
+        ${r.cover_path&&SA().requestCoverUrl?`<a class="adm-cv" href="${esc(SA().requestCoverUrl(r.cover_path))}" target="_blank" rel="noopener"><img src="${esc(SA().requestCoverUrl(r.cover_path))}" alt="الغلاف اللي صوّره القارئ" loading="lazy"></a>`:''}<div class="adm-h"><b>${esc(r.title)}</b><small>${esc(r.author||'بدون كاتب')} · طلبه <bdi dir="ltr">@${esc(r.username)}</bdi> · ${dShort(r.created_at)}</small>${r.isbn?`<small dir="ltr">ISBN ${esc(r.isbn)}</small>`:''}${r.auto_note?`<small class="adm-why">${esc(r.auto_note)}</small>`:''}${r.note?`<p>${esc(r.note)}</p>`:''}</div>
         <p class="sub">تأكد من البيانات من مصدر موثوق قبل ما تعتمد.</p>
         <label class="field"><span>العنوان</span><input name="t" value="${esc(r.title)}" dir="auto" required></label>
         <div class="adm-2"><label class="field"><span>الكاتب بالعربي</span><input name="aa" value="${esc(r.author||'')}" required></label><label class="field"><span>بالإنجليزي</span><input name="ae" dir="ltr"></label></div>
@@ -824,5 +831,7 @@ async function adminPage(tab){const v=$('view');tab=tab||adminPage.tab||'req';ad
       try{const wid=await SA().rpc('admin_approve_request',{p_id:id,p_title:g('t'),p_author_ar:g('aa'),p_author_en:g('ae'),p_cat:g('c'),p_lang:g('l'),p_desc:g('d'),p_year:g('y'),p_publisher:g('p'),p_isbn:g('i'),p_existing_work:ex||null});
         toast('اعتمدناه ('+wid+'). يطلع في الفهرس خلال ٥ دقايق');adminPage('req')}catch(x){toast((x.message||'').includes('no_such_work')?'ما فيه كتاب بهذا الرقم':'ما قدرنا: '+(x.message||''))}};
     f.querySelector('[data-no]').onclick=async()=>{const note=prompt('سبب الرفض (يشوفه صاحب الطلب، اختياري)')||'';try{await SA().rpc('admin_reject_request',{p_id:id,p_note:note});toast('رفضناه');adminPage('req')}catch(x){toast('ما قدرنا')}}});
+  v.querySelectorAll('[data-mr]').forEach(c=>c.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;if(a==='remove'&&!confirm('تحذف الرسالة عند الطرفين؟'))return;
+    try{await SA().rpc('admin_message_report',{p_id:+c.dataset.mr,p_action:a});toast(a==='remove'?'حذفناها':'سكّرنا البلاغ');c.remove()}catch(x){toast('ما قدرنا')}}));
   v.querySelectorAll('[data-rv]').forEach(c=>c.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;if(a==='delete'&&!confirm('تحذف المراجعة نهائيًا؟'))return;
     try{await SA().rpc('admin_review',{p_id:c.dataset.rv,p_action:a});toast({publish:'نشرناها',hide:'أخفيناها',delete:'حذفناها'}[a]);c.remove()}catch(x){toast('ما قدرنا')}}))}
