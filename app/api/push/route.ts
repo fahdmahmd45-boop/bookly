@@ -4,7 +4,7 @@ import { SB_URL, sbHeaders } from '@/lib/supabase';
 
 // Push notifications.
 // GET  → the public signing key the browser needs to subscribe.
-// POST → called by the database (a trigger on messages and follow requests, via pg_net) with the server secret:
+// POST → called by the database (a trigger on messages, follow requests and approved book requests, via pg_net) with the server secret:
 //        asks the database what to say and to which devices, sends it, and forgets devices that are gone.
 // The signing keys are made here on first use and kept in the database (push_vapid); nobody types them in.
 export const runtime = 'nodejs';
@@ -43,7 +43,7 @@ export async function POST(req: Request) {
   if (!SB_URL || !SECRET || req.headers.get('x-push-secret') !== SECRET) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   let p: { kind?: string; ref?: unknown } = {};
   try { p = await req.json(); } catch { /* empty */ }
-  if (p.kind !== 'dm' && p.kind !== 'follow') return NextResponse.json({ error: 'bad_request' }, { status: 400 });
+  if (p.kind !== 'dm' && p.kind !== 'follow' && p.kind !== 'request') return NextResponse.json({ error: 'bad_request' }, { status: 400 });
   try {
     await vapid();
     const m = await rpc('push_payload', { p_secret: SECRET, p_kind: p.kind, p_ref: p.ref });

@@ -742,7 +742,7 @@ function deleteAccountSheet(){const u=(PROF&&PROF.username)||'';const word=u||'�
       closeSheet();toast('انحذف حسابك. نتمنى نشوفك مرة ثانية');setTimeout(()=>{location.hash='#home';location.reload()},900)}
     catch(e){g.disabled=false;g.textContent='احذف حسابي نهائيًا';toast('ما قدرنا نحذف الحساب، جرّب مرة ثانية')}}}
 
-/* ---------- notifications (#notifs): new followers, likes on your reviews, follow requests ---------- */
+/* ---------- notifications (#notifs): new followers, likes on your reviews, follow requests, approved book requests ---------- */
 function ago(t){const s=(Date.now()-new Date(t))/1e3;const u=EN?['now','m','h','d']:['الحين',' د',' س',' ي'];return s<60?u[0]:s<3600?num(Math.floor(s/60))+u[1]:s<86400?num(Math.floor(s/3600))+u[2]:s<604800?num(Math.floor(s/86400))+u[3]:dShort(t)}
 function ntFollowBtn(x){return x.my_follow==='accepted'?`<button class="btn sm nt-b" data-nf="${x.user_id}" data-st="accepted">تتابعه</button>`:x.my_follow==='pending'?`<button class="btn sm nt-b" data-nf="${x.user_id}" data-st="pending">طلبت</button>`:`<button class="btn sm acc nt-b" data-nf="${x.user_id}" data-st="">${ADDP}تابِعه</button>`}
 async function notifsPage(){const v=$('view');const tb=topbar({back:1,title:'التنبيهات',noProf:1});
@@ -752,15 +752,26 @@ async function notifsPage(){const v=$('view');const tb=topbar({back:1,title:'ا�
   let list=[],reqs=[];try{[list,reqs]=await Promise.all([SA().rpc('my_notifications',{p_limit:60}),SA().rpc('follow_requests').catch(()=>[])])}catch(e){}
   if(route.cur!=='notifs')return;list=list||[];reqs=reqs||[];ucache(list);
   const who=x=>`<a class="nt-a" href="#u-${esc(x.username)}">${avatarHTML(x)}</a>`,nm=x=>`<a href="#u-${esc(x.username)}"><b>${nameHTML(x)}</b></a>`;
+  /* an approved book request has no reader behind it: Booksle's own mark, the book, and a tap to the book (or, for a
+     batch approved together, to «طلباتي») */
+  const reqRow=x=>{const ws=x.items.map(i=>W[i.work_id]).filter(Boolean),one=x.items.length===1,w=ws[0],ed=w&&edOf(w);
+    const txt=one?`<b>نبشرك 🎉</b> انقبل طلبك «${esc(ed?ed.t:x.items[0].title)}» وصار في Booksle`:EN?`<b>Good news 🎉</b> ${num(x.items.length)} of your book requests were approved and are now on Booksle`:`<b>نبشرك 🎉</b> انقبلت ${kutub(x.items.length)} من طلباتك، وصارت في Booksle`;
+    const side=one&&w?`<a class="nt-c" href="#book-${w.id}">${face(w,ed)}</a>`:`<span class="nt-cs">${ws.slice(0,3).map(v=>face(v,edOf(v))).join('')}</span>`;
+    return `<div class="nt-r nt-rq${x.new?' new':''}"${one?'':' data-myreq'}><span class="nt-a nt-bk">${BOOKQ}</span><p class="nt-t">${txt} <small>${ago(x.at)}</small></p>${side}</div>`};
   const row=x=>{const w=x.work_id&&W[x.work_id],ed=w&&edOf(w);
     const txt=x.kind==='like'?`${nm(x)} عجبته مراجعتك${w?` لـ «${esc(ed.t)}»`:''}`:`${nm(x)} بدأ يتابعك`;
     const side=x.kind==='like'&&x.my_follow==='accepted'&&w?`<a class="nt-c" href="#book-${w.id}">${face(w,ed)}</a>`:ntFollowBtn(x);
     return `<div class="nt-r${x.new?' new':''}">${who(x)}<p class="nt-t">${txt} <small>${ago(x.at)}</small></p>${side}</div>`};
-  const today=list.filter(x=>Date.now()-new Date(x.at)<864e5),older=list.filter(x=>Date.now()-new Date(x.at)>=864e5);
+  /* requests approved together (within two minutes) read as one line */
+  const merged=[];for(const x of list){const p=merged[merged.length-1];
+    if(x.kind==='request'&&p&&p.kind==='requests'&&Math.abs(new Date(p.at)-new Date(x.at))<12e4){p.items.push(x);p.new=p.new||x.new}
+    else merged.push(x.kind==='request'?{kind:'requests',at:x.at,new:x.new,items:[x]}:x)}
+  const any=x=>x.kind==='requests'?reqRow(x):row(x);
+  const today=merged.filter(x=>Date.now()-new Date(x.at)<864e5),older=merged.filter(x=>Date.now()-new Date(x.at)>=864e5);
   v.innerHTML=`<section class="scr ntf">${tb}
     ${reqs.length?`<div class="sec"><h2>طلبات المتابعة <span class="sec-n">${num(reqs.length)}</span></h2></div><div class="grp-b">${reqs.map(x=>`<div class="nt-r">${who(x)}<p class="nt-t">${nm(x)} يبي يتابعك</p><span class="ul-act"><button class="btn sm acc" data-ok="${x.id}">وافق</button><button class="btn sm" data-no="${x.id}">لا</button></span></div>`).join('')}</div>`:''}
-    ${today.length?`<div class="sec"><h2>اليوم</h2></div><div class="grp-b">${today.map(row).join('')}</div>`:''}
-    ${older.length?`<div class="sec"><h2>قبل</h2></div><div class="grp-b">${older.map(row).join('')}</div>`:''}
+    ${today.length?`<div class="sec"><h2>اليوم</h2></div><div class="grp-b">${today.map(any).join('')}</div>`:''}
+    ${older.length?`<div class="sec"><h2>قبل</h2></div><div class="grp-b">${older.map(any).join('')}</div>`:''}
     ${list.length||reqs.length?'':`<div class="empty"><b>ما فيه تنبيهات للحين</b><span>لما أحد يتابعك أو تعجبه مراجعتك، يطلع هنا.</span><a href="#me" id="ntFind">ادعُ أصدقاءك</a></div>`}
   </section>`;
   const nf=$('ntFind');if(nf)nf.onclick=e=>{e.preventDefault();findReadersSheet()};
@@ -772,6 +783,7 @@ async function notifsPage(){const v=$('view');const tb=topbar({back:1,title:'ا�
       v.querySelectorAll(`[data-nf="${id}"]`).forEach(x=>{x.insertAdjacentHTML('afterend',ntFollowBtn({user_id:id,my_follow:ns}));const n=x.nextElementSibling;x.remove();bindNF(n)});
       toast(ns==='pending'?'أرسلنا طلب المتابعة':ns?'صرت تتابعه':'ألغينا')}catch(e){b.disabled=false;toast('ما قدرنا')}};
   v.querySelectorAll('[data-nf]').forEach(bindNF);
+  v.querySelectorAll('[data-myreq]').forEach(r=>r.onclick=()=>myRequestsSheet());
   if(list.some(x=>x.new)||BADGE.nt){try{await SA().rpc('notif_seen')}catch(e){}BADGE.nt=0;paintBadges()}}
 
 /* ---------- admin (#admin): book requests and the review queue. The server checks is_admin on every call. ---------- */
@@ -798,7 +810,7 @@ async function adminPage(tab){const v=$('view');tab=tab||adminPage.tab||'req';ad
     ${tab==='ai'?'<div id="aiRep"><div class="up-load"><i></i></div></div>':tab==='dm'?(dm.length?dm.map(m=>`<div class="adm-c" data-mr="${m.id}"><div class="adm-h"><b>رسالة من <bdi dir="ltr">@${esc(m.sender||'—')}</bdi></b><small>بلّغ عنها <bdi dir="ltr">@${esc(m.reporter||'—')}</bdi> · ${dShort(m.created_at)}${m.report_count>1?' · '+num(m.report_count)+' بلاغ':''}${m.still_there?'':' · صاحبها حذفها'}</small></div>
         <p class="dm-pv" dir="auto">${bookMsg(m.body)?'كتاب مرسل':esc(m.body)}</p>
         <div class="adm-b">${m.still_there?'<button class="btn sm ghost-danger" data-a="remove">احذف الرسالة</button>':''}<button class="btn sm" data-a="dismiss">سكّر البلاغ</button></div></div>`).join(''):'<div class="empty"><b>ما فيه بلاغات</b></div>'):tab==='req'?(rq.length?rq.map(r=>`<form class="adm-c" data-rq="${r.id}">
-        ${r.cover_path&&SA().requestCoverUrl?`<a class="adm-cv" href="${esc(SA().requestCoverUrl(r.cover_path))}" target="_blank" rel="noopener"><img src="${esc(SA().requestCoverUrl(r.cover_path))}" alt="الغلاف اللي صوّره القارئ" loading="lazy"></a>`:''}<div class="adm-h"><b>${esc(r.title)}</b><small>${esc(r.author||'بدون كاتب')} · طلبه <bdi dir="ltr">@${esc(r.username)}</bdi> · ${dShort(r.created_at)}</small>${r.isbn?`<small dir="ltr">ISBN ${esc(r.isbn)}</small>`:''}${r.note?`<p>${esc(r.note)}</p>`:''}</div>
+        ${r.cover_path&&SA().requestCoverUrl?`<a class="adm-cv" href="${esc(SA().requestCoverUrl(r.cover_path))}" target="_blank" rel="noopener"><img src="${esc(SA().requestCoverUrl(r.cover_path))}" alt="الغلاف اللي صوّره القارئ" loading="lazy"></a>`:''}<div class="adm-h"><b>${esc(r.title)}</b><small>${esc(r.author||'بدون كاتب')} · طلبه <bdi dir="ltr">@${esc(r.username)}</bdi> · ${dShort(r.created_at)}</small>${r.isbn?`<small dir="ltr">ISBN ${esc(r.isbn)}</small>`:''}${r.auto_note?`<small class="adm-why">${esc(r.auto_note)}</small>`:''}${r.note?`<p>${esc(r.note)}</p>`:''}</div>
         <p class="sub">تأكد من البيانات من مصدر موثوق قبل ما تعتمد.</p>
         <label class="field"><span>العنوان</span><input name="t" value="${esc(r.title)}" dir="auto" required></label>
         <div class="adm-2"><label class="field"><span>الكاتب بالعربي</span><input name="aa" value="${esc(r.author||'')}" required></label><label class="field"><span>بالإنجليزي</span><input name="ae" dir="ltr"></label></div>
