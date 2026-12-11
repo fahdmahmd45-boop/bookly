@@ -37,15 +37,16 @@ create trigger push_on_request after update of status on public.book_requests
 -- 2) what the push says
 create or replace function public.push_payload(p_secret text, p_kind text, p_ref jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare m record; who uuid; frm uuid; nm text; t text; b text; u text; n int;
+declare m record; who uuid; frm uuid; nm text; t text; b text; u text; n int; txt text;
 begin
   if p_secret is null or p_secret <> (select v from private.secrets where k = 'review') then raise exception 'forbidden' using errcode = '42501'; end if;
   if p_kind = 'dm' then
     select * into m from public.messages where id = (p_ref->>'id')::bigint;
     if not found or m.created_at < now() - interval '10 minutes' then return null; end if;
-    who := m.recipient; frm := m.sender;
-    if m.body ~ '^\[\[book:[A-Za-z0-9_-]{1,64}\]\]$' then b := 'أرسل لك كتاب 📚';
-    else b := left(regexp_replace(m.body, '\s+', ' ', 'g'), 90); end if;
+    -- messages are stored encrypted (20261210_messages_encrypted.sql): the text is read through private.dm_text
+    who := m.recipient; frm := m.sender; txt := private.dm_text(m.body, m.body_enc, private.dm_key());
+    if txt ~ '^\[\[book:[A-Za-z0-9_-]{1,64}\]\]$' then b := 'أرسل لك كتاب 📚';
+    else b := left(regexp_replace(txt, '\s+', ' ', 'g'), 90); end if;
   elsif p_kind = 'follow' then
     frm := (p_ref->>'follower')::uuid; who := (p_ref->>'following')::uuid;
     if not exists (select 1 from public.follows where follower = frm and following = who and status = 'pending') then return null; end if;
