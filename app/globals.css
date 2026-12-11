@@ -897,6 +897,9 @@ button.me-ring{border:0;cursor:pointer;font:inherit}
 .grp-b.pro-g{margin-top:12px}/* the Booksle Pro row sits under the profile card, with room between them */
 .grp-b.del{margin-top:40px;box-shadow:inset 0 0 0 1px rgba(229,72,77,.35)}
 .st-sub>.grp-b:first-child{margin-top:18px}
+/* privacy & terms (#settings-policy): plain paragraphs inside the settings cards */
+.pol{padding:4px 16px}.pol p{margin:12px 0;font-size:14px;line-height:1.85}.pol p+p{padding-top:12px;border-top:1px solid var(--line)}
+.pol-in{margin:16px 6px 0;font-size:14px;line-height:1.8;color:var(--mut)}
 .me-br{margin-top:10px}
 /* English (left to right): arrows point the other way */
 [dir=ltr] .chev,[dir=ltr] .tb-i[data-back] svg{transform:scaleX(-1)}
