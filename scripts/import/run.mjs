@@ -13,6 +13,8 @@ import { gbBooks } from './adapters/gbooks.mjs';
 import { jarirFileBooks } from './adapters/jarirfile.mjs';
 import { goodreadsFileBooks } from './adapters/goodreadsfile.mjs';
 import { diwanFileBooks } from './adapters/diwanfile.mjs';
+import { aseerFileBooks } from './adapters/aseerfile.mjs';
+import { readFile } from 'node:fs/promises';
 import { sallaApiProducts } from './adapters/salla-api.mjs';
 /* Arabic text from the model must be Arabic: no Cyrillic/Hebrew/CJK letters, no Latin glued to Arabic letters
    (it once wrote «рей برادبري»). Text that fails is dropped, not guessed. */
@@ -27,6 +29,7 @@ const SOURCES = {
   jarir: { kind: 'jarirfile', name: 'جرير (من ملفات data/jarir)' },
   gr: { kind: 'goodreadsfile', name: 'Goodreads (من ملفات data/goodreads)' },
   diwan: { kind: 'diwanfile', name: 'ديوان للنشر (من ملف data/diwan)' },
+  aseer: { kind: 'aseerfile', name: 'عصير الكتب (من ملفات data/aseer)' },
   gb: { kind: 'gbooks', name: 'Google Books' }
 };
 const args = Object.fromEntries(process.argv.slice(3).map((a, i, all) => a.startsWith('--') ? [a.slice(2), all[i + 1] && !all[i + 1].startsWith('--') ? all[i + 1] : true] : null).filter(Boolean));
@@ -39,7 +42,13 @@ async function crawl(key) {
   const have = await dbAll(`import_items?select=url,source_id&source=eq.${key}&order=id`);
   const known = new Set(have.map((r) => (src.kind === 'salla' ? r.url : r.source_id)));
   let n = 0;
-  const feed = src.kind === 'sallaapi' ? sallaApiProducts(src.base, { known, limit: LIMIT, first: src.first || [] }) : src.kind === 'salla' ? sallaProducts(src.base, { known, limit: LIMIT }) : src.kind === 'jarirfile' ? jarirFileBooks({ known, limit: LIMIT }) : src.kind === 'goodreadsfile' ? goodreadsFileBooks({ known, limit: LIMIT }) : src.kind === 'diwanfile' ? diwanFileBooks({ known, limit: LIMIT }) : src.kind === 'jarir' ? jarirBooks({ known, limit: LIMIT }) : src.kind === 'gbooks' ? gbBooks({ known, limit: LIMIT }) : olBooks({ known, limit: LIMIT });
+  const opt = { known, limit: LIMIT };
+  const feeds = {
+    sallaapi: () => sallaApiProducts(src.base, { ...opt, first: src.first || [] }), salla: () => sallaProducts(src.base, opt),
+    jarirfile: () => jarirFileBooks(opt), goodreadsfile: () => goodreadsFileBooks(opt), diwanfile: () => diwanFileBooks(opt),
+    aseerfile: () => aseerFileBooks(opt), jarir: () => jarirBooks(opt), gbooks: () => gbBooks(opt)
+  };
+  const feed = (feeds[src.kind] || (() => olBooks(opt)))();
   for await (const p of feed) {
     await db('import_items?on_conflict=source,source_id', {
       method: 'POST', prefer: 'resolution=ignore-duplicates,return=minimal',   // an item we already have keeps its status
@@ -91,7 +100,10 @@ async function enrich() {
         if (f) { patch.isbn13 = f.isbn; patch.raw = { ...it.raw, isbn_via: f.via, ext_publisher: f.publisher, ext_pages: f.pages }; }
       }
       if (it.cover_src && !it.cover_url) {
-        const img = await get(it.cover_src, { type: 'bytes', delay: 400, timeout: 120000 });
+        // file:<path in the repo> — covers a publisher sent with its file (data/aseer/covers)
+        const img = it.cover_src.startsWith('file:')
+          ? await readFile(new URL('../../' + it.cover_src.slice(5), import.meta.url)).then((bytes) => ({ bytes, type: /\.png$/i.test(it.cover_src) ? 'image/png' : /\.webp$/i.test(it.cover_src) ? 'image/webp' : 'image/jpeg' })).catch(() => null)
+          : await get(it.cover_src, { type: 'bytes', delay: 400, timeout: 120000 });
         const page = img && await pdfToImage(img.bytes);
         if (page) { img.bytes = page; img.type = 'image/jpeg'; }
         const why = img && img.bytes.length > 2000 ? await coverProblem(img.bytes).then((w) => w && `${w} (${img.type.split(';')[0]}, ${Math.round(img.bytes.length / 1024)} KB)`) : 'too small';
@@ -301,7 +313,7 @@ async function promote() {
 ${catList}
 
 لكل منتج:
-{"i":رقمه,"is_book":true/false (دفاتر وقرطاسية وهدايا وفواصل وأكياس وبطاقات ورسائل إهداء وخدمات الكتابة بخط اليد = false),"lang":"ar" أو "en" (لغة هذه النسخة),"title":"العنوان نظيفًا بدون كلمة رواية/كتاب وبدون اسم الكاتب","publisher":"اسم دار النشر إذا كان واحد من تصنيفات المتجر اسم دار نشر، وإلا \\"\\"","title_en":"العنوان الإنجليزي المعروف للكتاب إن وُجد وإلا \\"\\"","author_ar":"اسم الكاتب بالعربي","author_en":"اسم الكاتب بالإنجليزي","author_country":"بلد الكاتب بالعربي أو \\"\\"","orig_lang":"رمز لغة الأصل مثل ar, en, fr, ru","year":"سنة النشر الأصلية أو \\"\\"","cats":["key:sub" واحد أو اثنين من القائمة حرفيًا — إلزامي لكل كتاب: حتى لو ما تعرف الكتاب، اختر الأقرب من العنوان وتصنيف المتجر ودار النشر (رواية عربية غير معروفة = lit:رواية عربية)],"moods":[من ${MOODS.join('، ')}],"topics":["موضوعين أو ثلاثة بالعربي"],"dif":"سهل|متوسط|صعب","len":"قصير|متوسط|طويل","d":"وصف عربي جملة أو جملتين بلا حرق للأحداث، فقط إذا تعرف الكتاب","known":true/false}
+{"i":رقمه,"is_book":true/false (دفاتر وقرطاسية وهدايا وفواصل وأكياس وبطاقات ورسائل إهداء وخدمات الكتابة بخط اليد = false),"lang":"ar" أو "en" (لغة هذه النسخة),"title":"العنوان نظيفًا بدون كلمة رواية/كتاب وبدون اسم الكاتب وبدون اسم السلسلة أو رقم ترقيم الناشر لمجموعة (مثل «ج3» في مجموعة شيرلوك هولمز)، أما إذا الكتاب جزء فعلي من سلسلة له عنوان الجزء الأول نفسه فاكتب رقمه: «أنتيخريستوس 2»","publisher":"اسم دار النشر إذا كان واحد من تصنيفات المتجر اسم دار نشر، وإلا \\"\\"","title_en":"العنوان الإنجليزي المعروف للكتاب إن وُجد وإلا \\"\\"","author_ar":"اسم الكاتب بالعربي","author_en":"اسم الكاتب بالإنجليزي","author_country":"بلد الكاتب بالعربي أو \\"\\"","orig_lang":"رمز لغة الأصل مثل ar, en, fr, ru","year":"سنة النشر الأصلية أو \\"\\"","cats":["key:sub" واحد أو اثنين من القائمة حرفيًا — إلزامي لكل كتاب: حتى لو ما تعرف الكتاب، اختر الأقرب من العنوان وتصنيف المتجر ودار النشر (رواية عربية غير معروفة = lit:رواية عربية)],"moods":[من ${MOODS.join('، ')}],"topics":["موضوعين أو ثلاثة بالعربي"],"dif":"سهل|متوسط|صعب","len":"قصير|متوسط|طويل","d":"وصف عربي جملة أو جملتين بلا حرق للأحداث، فقط إذا تعرف الكتاب","known":true/false}
 
 المنتجات:
 ${lines}
@@ -368,7 +380,7 @@ ${lines}
         }
         const hasLang = eds.some((e) => e.work_id === wid && e.lang === lang);
         if (!hasLang) {
-          const ed = { work_id: wid, lang, title, publisher: it.raw?.ext_publisher || r.publisher || null, pages: it.raw?.ext_pages || it.raw?.pages || null,
+          const ed = { work_id: wid, lang, title, translator: it.raw?.translator || null, publisher: it.raw?.ext_publisher || r.publisher || null, pages: it.raw?.ext_pages || it.raw?.pages || null,
             isbn13: it.isbn13 || null, isbn: it.isbn13 || null, cover_url: it.cover_url || null, source: it.source,
             binding: it.raw?.binding || null, edition: it.raw?.edition || null,
             source_url: it.raw?.canonical || it.url, needs_review: !it.isbn13 };
