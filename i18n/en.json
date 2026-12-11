@@ -1329,7 +1329,18 @@
   "عبّر عن رأيك بحرية مع احترام الآخرين: لا إساءة ولا كراهية ولا محتوى غير لائق ولا انتحال شخصية.": "Share your opinion freely and respectfully: no abuse, no hate, no inappropriate content and no impersonation.",
   "نحذف المحتوى المخالف، وقد نوقف الحساب الذي يكرر المخالفة. ويمكنك الإبلاغ عن أي مراجعة وحظر أي حساب.": "We remove content that breaks these rules, and may suspend accounts that keep breaking them. You can report any review and block any account.",
   "Booksle منصة لاكتشاف الكتب ولا تبيعها. حقوق الأغلفة لأصحابها.": "Booksle is a platform for discovering books and does not sell them. Covers belong to their owners.",
-  "قد نحدّث هذه الصفحة، وسنبلّغك بأي تغيير مهم.": "We may update this page, and will tell you about any important change."
+  "قد نحدّث هذه الصفحة، وسنبلّغك بأي تغيير مهم.": "We may update this page, and will tell you about any important change.",
+  "كتاب مرسل": "A book",
+  "رسالة من": "Message from",
+  "بلّغ عن الرسالة": "Report this message",
+  "توصل للإدارة مع نصها، وصاحبها ما يدري إنك بلّغت": "It goes to the Booksle team with its text. The sender is not told.",
+  "الرسائل $": "Messages $",
+  "بلّغ عنها": "Reported by",
+  "· صاحبها حذفها": "· deleted by its sender",
+  "سكّر البلاغ": "Close report",
+  "ما فيه بلاغات": "No reports",
+  "تحذف الرسالة عند الطرفين؟": "Delete the message for both readers?",
+  "سكّرنا البلاغ": "Report closed"
  },
  "phrases": {
   "[\"س\",\"ح\",\"ن\",\"ث\",\"ر\",\"خ\",\"ج\"]": "[\"S\",\"S\",\"M\",\"T\",\"W\",\"T\",\"F\"]",
