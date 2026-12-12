@@ -11,6 +11,7 @@ public/app.js
 public/reveal.js
 public/share.js
 public/impw.js
+public/ccw.js
 lib/assets.json
 public/vendor/barcode-detector-3.2.5.js
 public/vendor/zxing_reader.wasm

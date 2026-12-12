@@ -1372,7 +1372,9 @@
   "استخدمه": "Use it",
   "عدّل الحدود": "Adjust edges",
   "نجهّز الغلاف…": "Preparing the cover…",
-  "ما قدرنا نجهّز الصورة، جرّب ثانية": "We couldn’t prepare the photo. Try again"
+  "ما قدرنا نجهّز الصورة، جرّب ثانية": "We couldn’t prepare the photo. Try again",
+  "المكان معتم، شغّل الفلاش ⚡ أو قرّب من الإضاءة": "It’s dark here. Turn on the flash ⚡ or move nearer the light",
+  "المكان معتم، قرّب من الإضاءة": "It’s dark here. Move nearer the light"
  },
  "phrases": {
   "[\"س\",\"ح\",\"ن\",\"ث\",\"ر\",\"خ\",\"ج\"]": "[\"S\",\"S\",\"M\",\"T\",\"W\",\"T\",\"F\"]",

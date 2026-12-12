@@ -5,7 +5,7 @@ import { copyFile, mkdir } from 'node:fs/promises';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 
-const files = ['app', 'reveal', 'share', 'impw'];   // impw: the library-import file reader (a Web Worker)
+const files = ['app', 'reveal', 'share', 'impw', 'ccw'];   // impw: the library-import file reader (a Web Worker); ccw: the book-cover finder (a module Web Worker)
 
 // English bundles (public/<file>.en.js): the same minified code with every Arabic text segment swapped through
 // i18n/en.json. A segment is a run of text between quotes, tags or ${ } that holds Arabic letters. What isn't in the
@@ -39,6 +39,8 @@ for (const f of files) {
   const { code } = await transform(src, { minify: true, target: 'es2020', legalComments: 'none', charset: 'utf8' });
   await writeFile(`public/${f}.js`, code);
   out[f] = createHash('sha1').update(code).digest('hex').slice(0, 10);
+  // ccw is an ES module with no text in it: no English bundle (and new Function can't parse «export»)
+  if (f === 'ccw') { console.log(`client/${f}.js → public/${f}.js ${(Buffer.byteLength(code) / 1024).toFixed(1)}KB`); continue; }
   // the app's English bundle carries the catalogue vocabulary (categories, moods…) it swaps in at start (see DATA_EN)
   const en = (f === 'app' ? `window.BOOKLY_DATA_EN=${JSON.stringify(DICT.data || {})};` : '') + toEnglish(code, f);
   await writeFile(`public/${f}.en.js`, en);

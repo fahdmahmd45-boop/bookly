@@ -639,42 +639,30 @@ function bookPickSheet(){if(!ACC){accountSheet('signin');return}if(!needUser(()=
 async function shrinkCover(file){try{const bm=await createImageBitmap(file),k=Math.min(1,1200/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
   c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close&&bm.close();return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){return null}}
 /* ---------- a photo of a book → the cover alone ----------
-   Scanic (public/vendor/scanic-1.8.0/, MIT, ~100KB, loaded only here) finds the cover's four corners: first its small
-   neural detector (public/vendor/scanic-ml-0.2.0/, ~3.4MB once, then cached; on our own origin, the photo never
-   leaves the phone), which copes with a book held in a hand or a dim room, then the classic edge detector. The camera
-   (coverCam) shows the frame live and takes the picture when it holds still; a photo from the library goes straight
-   to coverCropSheet. There the reader drags the corners if needed, the cover is flattened (perspective), and
-   coverResultSheet shows it with a light fix for light and sharpness (enhanceCover, on by default, can be turned
-   off), then it goes through shrinkCover and up. Corners are in image pixels: left/top here are image
-   coordinates, not page direction. */
+   The cover's corners are found off the page's main thread, in a module Web Worker (client/ccw.js: Scanic's neural
+   and classic detectors; how and why are there). The camera (coverCam) shows the frame live and takes the picture
+   when it holds still; a photo from the library goes straight to coverCropSheet. There the reader drags the corners
+   if needed, the cover is flattened (perspective, Scanic's extractDocument, once), and coverResultSheet shows it with
+   a light fix for light and sharpness (enhanceCover, on by default, can be turned off), then it goes through
+   shrinkCover and up. Corners are in image pixels: left/top here are image coordinates, not page direction. */
 let SCANIC=null;const scanic=()=>SCANIC||(SCANIC=import('/vendor/scanic-1.8.0/scanic.js').catch(e=>{SCANIC=null;throw e}));
-const CC_ML={detector:'ml',ml:{assetBaseUrl:'/vendor/scanic-ml-0.2.0/',minScore:.5}};let CC_ML_OFF=false;
 const CC_K=['topLeft','topRight','bottomRight','bottomLeft'];
-const ccArea=c=>{const P=CC_K.map(k=>c[k]);let a=0;for(let i=0;i<4;i++){const p=P[i],n=P[(i+1)%4];a+=p.x*n.y-n.x*p.y}return Math.abs(a)/2};
 const ccMap=(c,f)=>Object.fromEntries(CC_K.map(k=>[k,f(c[k])]));
-/* a cover is a convex four-sided shape inside the picture: not smaller than a tenth of it (a sticker, a label),
-   not two corners on the picture's own edge (a dim photo can give the whole frame), every angle 50°–130° and
-   opposite sides alike (a book seen at a slant, not a kite or a triangle) */
-const ccOk=(c,w,h)=>{if(!c||!CC_K.every(k=>c[k]&&Number.isFinite(c[k].x)&&Number.isFinite(c[k].y)))return false;
-  const P=CC_K.map(k=>c[k]);if(P.some(p=>p.x<-w*.02||p.x>w*1.02||p.y<-h*.02||p.y>h*1.02))return false;
-  if(ccArea(c)<w*h*.1||P.filter(p=>p.x<w*.01||p.x>w*.99||p.y<h*.01||p.y>h*.99).length>=2)return false;
-  let sign=0;const len=[];
-  for(let i=0;i<4;i++){const a=P[(i+3)%4],b=P[i],n=P[(i+1)%4],u={x:a.x-b.x,y:a.y-b.y},v={x:n.x-b.x,y:n.y-b.y},cr=u.x*v.y-u.y*v.x;
-    if(!cr)return false;if(sign&&Math.sign(cr)!==sign)return false;sign=Math.sign(cr);
-    const ang=Math.acos(Math.max(-1,Math.min(1,(u.x*v.x+u.y*v.y)/(Math.hypot(u.x,u.y)*Math.hypot(v.x,v.y)))))*180/Math.PI;if(ang<50||ang>130)return false;
-    len.push(Math.hypot(n.x-b.x,n.y-b.y))}
-  return Math.min(len[0],len[2])/Math.max(len[0],len[2])>.55&&Math.min(len[1],len[3])/Math.max(len[1],len[3])>.55};
-/* live: the neural detector, the classic one only if it found nothing. The full picture: both. The neural one
-   finds the cover in hard photos but sees it at 224px, so its corners can be a few percent off; the classic one is
-   exact on clean edges but gets lost in clutter. When they agree (every corner within 6% of the diagonal) the
-   classic corners are kept, otherwise the neural ones. A detector that can't load is not tried again on this visit. */
-async function ccDetect(run,src,w,h,live){
-  let ml=null,cl=null;
-  if(!CC_ML_OFF){try{const r=await run(src,{mode:'detect',...CC_ML});if(r&&r.success&&ccOk(r.corners,w,h))ml=r.corners}catch(e){CC_ML_OFF=true}}
-  if(live&&ml)return ml;
-  try{const r=await run(src,{mode:'detect',maxProcessingDimension:live?720:1000,minDetectionConfidence:live?.5:undefined});if(r&&r.success&&ccOk(r.corners,w,h))cl=r.corners}catch(e){}
-  if(ml&&cl){const dg=Math.hypot(w,h);return CC_K.every(k=>Math.hypot(ml[k].x-cl[k].x,ml[k].y-cl[k].y)<dg*.06)?cl:ml}
-  return ml||cl}
+/* the finder: the worker, or (a browser that can't start it) the same module on the page */
+let CCW=null,CCW_N=0;const CCW_P=new Map();
+const ccUrl=()=>'/ccw.js?v='+((window.BOOKLY_V||{}).ccw||'1');
+function ccWorker(){if(CCW!==null)return CCW;
+  try{CCW=new Worker(ccUrl(),{type:'module'});
+    CCW.onmessage=e=>{const p=CCW_P.get(e.data&&e.data.id);if(p){CCW_P.delete(e.data.id);p({corners:e.data.corners,dark:!!e.data.dark})}};
+    CCW.onerror=()=>{CCW=false;const ps=[...CCW_P.values()];CCW_P.clear();ps.forEach(p=>p(null))}}
+  catch(e){CCW=false}return CCW}
+async function ccFind(src,live){/* src: a canvas or the <video>; live frames are sent at 480px */
+  const w=src.videoWidth||src.width,h=src.videoHeight||src.height,k=live?Math.min(1,480/Math.max(w,h)):1;
+  const bmp=await createImageBitmap(src,k<1?{resizeWidth:Math.round(w*k),resizeHeight:Math.round(h*k)}:{}).catch(()=>null);if(!bmp)return {corners:null,dark:false};
+  const sx=bmp.width/w,back=r=>r&&r.corners?{corners:ccMap(r.corners,p=>({x:p.x/sx,y:p.y/sx})),dark:false}:{corners:null,dark:!!(r&&r.dark)};
+  const wk=ccWorker();
+  if(wk){const r=await new Promise(res=>{const id=++CCW_N;CCW_P.set(id,res);wk.postMessage({id,bmp,live},[bmp])});if(r)return back(r)}
+  try{const m=await import(ccUrl());return back(await m.find(bmp,live))}catch(e){return {corners:null,dark:false}}finally{try{bmp.close()}catch(e){}}}
 const ccPick=then=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.style.cssText='position:fixed;left:-9999px;opacity:0';document.body.appendChild(i);
   i.onchange=()=>{const f=i.files&&i.files[0];i.remove();if(f)then(f)};i.click()};
 
@@ -696,9 +684,7 @@ async function coverCam(done,back){
   v.srcObject=c.stream;try{await v.play()}catch(e){}torch(c);
   try{const tr=c.stream.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};if(cap.focusMode&&cap.focusMode.includes('continuous'))await tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
   const hint0='خلّ الكتاب كامل في الصورة، على سطح لونه غير لون الغلاف';st.textContent=hint0;
-  let sc=null;try{const m=await scanic();sc=new m.Scanner();await sc.initialize()}catch(e){sc=null}
-  if(c.stop)return;if(!sc)st.textContent='صوّر الغلاف، وبعدها تضبط الحواف بيدك';
-  const small=document.createElement('canvas');let cur=null,still=0,last=0;
+  let cur=null,still=0,last=0,misses=0;
   /* video pixels → screen pixels (the video fills the screen like object-fit:cover) */
   const toScreen=q=>{const W=o.clientWidth,H=o.clientHeight,vw=v.videoWidth,vh=v.videoHeight,s=Math.max(W/vw,H/vh),ox=(W-vw*s)/2,oy=(H-vh*s)/2;return ccMap(q,p=>({x:p.x*s+ox,y:p.y*s+oy}))};
   const draw=()=>{if(!cur){path.setAttribute('d','');return}const P=toScreen(cur);svg.setAttribute('viewBox',`0 0 ${o.clientWidth} ${o.clientHeight}`);path.setAttribute('d','M'+CC_K.map(k=>P[k].x.toFixed(1)+' '+P[k].y.toFixed(1)).join('L')+'Z')};
@@ -706,23 +692,18 @@ async function coverCam(done,back){
     full.width=Math.round(vw*k);full.height=Math.round(vh*k);full.getContext('2d').drawImage(v,0,0,full.width,full.height);
     try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}const init=cur&&ccMap(cur,p=>({x:p.x*k,y:p.y*k}));stopScan();coverCropSheet(full,done,back,init)};
   $('ccShot').onclick=shoot;
-  if(!sc)return;
   const loop=async()=>{if(c.stop)return;
-    try{if(v.readyState>=2&&v.videoWidth){const vw=v.videoWidth,vh=v.videoHeight,k=Math.min(1,720/Math.max(vw,vh));small.width=Math.round(vw*k);small.height=Math.round(vh*k);
-      const sx=small.getContext('2d',{willReadFrequently:true});sx.drawImage(v,0,0,small.width,small.height);
-      const q0=await ccDetect((im,op)=>sc.scan(im,op),small,small.width,small.height,true);if(c.stop)return;
-      const q=q0&&ccMap(q0,p=>({x:p.x/k,y:p.y/k}));
-      if(q){const diag=Math.hypot(vw,vh),move=cur?Math.max(...CC_K.map(k2=>Math.hypot(q[k2].x-cur[k2].x,q[k2].y-cur[k2].y)))/diag:1;
+    try{if(v.readyState>=2&&v.videoWidth){const vw=v.videoWidth,vh=v.videoHeight,r=await ccFind(v,true);if(c.stop)return;const q=r.corners;
+      if(q){misses=0;const diag=Math.hypot(vw,vh),move=cur?Math.max(...CC_K.map(k2=>Math.hypot(q[k2].x-cur[k2].x,q[k2].y-cur[k2].y)))/diag:1;
         cur=cur?Object.fromEntries(CC_K.map(k2=>[k2,{x:cur[k2].x*.4+q[k2].x*.6,y:cur[k2].y*.4+q[k2].y*.6}])):q;   /* a little smoothing so the frame doesn't shake */
         still=move<.02?still+1:0;last=Date.now();
         o.classList.toggle('lock',still>=3);st.textContent=still>=3?'ثبّت الجوال…':'لقينا الغلاف، ثبّت الجوال شوي';
         if(still>=6){shoot();return}}
       else if(Date.now()-last>700){cur=null;still=0;o.classList.remove('lock');
-        /* a dark room: say so (and point at the flash when the phone has one) */
-        const px=sx.getImageData(0,0,small.width,small.height).data;let t=0,nn=0;for(let i=0;i<px.length;i+=64){t+=px[i]*.3+px[i+1]*.59+px[i+2]*.11;nn++}
-        st.textContent=t/nn<55?($('lt')&&!$('lt').hidden?'المكان معتم، شغّل الفلاش ⚡ أو قرّب من الإضاءة':'المكان معتم، قرّب من الإضاءة'):hint0}
+        /* a dark room: say so (and point at the flash when the phone has one); nothing found for long: the shutter still works */
+        st.textContent=r.dark?($('lt')&&!$('lt').hidden?'المكان معتم، شغّل الفلاش ⚡ أو قرّب من الإضاءة':'المكان معتم، قرّب من الإضاءة'):++misses>40?'صوّر الغلاف، وبعدها تضبط الحواف بيدك':hint0}
       draw()}}catch(e){}
-    c.t=setTimeout(loop,160)};loop()}
+    c.t=setTimeout(loop,120)};loop()}
 
 /* the corners, dragged by hand; img is a photo (File/Blob) or the camera's canvas, init the corners in its pixels */
 async function coverCropSheet(img,done,back,init){
@@ -730,7 +711,7 @@ async function coverCropSheet(img,done,back,init){
     src=document.createElement('canvas');src.width=Math.round(bm.width*k);src.height=Math.round(bm.height*k);src.getContext('2d').drawImage(bm,0,0,src.width,src.height);bm.close&&bm.close()}
   catch(e){toast('ما قدرنا نقرأ الصورة، جرّب ثانية');back();return}
   const w=src.width,h=src.height,inset=f=>({topLeft:{x:w*f,y:h*f},topRight:{x:w*(1-f),y:h*f},bottomRight:{x:w*(1-f),y:h*(1-f)},bottomLeft:{x:w*f,y:h*(1-f)}});
-  const given=init&&ccOk(init,w/k,h/k);let q=given?ccMap(init,p=>({x:p.x*k,y:p.y*k})):inset(.1),touched=false;
+  const given=!!init;let q=given?ccMap(init,p=>({x:p.x*k,y:p.y*k})):inset(.1),touched=false;
   openSheet(shHead('حدود الغلاف')+`<p class="sub cc-s" id="ccS">${given?'تأكد إن الزوايا على حواف الغلاف، وحرّكها لو تحتاج':'ندوّر على حواف الغلاف…'}</p>
     <div class="cc" id="cc" style="max-width:min(100%,calc(52dvh*${(w/h).toFixed(4)}))"><img src="${src.toDataURL('image/jpeg',.85)}" alt="صورة الكتاب" draggable="false">
       <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path class="cc-sh" id="ccSh"/><path class="cc-ln" id="ccLn"/></svg>
@@ -755,8 +736,8 @@ async function coverCropSheet(img,done,back,init){
   /* the full picture is looked at again, also after the camera: the live frame is small, so the full-size
      result replaces it (unless the reader already moved a corner) */
   let msg=given?'':'ما لقينا الحواف، حرّك الزوايا على حواف الغلاف';
-  try{const m=await scanic(),d=await ccDetect((im,op)=>m.scanDocument(im,op),src,w,h,false);
-    if(d&&!touched){q=d;msg='تأكد إن الزوايا على حواف الغلاف، وحرّكها لو تحتاج'}}catch(e){}
+  const d=(await ccFind(src,false)).corners;
+  if(d&&!touched){q=d;msg='تأكد إن الزوايا على حواف الغلاف، وحرّكها لو تحتاج'}
   if($('cc')!==box)return;   /* the reader left the sheet meanwhile */
   put();if(msg)$('ccS').textContent=msg;ok.disabled=false}
 
