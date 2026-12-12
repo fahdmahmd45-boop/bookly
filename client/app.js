@@ -983,7 +983,7 @@ if(window.visualViewport){let full=visualViewport.height;visualViewport.addEvent
    (html.ptr-on: overscroll-behavior-y) so only this one runs. It re-syncs the library and profile and checks for a newer
    version (offered with the usual «حدّث» toast), then redraws home in place: no page reload. */
 {const TH=72,MAX=112;let y0=null,d=0,busy=0,el=null;
- const on=()=>matchMedia('(pointer:coarse)').matches&&innerWidth<900&&route.cur==='home';
+ const on=()=>matchMedia('(pointer:coarse)').matches&&innerWidth<900&&route.cur==='home'&&!$('sheet').classList.contains('on');   /* a finger inside an open sheet (dragging a cover corner) is not a pull */
  const ring=()=>{if(!el){el=document.createElement('div');el.className='ptr';el.setAttribute('aria-hidden','true');el.innerHTML='<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="11.5" pathLength="1"/></svg>';document.body.appendChild(el)}return el};
  /* the page follows the finger and the circle sits in the gap above the top bar (as in the approved image) */
  const pos=y=>{const V=$('view');V.style.transform=y?`translateY(${y}px)`:'';ring().style.transform=`translate(-50%,${Math.max(0,y/2-20)+(y?0:-60)}px)`};

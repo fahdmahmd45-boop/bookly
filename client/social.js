@@ -638,6 +638,46 @@ function bookPickSheet(){if(!ACC){accountSheet('signin');return}if(!needUser(()=
 /* request a book: title required; author, ISBN (typed or scanned), a cover photo and a note are optional */
 async function shrinkCover(file){try{const bm=await createImageBitmap(file),k=Math.min(1,1200/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
   c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close&&bm.close();return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){return null}}
+/* ---------- a photo of a book → the cover alone ----------
+   Scanic (public/vendor/scanic-1.8.0.js, MIT, ~100KB, loaded only here) finds the cover's four corners; the reader
+   drags them if it missed, and the cover is flattened (perspective) before it goes through shrinkCover and up.
+   Corners are in the photo's own pixels (left/top are image coordinates, not page direction). */
+let SCANIC=null;const scanic=()=>SCANIC||(SCANIC=import('/vendor/scanic-1.8.0.js').catch(e=>{SCANIC=null;throw e}));
+const CC_K=['topLeft','topRight','bottomRight','bottomLeft'];
+async function coverCropSheet(file,done,back){
+  let src;try{const bm=await createImageBitmap(file,{imageOrientation:'from-image'}),k=Math.min(1,1600/Math.max(bm.width,bm.height));
+    src=document.createElement('canvas');src.width=Math.round(bm.width*k);src.height=Math.round(bm.height*k);src.getContext('2d').drawImage(bm,0,0,src.width,src.height);bm.close&&bm.close()}
+  catch(e){toast('ما قدرنا نقرأ الصورة، جرّب ثانية');back();return}
+  const w=src.width,h=src.height,inset=f=>({topLeft:{x:w*f,y:h*f},topRight:{x:w*(1-f),y:h*f},bottomRight:{x:w*(1-f),y:h*(1-f)},bottomLeft:{x:w*f,y:h*(1-f)}});
+  let q=inset(.1);
+  openSheet(shHead('حدود الغلاف')+`<p class="sub cc-s" id="ccS">ندوّر على حواف الغلاف…</p>
+    <div class="cc" id="cc" style="max-width:min(100%,calc(52dvh*${(w/h).toFixed(4)}))"><img src="${src.toDataURL('image/jpeg',.85)}" alt="صورة الكتاب" draggable="false">
+      <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path class="cc-sh" id="ccSh"/><path class="cc-ln" id="ccLn"/></svg>
+      ${CC_K.map(k=>`<button type="button" class="cc-h" data-k="${k}" aria-label="زاوية الغلاف"></button>`).join('')}</div>
+    <button class="btn acc wide" id="ccOk" disabled>قص الغلاف</button>
+    <div class="cc-alt"><button type="button" class="req-l" id="ccAll">استخدم الصورة كاملة</button><button type="button" class="req-l" id="ccBack">رجوع</button></div>`);
+  const box=$('cc'),put=()=>{const P=CC_K.map(k=>q[k]),d='M'+P.map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join('L')+'Z';
+    $('ccLn').setAttribute('d',d);$('ccSh').setAttribute('d',`M0 0H${w}V${h}H0Z`+d);
+    box.querySelectorAll('.cc-h').forEach(b=>{const p=q[b.dataset.k];b.style.left=p.x/w*100+'%';b.style.top=p.y/h*100+'%'})};
+  put();
+  box.querySelectorAll('.cc-h').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('on');
+    const mv=ev=>{const r=box.getBoundingClientRect();q[b.dataset.k]={x:Math.min(w,Math.max(0,(ev.clientX-r.left)/r.width*w)),y:Math.min(h,Math.max(0,(ev.clientY-r.top)/r.height*h))};put()};
+    const up=()=>{b.classList.remove('on');b.removeEventListener('pointermove',mv);b.removeEventListener('pointerup',up);b.removeEventListener('pointercancel',up)};
+    b.addEventListener('pointermove',mv);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up)}});
+  $('ccAll').onclick=()=>done(file);$('ccBack').onclick=()=>back();
+  const area=c=>{const P=CC_K.map(k=>c[k]);let a=0;for(let i=0;i<4;i++){const p=P[i],n=P[(i+1)%4];a+=p.x*n.y-n.x*p.y}return Math.abs(a)/2};
+  let msg='ما لقينا الحواف، حرّك الزوايا على حواف الغلاف';
+  try{const r=await (await scanic()).scanDocument(src,{mode:'detect'});
+    /* a "cover" smaller than a tenth of the photo is a mistake (a sticker, a label): keep the default frame */
+    if(r&&r.success&&r.corners&&CC_K.every(k=>r.corners[k])&&area(r.corners)>w*h*.1){q=r.corners;msg='تأكد إن الزوايا على حواف الغلاف، وحرّكها لو تحتاج'}}catch(e){}
+  if(!$('cc')||$('cc')!==box)return;   /* the reader left the sheet meanwhile */
+  put();$('ccS').textContent=msg;const ok=$('ccOk');ok.disabled=false;
+  ok.onclick=async()=>{busyBtn('ccOk','نقص الغلاف…');let out=null;
+    try{const r=await (await scanic()).extractDocument(src,q,{output:'canvas'});out=r&&r.output}catch(e){}
+    if(!out){/* no library (offline): the frame's bounding box, straight */const xs=CC_K.map(k=>q[k].x),ys=CC_K.map(k=>q[k].y),x0=Math.min(...xs),y0=Math.min(...ys);
+      out=document.createElement('canvas');out.width=Math.max(1,Math.round(Math.max(...xs)-x0));out.height=Math.max(1,Math.round(Math.max(...ys)-y0));out.getContext('2d').drawImage(src,-x0,-y0)}
+    const b=await new Promise(r=>out.toBlob(r,'image/jpeg',.9));if(!b){toast('ما قدرنا نقص الصورة، جرّب ثانية');ok.disabled=false;ok.textContent='قص الغلاف';return}
+    done(b)}}
 function requestSheet(title,msg,draft){if(!ACC){toast('سجّل دخول عشان تطلب كتاب');accountSheet('signin');return}if(!needUser(()=>requestSheet(title)))return;
   const d=draft||{title:title||'',author:'',isbn:'',note:'',cover:null};
   if(requestSheet.url){URL.revokeObjectURL(requestSheet.url);requestSheet.url=null}const cu=d.cover?(requestSheet.url=URL.createObjectURL(d.cover)):'';
@@ -653,7 +693,8 @@ function requestSheet(title,msg,draft){if(!ACC){toast('سجّل دخول عشا�
   const cur=()=>({title:$('rqt').value.trim(),author:$('rqa').value.trim(),isbn:$('rqi').value.trim(),note:$('rqn').value.trim(),cover:d.cover,_dup:d._dup});
   $('rqm').onclick=()=>myRequestsSheet();
   const rc=$('rqc');if(rc)rc.onclick=()=>{const c=cur(),i=document.createElement('input');i.type='file';i.accept='image/*';/* no «capture»: the phone then offers both the camera and the photo library */i.style.cssText='position:fixed;left:-9999px;opacity:0';document.body.appendChild(i);
-    i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;const b=await shrinkCover(f);if(!b){toast('ما قدرنا نقرأ الصورة، جرّب ثانية');return}requestSheet(null,null,{...c,cover:b})};i.click()};
+    i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;
+      coverCropSheet(f,async img=>{const b=await shrinkCover(img);if(!b){toast('ما قدرنا نقرأ الصورة، جرّب ثانية');requestSheet(null,null,c);return}requestSheet(null,null,{...c,cover:b})},()=>requestSheet(null,null,c))};i.click()};
   const rx=$('rqcx');if(rx)rx.onclick=()=>requestSheet(null,null,{...cur(),cover:null});
   $('rqs').onclick=()=>{const c=cur();SCAN_CB={hit:is=>requestSheet(null,null,{...c,isbn:is}),cancel:()=>requestSheet(null,null,c)};liveScan()};
   $('rqf').onsubmit=async e=>{e.preventDefault();const c=cur();

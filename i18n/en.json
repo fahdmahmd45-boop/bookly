@@ -1343,7 +1343,17 @@
   "سكّرنا البلاغ": "Report closed",
   "نبشرك 🎉": "Good news 🎉",
   "انقبل طلبك «$": "Your request “$",
-  "» وصار في Booksle": "” was approved and is now on Booksle"
+  "» وصار في Booksle": "” was approved and is now on Booksle",
+  "حدود الغلاف": "Cover edges",
+  "ندوّر على حواف الغلاف…": "Finding the cover’s edges…",
+  "صورة الكتاب": "Photo of the book",
+  "زاوية الغلاف": "Cover corner",
+  "قص الغلاف": "Crop cover",
+  "استخدم الصورة كاملة": "Use the whole photo",
+  "ما لقينا الحواف، حرّك الزوايا على حواف الغلاف": "We couldn’t find the edges. Drag the corners onto the cover’s edges",
+  "تأكد إن الزوايا على حواف الغلاف، وحرّكها لو تحتاج": "Check the corners sit on the cover’s edges, and drag them if needed",
+  "نقص الغلاف…": "Cropping…",
+  "ما قدرنا نقص الصورة، جرّب ثانية": "We couldn’t crop the photo. Try again"
  },
  "phrases": {
   "[\"س\",\"ح\",\"ن\",\"ث\",\"ر\",\"خ\",\"ج\"]": "[\"S\",\"S\",\"M\",\"T\",\"W\",\"T\",\"F\"]",
