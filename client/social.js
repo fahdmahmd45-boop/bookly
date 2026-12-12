@@ -639,20 +639,42 @@ function bookPickSheet(){if(!ACC){accountSheet('signin');return}if(!needUser(()=
 async function shrinkCover(file){try{const bm=await createImageBitmap(file),k=Math.min(1,1200/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
   c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close&&bm.close();return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){return null}}
 /* ---------- a photo of a book → the cover alone ----------
-   Scanic (public/vendor/scanic-1.8.0.js, MIT, ~100KB, loaded only here) finds the cover's four corners. The camera
+   Scanic (public/vendor/scanic-1.8.0/, MIT, ~100KB, loaded only here) finds the cover's four corners: first its small
+   neural detector (public/vendor/scanic-ml-0.2.0/, ~3.4MB once, then cached; on our own origin, the photo never
+   leaves the phone), which copes with a book held in a hand or a dim room, then the classic edge detector. The camera
    (coverCam) shows the frame live and takes the picture when it holds still; a photo from the library goes straight
    to coverCropSheet. There the reader drags the corners if needed, the cover is flattened (perspective), and
    coverResultSheet shows it with a light fix for light and sharpness (enhanceCover, on by default, can be turned
    off), then it goes through shrinkCover and up. Corners are in image pixels: left/top here are image
    coordinates, not page direction. */
-let SCANIC=null;const scanic=()=>SCANIC||(SCANIC=import('/vendor/scanic-1.8.0.js').catch(e=>{SCANIC=null;throw e}));
+let SCANIC=null;const scanic=()=>SCANIC||(SCANIC=import('/vendor/scanic-1.8.0/scanic.js').catch(e=>{SCANIC=null;throw e}));
+const CC_ML={detector:'ml',ml:{assetBaseUrl:'/vendor/scanic-ml-0.2.0/',minScore:.5}};let CC_ML_OFF=false;
 const CC_K=['topLeft','topRight','bottomRight','bottomLeft'];
 const ccArea=c=>{const P=CC_K.map(k=>c[k]);let a=0;for(let i=0;i<4;i++){const p=P[i],n=P[(i+1)%4];a+=p.x*n.y-n.x*p.y}return Math.abs(a)/2};
 const ccMap=(c,f)=>Object.fromEntries(CC_K.map(k=>[k,f(c[k])]));
-/* not a cover: smaller than a tenth of the picture (a sticker, a label), or two corners on the picture's own
-   edge (in a dim photo the detector can take the whole frame) */
-const ccOk=(c,w,h)=>!!c&&CC_K.every(k=>c[k]&&Number.isFinite(c[k].x))&&ccArea(c)>w*h*.1
-  &&CC_K.filter(k=>{const p=c[k];return p.x<w*.01||p.x>w*.99||p.y<h*.01||p.y>h*.99}).length<2;
+/* a cover is a convex four-sided shape inside the picture: not smaller than a tenth of it (a sticker, a label),
+   not two corners on the picture's own edge (a dim photo can give the whole frame), every angle 50°–130° and
+   opposite sides alike (a book seen at a slant, not a kite or a triangle) */
+const ccOk=(c,w,h)=>{if(!c||!CC_K.every(k=>c[k]&&Number.isFinite(c[k].x)&&Number.isFinite(c[k].y)))return false;
+  const P=CC_K.map(k=>c[k]);if(P.some(p=>p.x<-w*.02||p.x>w*1.02||p.y<-h*.02||p.y>h*1.02))return false;
+  if(ccArea(c)<w*h*.1||P.filter(p=>p.x<w*.01||p.x>w*.99||p.y<h*.01||p.y>h*.99).length>=2)return false;
+  let sign=0;const len=[];
+  for(let i=0;i<4;i++){const a=P[(i+3)%4],b=P[i],n=P[(i+1)%4],u={x:a.x-b.x,y:a.y-b.y},v={x:n.x-b.x,y:n.y-b.y},cr=u.x*v.y-u.y*v.x;
+    if(!cr)return false;if(sign&&Math.sign(cr)!==sign)return false;sign=Math.sign(cr);
+    const ang=Math.acos(Math.max(-1,Math.min(1,(u.x*v.x+u.y*v.y)/(Math.hypot(u.x,u.y)*Math.hypot(v.x,v.y)))))*180/Math.PI;if(ang<50||ang>130)return false;
+    len.push(Math.hypot(n.x-b.x,n.y-b.y))}
+  return Math.min(len[0],len[2])/Math.max(len[0],len[2])>.55&&Math.min(len[1],len[3])/Math.max(len[1],len[3])>.55};
+/* live: the neural detector, the classic one only if it found nothing. The full picture: both. The neural one
+   finds the cover in hard photos but sees it at 224px, so its corners can be a few percent off; the classic one is
+   exact on clean edges but gets lost in clutter. When they agree (every corner within 6% of the diagonal) the
+   classic corners are kept, otherwise the neural ones. A detector that can't load is not tried again on this visit. */
+async function ccDetect(run,src,w,h,live){
+  let ml=null,cl=null;
+  if(!CC_ML_OFF){try{const r=await run(src,{mode:'detect',...CC_ML});if(r&&r.success&&ccOk(r.corners,w,h))ml=r.corners}catch(e){CC_ML_OFF=true}}
+  if(live&&ml)return ml;
+  try{const r=await run(src,{mode:'detect',maxProcessingDimension:live?720:1000,minDetectionConfidence:live?.5:undefined});if(r&&r.success&&ccOk(r.corners,w,h))cl=r.corners}catch(e){}
+  if(ml&&cl){const dg=Math.hypot(w,h);return CC_K.every(k=>Math.hypot(ml[k].x-cl[k].x,ml[k].y-cl[k].y)<dg*.06)?cl:ml}
+  return ml||cl}
 const ccPick=then=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.style.cssText='position:fixed;left:-9999px;opacity:0';document.body.appendChild(i);
   i.onchange=()=>{const f=i.files&&i.files[0];i.remove();if(f)then(f)};i.click()};
 
@@ -673,7 +695,7 @@ async function coverCam(done,back){
   if(c.stop){c.stream.getTracks().forEach(t=>t.stop());return}
   v.srcObject=c.stream;try{await v.play()}catch(e){}torch(c);
   try{const tr=c.stream.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};if(cap.focusMode&&cap.focusMode.includes('continuous'))await tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
-  st.textContent='خلّ الكتاب كامل في الصورة، على سطح لونه غير لون الغلاف';
+  const hint0='خلّ الكتاب كامل في الصورة، على سطح لونه غير لون الغلاف';st.textContent=hint0;
   let sc=null;try{const m=await scanic();sc=new m.Scanner();await sc.initialize()}catch(e){sc=null}
   if(c.stop)return;if(!sc)st.textContent='صوّر الغلاف، وبعدها تضبط الحواف بيدك';
   const small=document.createElement('canvas');let cur=null,still=0,last=0;
@@ -687,16 +709,20 @@ async function coverCam(done,back){
   if(!sc)return;
   const loop=async()=>{if(c.stop)return;
     try{if(v.readyState>=2&&v.videoWidth){const vw=v.videoWidth,vh=v.videoHeight,k=Math.min(1,720/Math.max(vw,vh));small.width=Math.round(vw*k);small.height=Math.round(vh*k);
-      small.getContext('2d').drawImage(v,0,0,small.width,small.height);
-      const r=await sc.scan(small,{mode:'detect',maxProcessingDimension:720});if(c.stop)return;
-      const q=r&&r.success&&r.corners&&ccOk(r.corners,small.width,small.height)?ccMap(r.corners,p=>({x:p.x/k,y:p.y/k})):null;
+      const sx=small.getContext('2d',{willReadFrequently:true});sx.drawImage(v,0,0,small.width,small.height);
+      const q0=await ccDetect((im,op)=>sc.scan(im,op),small,small.width,small.height,true);if(c.stop)return;
+      const q=q0&&ccMap(q0,p=>({x:p.x/k,y:p.y/k}));
       if(q){const diag=Math.hypot(vw,vh),move=cur?Math.max(...CC_K.map(k2=>Math.hypot(q[k2].x-cur[k2].x,q[k2].y-cur[k2].y)))/diag:1;
-        cur=cur?Object.fromEntries(CC_K.map(k2=>[k2,{x:cur[k2].x*.4+q[k2].x*.6,y:cur[k2].y*.4+q[k2].y*.6}])):q;   /* a little smoothing so the frame doesn't shake */still=move<.015?still+1:0;last=Date.now();
-        o.classList.toggle('lock',still>=4);st.textContent=still>=4?'ثبّت الجوال…':'لقينا الغلاف، ثبّت الجوال شوي';
-        if(still>=9){shoot();return}}
-      else if(Date.now()-last>700){cur=null;still=0;o.classList.remove('lock');st.textContent='خلّ الكتاب كامل في الصورة، على سطح لونه غير لون الغلاف'}
+        cur=cur?Object.fromEntries(CC_K.map(k2=>[k2,{x:cur[k2].x*.4+q[k2].x*.6,y:cur[k2].y*.4+q[k2].y*.6}])):q;   /* a little smoothing so the frame doesn't shake */
+        still=move<.02?still+1:0;last=Date.now();
+        o.classList.toggle('lock',still>=3);st.textContent=still>=3?'ثبّت الجوال…':'لقينا الغلاف، ثبّت الجوال شوي';
+        if(still>=6){shoot();return}}
+      else if(Date.now()-last>700){cur=null;still=0;o.classList.remove('lock');
+        /* a dark room: say so (and point at the flash when the phone has one) */
+        const px=sx.getImageData(0,0,small.width,small.height).data;let t=0,nn=0;for(let i=0;i<px.length;i+=64){t+=px[i]*.3+px[i+1]*.59+px[i+2]*.11;nn++}
+        st.textContent=t/nn<55?($('lt')&&!$('lt').hidden?'المكان معتم، شغّل الفلاش ⚡ أو قرّب من الإضاءة':'المكان معتم، قرّب من الإضاءة'):hint0}
       draw()}}catch(e){}
-    c.t=setTimeout(loop,110)};loop()}
+    c.t=setTimeout(loop,160)};loop()}
 
 /* the corners, dragged by hand; img is a photo (File/Blob) or the camera's canvas, init the corners in its pixels */
 async function coverCropSheet(img,done,back,init){
@@ -726,11 +752,11 @@ async function coverCropSheet(img,done,back,init){
     if(!out){/* no library (offline): the frame's bounding box, straight */const xs=CC_K.map(k2=>q[k2].x),ys=CC_K.map(k2=>q[k2].y),x0=Math.min(...xs),y0=Math.min(...ys);
       out=document.createElement('canvas');out.width=Math.max(1,Math.round(Math.max(...xs)-x0));out.height=Math.max(1,Math.round(Math.max(...ys)-y0));out.getContext('2d').drawImage(src,-x0,-y0)}
     const again=ccMap(q,p=>({x:p.x/k,y:p.y/k}));coverResultSheet(out,done,()=>coverCropSheet(img,done,back,again))};
-  /* the full picture is looked at again, also after the camera: the live frame is small and can stop at a
-     picture's edge inside the cover. A cover is the biggest rectangle, so the larger of the two frames wins. */
+  /* the full picture is looked at again, also after the camera: the live frame is small, so the full-size
+     result replaces it (unless the reader already moved a corner) */
   let msg=given?'':'ما لقينا الحواف، حرّك الزوايا على حواف الغلاف';
-  try{const r=await (await scanic()).scanDocument(src,{mode:'detect'});
-    if(r&&r.success&&ccOk(r.corners,w,h)&&(!given||ccArea(r.corners)>ccArea(q))&&!touched){q=r.corners;msg='تأكد إن الزوايا على حواف الغلاف، وحرّكها لو تحتاج'}}catch(e){}
+  try{const m=await scanic(),d=await ccDetect((im,op)=>m.scanDocument(im,op),src,w,h,false);
+    if(d&&!touched){q=d;msg='تأكد إن الزوايا على حواف الغلاف، وحرّكها لو تحتاج'}}catch(e){}
   if($('cc')!==box)return;   /* the reader left the sheet meanwhile */
   put();if(msg)$('ccS').textContent=msg;ok.disabled=false}
 
