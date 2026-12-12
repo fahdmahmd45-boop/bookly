@@ -639,45 +639,143 @@ function bookPickSheet(){if(!ACC){accountSheet('signin');return}if(!needUser(()=
 async function shrinkCover(file){try{const bm=await createImageBitmap(file),k=Math.min(1,1200/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
   c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close&&bm.close();return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){return null}}
 /* ---------- a photo of a book → the cover alone ----------
-   Scanic (public/vendor/scanic-1.8.0.js, MIT, ~100KB, loaded only here) finds the cover's four corners; the reader
-   drags them if it missed, and the cover is flattened (perspective) before it goes through shrinkCover and up.
-   Corners are in the photo's own pixels (left/top are image coordinates, not page direction). */
+   Scanic (public/vendor/scanic-1.8.0.js, MIT, ~100KB, loaded only here) finds the cover's four corners. The camera
+   (coverCam) shows the frame live and takes the picture when it holds still; a photo from the library goes straight
+   to coverCropSheet. There the reader drags the corners if needed, the cover is flattened (perspective), and
+   coverResultSheet shows it with a light fix for light and sharpness (enhanceCover, on by default, can be turned
+   off), then it goes through shrinkCover and up. Corners are in image pixels: left/top here are image
+   coordinates, not page direction. */
 let SCANIC=null;const scanic=()=>SCANIC||(SCANIC=import('/vendor/scanic-1.8.0.js').catch(e=>{SCANIC=null;throw e}));
 const CC_K=['topLeft','topRight','bottomRight','bottomLeft'];
-async function coverCropSheet(file,done,back){
-  let src;try{const bm=await createImageBitmap(file,{imageOrientation:'from-image'}),k=Math.min(1,1600/Math.max(bm.width,bm.height));
+const ccArea=c=>{const P=CC_K.map(k=>c[k]);let a=0;for(let i=0;i<4;i++){const p=P[i],n=P[(i+1)%4];a+=p.x*n.y-n.x*p.y}return Math.abs(a)/2};
+const ccMap=(c,f)=>Object.fromEntries(CC_K.map(k=>[k,f(c[k])]));
+/* not a cover: smaller than a tenth of the picture (a sticker, a label), or two corners on the picture's own
+   edge (in a dim photo the detector can take the whole frame) */
+const ccOk=(c,w,h)=>!!c&&CC_K.every(k=>c[k]&&Number.isFinite(c[k].x))&&ccArea(c)>w*h*.1
+  &&CC_K.filter(k=>{const p=c[k];return p.x<w*.01||p.x>w*.99||p.y<h*.01||p.y>h*.99}).length<2;
+const ccPick=then=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.style.cssText='position:fixed;left:-9999px;opacity:0';document.body.appendChild(i);
+  i.onchange=()=>{const f=i.files&&i.files[0];i.remove();if(f)then(f)};i.click()};
+
+/* the live camera: the frame follows the cover; still for about a second (or the shutter) takes the picture */
+async function coverCam(done,back){
+  const gallery=()=>{stopScan();ccPick(f=>coverCropSheet(f,done,back))};
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){back('المتصفح ما يدعم الكاميرا المباشرة. اختر صورة الغلاف من الصور.');return}
+  stopScan();closeSheet();
+  const o=document.createElement('div');o.className='scanx ccam';o.id='scanx';o.setAttribute('role','dialog');o.setAttribute('aria-label','صوّر غلاف الكتاب');
+  o.innerHTML=`<video id="ccv" playsinline muted></video><svg class="ccam-f" id="ccF" aria-hidden="true"><path id="ccFp"/></svg>
+   <div class="scanx-top"><button class="scanx-b" id="ccX" aria-label="إغلاق">×</button><span>صوّر غلاف الكتاب</span><button class="scanx-b" id="lt" hidden aria-label="الفلاش">⚡</button></div>
+   <div class="scanx-bot"><p id="ccT">نفتح الكاميرا…</p><div class="ccam-acts"><button type="button" id="ccG">من الصور</button><button type="button" class="ccam-sh" id="ccShot" aria-label="صوّر"></button><span></span></div></div>`;
+  document.body.appendChild(o);requestAnimationFrame(()=>o.classList.add('in'));
+  const c=SC={stop:false},v=$('ccv'),st=$('ccT'),path=$('ccFp'),svg=$('ccF');
+  $('ccX').onclick=()=>{stopScan();back()};$('ccG').onclick=gallery;
+  try{c.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}}})}
+  catch(e){if(c.stop)return;stopScan();back(e&&e.name==='NotAllowedError'?'ما سمحت للكاميرا. من إعدادات Safari ← الكاميرا ← اسمح، أو اختر صورة من الصور.':'ما قدرنا نفتح الكاميرا. اختر صورة الغلاف من الصور.');return}
+  if(c.stop){c.stream.getTracks().forEach(t=>t.stop());return}
+  v.srcObject=c.stream;try{await v.play()}catch(e){}torch(c);
+  try{const tr=c.stream.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};if(cap.focusMode&&cap.focusMode.includes('continuous'))await tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+  st.textContent='خلّ الكتاب كامل في الصورة، على سطح لونه غير لون الغلاف';
+  let sc=null;try{const m=await scanic();sc=new m.Scanner();await sc.initialize()}catch(e){sc=null}
+  if(c.stop)return;if(!sc)st.textContent='صوّر الغلاف، وبعدها تضبط الحواف بيدك';
+  const small=document.createElement('canvas');let cur=null,still=0,last=0;
+  /* video pixels → screen pixels (the video fills the screen like object-fit:cover) */
+  const toScreen=q=>{const W=o.clientWidth,H=o.clientHeight,vw=v.videoWidth,vh=v.videoHeight,s=Math.max(W/vw,H/vh),ox=(W-vw*s)/2,oy=(H-vh*s)/2;return ccMap(q,p=>({x:p.x*s+ox,y:p.y*s+oy}))};
+  const draw=()=>{if(!cur){path.setAttribute('d','');return}const P=toScreen(cur);svg.setAttribute('viewBox',`0 0 ${o.clientWidth} ${o.clientHeight}`);path.setAttribute('d','M'+CC_K.map(k=>P[k].x.toFixed(1)+' '+P[k].y.toFixed(1)).join('L')+'Z')};
+  const shoot=()=>{if(c.stop||!v.videoWidth)return;c.stop=true;const vw=v.videoWidth,vh=v.videoHeight,k=Math.min(1,2000/Math.max(vw,vh)),full=document.createElement('canvas');
+    full.width=Math.round(vw*k);full.height=Math.round(vh*k);full.getContext('2d').drawImage(v,0,0,full.width,full.height);
+    try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}const init=cur&&ccMap(cur,p=>({x:p.x*k,y:p.y*k}));stopScan();coverCropSheet(full,done,back,init)};
+  $('ccShot').onclick=shoot;
+  if(!sc)return;
+  const loop=async()=>{if(c.stop)return;
+    try{if(v.readyState>=2&&v.videoWidth){const vw=v.videoWidth,vh=v.videoHeight,k=Math.min(1,720/Math.max(vw,vh));small.width=Math.round(vw*k);small.height=Math.round(vh*k);
+      small.getContext('2d').drawImage(v,0,0,small.width,small.height);
+      const r=await sc.scan(small,{mode:'detect',maxProcessingDimension:720});if(c.stop)return;
+      const q=r&&r.success&&r.corners&&ccOk(r.corners,small.width,small.height)?ccMap(r.corners,p=>({x:p.x/k,y:p.y/k})):null;
+      if(q){const diag=Math.hypot(vw,vh),move=cur?Math.max(...CC_K.map(k2=>Math.hypot(q[k2].x-cur[k2].x,q[k2].y-cur[k2].y)))/diag:1;
+        cur=cur?Object.fromEntries(CC_K.map(k2=>[k2,{x:cur[k2].x*.4+q[k2].x*.6,y:cur[k2].y*.4+q[k2].y*.6}])):q;   /* a little smoothing so the frame doesn't shake */still=move<.015?still+1:0;last=Date.now();
+        o.classList.toggle('lock',still>=4);st.textContent=still>=4?'ثبّت الجوال…':'لقينا الغلاف، ثبّت الجوال شوي';
+        if(still>=9){shoot();return}}
+      else if(Date.now()-last>700){cur=null;still=0;o.classList.remove('lock');st.textContent='خلّ الكتاب كامل في الصورة، على سطح لونه غير لون الغلاف'}
+      draw()}}catch(e){}
+    c.t=setTimeout(loop,110)};loop()}
+
+/* the corners, dragged by hand; img is a photo (File/Blob) or the camera's canvas, init the corners in its pixels */
+async function coverCropSheet(img,done,back,init){
+  let src,k=1;try{const bm=await createImageBitmap(img,img instanceof Blob?{imageOrientation:'from-image'}:{});k=Math.min(1,1600/Math.max(bm.width,bm.height));
     src=document.createElement('canvas');src.width=Math.round(bm.width*k);src.height=Math.round(bm.height*k);src.getContext('2d').drawImage(bm,0,0,src.width,src.height);bm.close&&bm.close()}
   catch(e){toast('ما قدرنا نقرأ الصورة، جرّب ثانية');back();return}
   const w=src.width,h=src.height,inset=f=>({topLeft:{x:w*f,y:h*f},topRight:{x:w*(1-f),y:h*f},bottomRight:{x:w*(1-f),y:h*(1-f)},bottomLeft:{x:w*f,y:h*(1-f)}});
-  let q=inset(.1);
-  openSheet(shHead('حدود الغلاف')+`<p class="sub cc-s" id="ccS">ندوّر على حواف الغلاف…</p>
+  const given=init&&ccOk(init,w/k,h/k);let q=given?ccMap(init,p=>({x:p.x*k,y:p.y*k})):inset(.1),touched=false;
+  openSheet(shHead('حدود الغلاف')+`<p class="sub cc-s" id="ccS">${given?'تأكد إن الزوايا على حواف الغلاف، وحرّكها لو تحتاج':'ندوّر على حواف الغلاف…'}</p>
     <div class="cc" id="cc" style="max-width:min(100%,calc(52dvh*${(w/h).toFixed(4)}))"><img src="${src.toDataURL('image/jpeg',.85)}" alt="صورة الكتاب" draggable="false">
       <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path class="cc-sh" id="ccSh"/><path class="cc-ln" id="ccLn"/></svg>
-      ${CC_K.map(k=>`<button type="button" class="cc-h" data-k="${k}" aria-label="زاوية الغلاف"></button>`).join('')}</div>
-    <button class="btn acc wide" id="ccOk" disabled>قص الغلاف</button>
+      ${CC_K.map(k2=>`<button type="button" class="cc-h" data-k="${k2}" aria-label="زاوية الغلاف"></button>`).join('')}</div>
+    <button class="btn acc wide" id="ccOk" ${given?'':'disabled'}>قص الغلاف</button>
     <div class="cc-alt"><button type="button" class="req-l" id="ccAll">استخدم الصورة كاملة</button><button type="button" class="req-l" id="ccBack">رجوع</button></div>`);
-  const box=$('cc'),put=()=>{const P=CC_K.map(k=>q[k]),d='M'+P.map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join('L')+'Z';
+  const box=$('cc'),put=()=>{const P=CC_K.map(k2=>q[k2]),d='M'+P.map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join('L')+'Z';
     $('ccLn').setAttribute('d',d);$('ccSh').setAttribute('d',`M0 0H${w}V${h}H0Z`+d);
     box.querySelectorAll('.cc-h').forEach(b=>{const p=q[b.dataset.k];b.style.left=p.x/w*100+'%';b.style.top=p.y/h*100+'%'})};
   put();
   box.querySelectorAll('.cc-h').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('on');
-    const mv=ev=>{const r=box.getBoundingClientRect();q[b.dataset.k]={x:Math.min(w,Math.max(0,(ev.clientX-r.left)/r.width*w)),y:Math.min(h,Math.max(0,(ev.clientY-r.top)/r.height*h))};put()};
+    touched=true;const mv=ev=>{const r=box.getBoundingClientRect();q[b.dataset.k]={x:Math.min(w,Math.max(0,(ev.clientX-r.left)/r.width*w)),y:Math.min(h,Math.max(0,(ev.clientY-r.top)/r.height*h))};put()};
     const up=()=>{b.classList.remove('on');b.removeEventListener('pointermove',mv);b.removeEventListener('pointerup',up);b.removeEventListener('pointercancel',up)};
     b.addEventListener('pointermove',mv);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up)}});
-  $('ccAll').onclick=()=>done(file);$('ccBack').onclick=()=>back();
-  const area=c=>{const P=CC_K.map(k=>c[k]);let a=0;for(let i=0;i<4;i++){const p=P[i],n=P[(i+1)%4];a+=p.x*n.y-n.x*p.y}return Math.abs(a)/2};
-  let msg='ما لقينا الحواف، حرّك الزوايا على حواف الغلاف';
-  try{const r=await (await scanic()).scanDocument(src,{mode:'detect'});
-    /* a "cover" smaller than a tenth of the photo is a mistake (a sticker, a label): keep the default frame */
-    if(r&&r.success&&r.corners&&CC_K.every(k=>r.corners[k])&&area(r.corners)>w*h*.1){q=r.corners;msg='تأكد إن الزوايا على حواف الغلاف، وحرّكها لو تحتاج'}}catch(e){}
-  if(!$('cc')||$('cc')!==box)return;   /* the reader left the sheet meanwhile */
-  put();$('ccS').textContent=msg;const ok=$('ccOk');ok.disabled=false;
+  $('ccAll').onclick=()=>img instanceof Blob?done(img):src.toBlob(b=>b&&done(b),'image/jpeg',.92);$('ccBack').onclick=()=>back();
+  const ok=$('ccOk');
   ok.onclick=async()=>{busyBtn('ccOk','نقص الغلاف…');let out=null;
     try{const r=await (await scanic()).extractDocument(src,q,{output:'canvas'});out=r&&r.output}catch(e){}
-    if(!out){/* no library (offline): the frame's bounding box, straight */const xs=CC_K.map(k=>q[k].x),ys=CC_K.map(k=>q[k].y),x0=Math.min(...xs),y0=Math.min(...ys);
+    if(!out){/* no library (offline): the frame's bounding box, straight */const xs=CC_K.map(k2=>q[k2].x),ys=CC_K.map(k2=>q[k2].y),x0=Math.min(...xs),y0=Math.min(...ys);
       out=document.createElement('canvas');out.width=Math.max(1,Math.round(Math.max(...xs)-x0));out.height=Math.max(1,Math.round(Math.max(...ys)-y0));out.getContext('2d').drawImage(src,-x0,-y0)}
-    const b=await new Promise(r=>out.toBlob(r,'image/jpeg',.9));if(!b){toast('ما قدرنا نقص الصورة، جرّب ثانية');ok.disabled=false;ok.textContent='قص الغلاف';return}
-    done(b)}}
+    const again=ccMap(q,p=>({x:p.x/k,y:p.y/k}));coverResultSheet(out,done,()=>coverCropSheet(img,done,back,again))};
+  /* the full picture is looked at again, also after the camera: the live frame is small and can stop at a
+     picture's edge inside the cover. A cover is the biggest rectangle, so the larger of the two frames wins. */
+  let msg=given?'':'ما لقينا الحواف، حرّك الزوايا على حواف الغلاف';
+  try{const r=await (await scanic()).scanDocument(src,{mode:'detect'});
+    if(r&&r.success&&ccOk(r.corners,w,h)&&(!given||ccArea(r.corners)>ccArea(q))&&!touched){q=r.corners;msg='تأكد إن الزوايا على حواف الغلاف، وحرّكها لو تحتاج'}}catch(e){}
+  if($('cc')!==box)return;   /* the reader left the sheet meanwhile */
+  put();if(msg)$('ccS').textContent=msg;ok.disabled=false}
+
+/* the flattened cover, with or without the fix; the choice is remembered on this device */
+function coverResultSheet(out,done,edit){
+  let on=true;try{on=localStorage.getItem('bookly-cover-fix')!=='0'}catch(e){}
+  let fixed=null;const pic=()=>on?(fixed||(fixed=enhanceCover(out))):out;
+  const paint=()=>{$('crI').src=pic().toDataURL('image/jpeg',.9)};
+  openSheet(shHead('الغلاف')+`<p class="sub cc-s">تأكد إن الغلاف واضح وكامل.</p>
+    <div class="cr"><img id="crI" alt="الغلاف بعد القص"></div>
+    <label class="row solo sw-row cr-t"><span class="row-t">تحسين الإضاءة والوضوح<small>يوضّح الصورة ويعدّل الإضاءة بدون ما يغيّر ألوان الغلاف</small></span><input type="checkbox" class="sw" id="crT" aria-label="تحسين الإضاءة والوضوح" ${on?'checked':''}></label>
+    <button class="btn acc wide" id="crOk">استخدمه</button>
+    <div class="cc-alt"><button type="button" class="req-l" id="crE">عدّل الحدود</button></div>`);
+  paint();
+  $('crT').onchange=e=>{on=e.target.checked;try{localStorage.setItem('bookly-cover-fix',on?'1':'0')}catch(x){}paint()};
+  $('crE').onclick=edit;
+  $('crOk').onclick=()=>{busyBtn('crOk','نجهّز الغلاف…');pic().toBlob(b=>{if(b)done(b);else{toast('ما قدرنا نجهّز الصورة، جرّب ثانية');edit()}},'image/jpeg',.92)}}
+
+/* a light fix: white balance from the photo's own near-white, near-grey pixels (the paper, white print; at most
+   ±10%, and none when there are too few of them: a mean-based balance turned white on green covers pink),
+   levels stretched between the 0.5% and 99.5% of brightness (gain at most 1.6), a little light in dark photos,
+   then a mild sharpen. Never stronger, so a cover's own colours stay its own. Returns a new canvas. */
+function enhanceCover(c){
+  const w=c.width,h=c.height,o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0);
+  const im=x.getImageData(0,0,w,h),d=im.data,n=w*h,step=Math.max(1,Math.floor(n/200000));
+  let m=0;const hist=new Uint32Array(256);
+  for(let i=0;i<n;i+=step){const j=i*4;m++;hist[(d[j]*77+d[j+1]*150+d[j+2]*29)>>8]++}
+  const pct=p=>{let t=0;const lim=m*p;for(let v=0;v<256;v++){t+=hist[v];if(t>=lim)return v}return 255};
+  const bright=pct(.9);let wr=0,wg=0,wb=0,wn=0;
+  for(let i=0;i<n;i+=step){const j=i*4,r=d[j],g=d[j+1],b=d[j+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+    if((r*77+g*150+b*29)>>8>=bright&&mx-mn<mx*.22){wr+=r;wg+=g;wb+=b;wn++}}
+  const clip=v=>Math.min(1.1,Math.max(.9,v));let gr=1,gg=1,gb=1;
+  if(wn>m*.005){const avg=(wr+wg+wb)/3;gr=clip(avg/wr);gg=clip(avg/wg);gb=clip(avg/wb)}
+  let lo=pct(.005),hi=pct(.995);if(hi-lo<40){lo=0;hi=255}
+  const gain=Math.min(1.6,255/Math.max(1,hi-lo)),mean=(()=>{let t=0;for(let v=0;v<256;v++)t+=v*hist[v];return t/m})();
+  const gam=mean<100?.85:mean<120?.92:1,lut=new Uint8ClampedArray(256);
+  for(let v=0;v<256;v++)lut[v]=255*Math.pow(Math.min(1,Math.max(0,(v-lo)*gain/255)),gam);
+  const R=new Uint8ClampedArray(256),G=new Uint8ClampedArray(256),B=new Uint8ClampedArray(256);
+  for(let v=0;v<256;v++){R[v]=lut[Math.min(255,Math.round(v*gr))];G[v]=lut[Math.min(255,Math.round(v*gg))];B[v]=lut[Math.min(255,Math.round(v*gb))]}
+  for(let j=0;j<d.length;j+=4){d[j]=R[d[j]];d[j+1]=G[d[j+1]];d[j+2]=B[d[j+2]]}
+  /* sharpen: pixel + 0.45 × (pixel − its 3×3 average) */
+  const s=new Uint8ClampedArray(d),a=.45,W4=w*4;
+  for(let y=1;y<h-1;y++)for(let x0=1;x0<w-1;x0++){const j=y*W4+x0*4;
+    for(let ch=0;ch<3;ch++){const q=j+ch,avg=(s[q-W4-4]+s[q-W4]+s[q-W4+4]+s[q-4]+s[q]+s[q+4]+s[q+W4-4]+s[q+W4]+s[q+W4+4])/9;d[q]=s[q]+a*(s[q]-avg)}}
+  x.putImageData(im,0,0);return o}
 function requestSheet(title,msg,draft){if(!ACC){toast('سجّل دخول عشان تطلب كتاب');accountSheet('signin');return}if(!needUser(()=>requestSheet(title)))return;
   const d=draft||{title:title||'',author:'',isbn:'',note:'',cover:null};
   if(requestSheet.url){URL.revokeObjectURL(requestSheet.url);requestSheet.url=null}const cu=d.cover?(requestSheet.url=URL.createObjectURL(d.cover)):'';
@@ -692,9 +790,11 @@ function requestSheet(title,msg,draft){if(!ACC){toast('سجّل دخول عشا�
     <button class="req-l" id="rqm">طلباتي السابقة</button>`);
   const cur=()=>({title:$('rqt').value.trim(),author:$('rqa').value.trim(),isbn:$('rqi').value.trim(),note:$('rqn').value.trim(),cover:d.cover,_dup:d._dup});
   $('rqm').onclick=()=>myRequestsSheet();
-  const rc=$('rqc');if(rc)rc.onclick=()=>{const c=cur(),i=document.createElement('input');i.type='file';i.accept='image/*';/* no «capture»: the phone then offers both the camera and the photo library */i.style.cssText='position:fixed;left:-9999px;opacity:0';document.body.appendChild(i);
-    i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;
-      coverCropSheet(f,async img=>{const b=await shrinkCover(img);if(!b){toast('ما قدرنا نقرأ الصورة، جرّب ثانية');requestSheet(null,null,c);return}requestSheet(null,null,{...c,cover:b})},()=>requestSheet(null,null,c))};i.click()};
+  const rc=$('rqc');if(rc)rc.onclick=()=>{const c=cur();
+    const done=async img=>{const b=await shrinkCover(img);if(!b){toast('ما قدرنا نقرأ الصورة، جرّب ثانية');requestSheet(null,null,c);return}requestSheet(null,null,{...c,cover:b})};
+    const back=m=>{if(m)requestSheet.noCam=1;requestSheet(null,m||null,c)};
+    /* the camera first; once it failed on this visit the button opens the photo library */
+    if(requestSheet.noCam)ccPick(f=>coverCropSheet(f,done,back));else coverCam(done,back)};
   const rx=$('rqcx');if(rx)rx.onclick=()=>requestSheet(null,null,{...cur(),cover:null});
   $('rqs').onclick=()=>{const c=cur();SCAN_CB={hit:is=>requestSheet(null,null,{...c,isbn:is}),cancel:()=>requestSheet(null,null,c)};liveScan()};
   $('rqf').onsubmit=async e=>{e.preventDefault();const c=cur();
