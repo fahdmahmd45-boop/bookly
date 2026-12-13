@@ -41,9 +41,12 @@ input,textarea,select{font-size:16px}
 .sec-n{font-size:12px;color:var(--mut)}
 .sec h2{font-size:20px}
 .sec a,.sec button{color:var(--mut);font-size:14px;text-decoration:none;border:0;background:none}
-.hrow{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:2px 18px 6px;scroll-snap-type:x proximity}
+.hrow{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:2px 18px 6px}
 .hrow::-webkit-scrollbar{display:none}
-.hrow>*{scroll-snap-align:start}
+/* snapping only in English: iOS Safari snaps a right-to-left row to the wrong places, so a swipe toward the last
+   cards kept springing back (the week's picks stopped at the fourth book). Arabic rows scroll freely. */
+[dir=ltr] .hrow{scroll-snap-type:x proximity}
+[dir=ltr] .hrow>*{scroll-snap-align:start}
 /* book face */
 .bk{position:relative;aspect-ratio:2/3;display:flex;flex-direction:column;justify-content:space-between;padding:16% 11% 12%;color:#fff;text-align:center;overflow:hidden;border-radius:3px 7px 7px 3px;box-shadow:0 10px 20px -12px #0009;container-type:inline-size}
 .bk::before{content:"";position:absolute;inset:0 0 0 auto;width:6%;background:linear-gradient(90deg,#0000,#0003 60%,#fff2 85%,#0002);z-index:1}
@@ -440,7 +443,8 @@ a,button{-webkit-tap-highlight-color:transparent}
 .kpi div+div::before{content:"";position:absolute;inset-inline-start:0;top:15%;bottom:15%;width:1px;background:var(--line)}
 .kpi b{display:block;font-size:24px;line-height:1.25;font-variant-numeric:tabular-nums}
 .kpi span{font-size:12px;color:var(--mut)}
-.chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:2px 18px 4px;scroll-snap-type:x proximity}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:2px 18px 4px}
+[dir=ltr] .chips.scroll{scroll-snap-type:x proximity}   /* see .hrow: no snapping in right-to-left rows */
 .chips.scroll::-webkit-scrollbar{display:none}
 .chips.scroll .chip{flex:none;scroll-snap-align:start;white-space:nowrap}
 .chip small{opacity:.6;margin-inline-start:4px}
