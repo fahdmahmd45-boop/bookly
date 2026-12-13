@@ -278,12 +278,13 @@ async function fillGaps(wid, lang, it) {
 async function tidyDescs(items) {
   const todo = items.filter((it) => it.raw?.trusted && it.raw.pub_desc && !it.raw.desc_tidy);
   if (!todo.length) return;
-  const lines = todo.map((it, k) => `${k}. «${it.title}»: ${String(it.raw.pub_desc).replace(/\s+/g, ' ').trim().slice(0, 2500)}`).join('\n\n');
+  const lines = todo.map((it, k) => `${k}. العنوان: ${it.title}\nالوصف: ${String(it.raw.pub_desc).replace(/\s+/g, ' ').trim().slice(0, 2500)}`).join('\n\n');
   const prompt = `هذي أوصاف كتب من ملفات ناشرين ومتاجر. لكل وصف أرجع عنصرًا:
 - {"i":رقمه,"keep":true} إذا كان النص كله عن الكتاب نفسه، بالعربي الفصيح، ولا يحتاج أي حذف.
 - وإلا {"i":رقمه,"d":"الوصف بعد التنظيف"}: احذف نبذة الكاتب وسيرته وجوائزه، وكلام الدار عن نفسها (مثل «الصادرة عنا» و«تقدمها لكم» و«حرصنا»)، ومقتطفات المديح وآراء الصحف والنقاد، وقوائم الجوائز والترشيحات، وملاحظات الطبعة والمقدمة والحواشي، وأسماء المواقع والمصادر، و«بقلم فلان:» في أوله. وخلّ كلام الوصف نفسه بنفس كلماته: لا تعيد صياغته ولا تضيف شيئًا.
 - إذا بقي بعد الحذف أقل من جملتين، أو كان النص كله مقتطفًا من داخل الكتاب أو مديحًا أو بالعامية، أو لم يكن بالعربي: اكتب وصفًا عربيًا فصيحًا من جملتين إلى أربع، من معلومات النص فقط وبدون حرق للأحداث، وأضف "w":true.
 - إذا لم يكن في النص أي معلومة عن الكتاب: {"i":رقمه,"d":""}.
+- لا تبدأ الوصف بعنوان الكتاب.
 
 الأوصاف:
 ${lines}
@@ -297,7 +298,8 @@ ${lines}
     const raw = { ...it.raw, desc_tidy: true };
     if (r.keep && !arDesc(it.raw.pub_desc)) { r.keep = false; r.d = ''; }   // «keep» is only for Arabic text
     if (!r.keep) {
-      const d = arDesc(r.d);
+      // the model sometimes starts with the book's title («العنوان»: …), which is not part of the description
+      const d = arDesc(String(r.d || '').replace(/^\s*«[^»]{1,120}»\s*[:：]\s*/, ''));
       raw.pub_desc_orig = it.raw.pub_desc;
       raw.pub_desc = d || null;
       if (d && r.w) raw.desc_src = 'ai';
