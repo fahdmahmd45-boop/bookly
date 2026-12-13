@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: 'Sources (comma separated): raff,dbj,gb (ol: Open Library, by hand only)'
-        default: 'raff,dbj,gb'
+        description: 'Sources (comma separated): raff,dbj (gb: Google Books, ol: Open Library, by hand only)'
+        default: 'raff,dbj'
       cmd:
         description: 'all | crawl | enrich | promote | covers | descs'
         default: 'all'
@@ -55,4 +55,6 @@ jobs:
             else SRC=jarir; LIM=2000; fi
           fi
           # ol (Open Library) left out of the default 2026-12-07: almost all English, and it took most of the AI budget
-          node scripts/import/run.mjs "${CMD:-all}" --source "${SRC:-raff,dbj,gb}" --limit "${LIM:-200}"
+          # gb (Google Books search) left out of the default 2026-12-13: with a key it brought mostly old scholarly titles
+          # (fiqh, theses, library scans) with Latin-letter author names. Google is still used to fill descriptions and ISBNs.
+          node scripts/import/run.mjs "${CMD:-all}" --source "${SRC:-raff,dbj}" --limit "${LIM:-200}"
