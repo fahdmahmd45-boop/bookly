@@ -24,7 +24,16 @@ function sameAuthor(a, names) {
 }
 // «منشورات الجمل للنشر والتوزيع» and «الجمل» are the same house
 const pub = (p) => norm(p).split(' ').filter((w) => !['دار', 'منشورات', 'للنشر', 'والنشر', 'النشر', 'والتوزيع', 'التوزيع', 'للطباعة', 'والطباعة', 'مكتبه', 'مكتبة', 'مؤسسه', 'مؤسسة', 'شركه', 'شركة', 'و', 'publishing', 'publishers', 'press', 'house', 'dar', 'al'].includes(w)).join(' ');
-const samePub = (a, b) => { const x = pub(a), y = pub(b); return !!x && !!y && (x === y || x.includes(y) || y.includes(x)); };
+// Google often writes an Arabic publisher in Latin letters: the usual spellings of the houses this file has most
+const LATIN = { 'الجمل': ['kamel', 'jamal', 'gamal', 'camel'], 'التكوين': ['takween', 'takwin', 'takouin'], 'التنوير': ['tanweer', 'tanwir', 'tanouir'], 'المدى': ['mada'], 'الرافدين': ['rafidain', 'rafidayn', 'rafedain'],
+  'مسكيلياني': ['meskiliani', 'masciliana', 'mesciliana', 'miskiliani'], 'الاداب': ['adab'], 'الشروق': ['shorouk', 'shuruq', 'shorouq', 'shurouk'], 'الكرمه': ['karma'], 'الساقي': ['saqi'], 'رشم': ['rashm'],
+  'ممدوح عدوان': ['mamdouh adwan', 'mamdouh'], 'الاهليه': ['ahlia', 'ahliyya', 'ahliah'], 'العربي': ['arabi'], 'طرس': ['ters', 'tars'], 'المركز الثقافي': ['markaz al thaqafi', 'markaz al-thaqafi', 'centre culturel', 'cultural center'],
+  'سطور': ['sutour', 'sotour', 'sutur'], 'دريم بوك': ['dream book'], 'المؤسسه العربيه للدراسات': ['arab institute for research', 'al-muassasah al-arabiyah'], 'افاق': ['afaq', 'afak'], 'معنى': ['mana'], 'الرواق': ['rewaq', 'riwaq'],
+  'المصريه اللبنانيه': ['masriah al lubnaniah', 'misriyah al-lubnaniyah', 'masria al lubnania'], 'نوفل': ['naufal', 'nawfal', 'hachette antoine'], 'كلمات': ['kalimat'], 'اثر': ['athar'], 'جداول': ['jadawel', 'jadawil'], 'الفارابي': ['farabi'], 'صفصافه': ['safsafa'], 'خان': ['khan'] };
+const latinPub = (ar, la) => { const x = pub(ar), y = String(la || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' '); const xs = x.split(' ');
+  // a one-word name («العربي») must be the house's whole name, or it would also match «المركز الثقافي العربي»
+  return Object.entries(LATIN).some(([k, v]) => (pub(k).includes(' ') ? x.includes(pub(k)) : xs.includes(pub(k)) && xs.length <= 2) && v.some((w) => (' ' + y + ' ').includes(' ' + w + ' ') || y.replace(/ /g, '').includes(w.replace(/ /g, '')) && w.length > 5)); };
+const samePub = (a, b) => { const x = pub(a), y = pub(b); return !!x && !!y && (x === y || x.includes(y) || y.includes(x)) || latinPub(a, b) || latinPub(b, a); };
 
 const off = { openlibrary: false, google: false }, fails = { openlibrary: 0, google: 0 };
 async function lookup(b) {
@@ -86,7 +95,8 @@ async function google(b) {
 // the store's own publisher is what we want: stop at the first source that has it, else keep the best other edition
 async function outside(b) {
   let other = null;
-  for (const [name, fn] of [['openlibrary', openLibrary], ['google', google]]) {
+  // (Open Library found none of 60 Arabic titles in a trial run, so it is not asked; the function is kept for English files)
+  for (const [name, fn] of [['google', google]]) {
     if (off[name]) continue;
     try { const r = await fn(b); if (r && samePub(r.found_publisher, b.publisher)) return r; if (r && !other) other = r; fails[name] = 0; }
     catch (e) { if (!/HTTP 404/.test(e.message) && ++fails[name] >= (name === 'google' ? 4 : 12)) { off[name] = true; log(`${name}: stopped for this run:`, String(e.message).slice(0, 100)); } }
@@ -98,7 +108,10 @@ const all = JSON.parse(await readFile(FILE, 'utf8')).books.filter((b) => b && b.
 const part = all.slice(OFFSET, OFFSET + LIMIT);
 log(`isbn-fill: ${all.length} books without an ISBN in ${FILE}; looking up ${part.length} from ${OFFSET}`);
 const out = [], tally = { catalogue: 0, openlibrary: 0, google: 0, none: 0, same_publisher: 0, already_ours: 0 };
+let done = 0;
 for (const b of part) {
+  if (off.google) break;   // the rest waits for the next run (see next_offset in the result)
+  done++;
   let r = await lookup(b); const ours = r?.in_catalogue || r?.work || null;
   if (!r?.isbn13) r = await outside(b);
   if (ours) tally.already_ours++;
@@ -106,5 +119,6 @@ for (const b of part) {
   out.push({ url: b.url, title: b.title, author: b.author, publisher: b.publisher || null, in_catalogue: ours, isbn13: r?.isbn13 || null, via: r?.via || null, found_title: r?.found_title || null, found_publisher: r?.found_publisher || null, same_publisher: r?.isbn13 ? r.same_publisher : null });
   if (out.length % 100 === 0) log(`  ${out.length}/${part.length}`, JSON.stringify(tally));
 }
-await writeFile(OUT, JSON.stringify({ file: FILE, offset: OFFSET, looked_up: part.length, tally, sources_stopped: off, books: out }, null, 1));
+if (off.google && out.length && !out[out.length - 1].isbn13) { out.pop(); done--; tally.none--; }   // the book Google stopped on is looked up again next time
+await writeFile(OUT, JSON.stringify({ file: FILE, offset: OFFSET, looked_up: done, next_offset: OFFSET + done < all.length ? OFFSET + done : null, tally, sources_stopped: off, books: out }, null, 1));
 log('isbn-fill done:', JSON.stringify(tally), 'stopped:', JSON.stringify(off));
