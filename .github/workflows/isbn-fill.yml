@@ -1,0 +1,44 @@
+name: Find ISBNs for a store file
+
+# Looks up ISBNs for the books of a store file that came without one (scripts/import/isbn-fill.mjs).
+# Adds nothing to the catalogue and commits nothing: the result is the «isbn-found» file attached to the run.
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: 'Store file in the repo'
+        default: 'data/amaabaad/amaabaad-all.json'
+      offset:
+        description: 'Start at this book (among those without an ISBN)'
+        default: '0'
+      limit:
+        description: 'How many books'
+        default: '100'
+
+concurrency:
+  group: isbn-fill
+  cancel-in-progress: false
+
+jobs:
+  isbn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    env:
+      SUPABASE_URL: https://zreeujxmqdlelgqjgzhu.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      ISBNDB_API_KEY: ${{ secrets.ISBNDB_API_KEY }}
+      GOOGLE_BOOKS_API_KEY: ${{ secrets.GOOGLE_BOOKS_API_KEY }}
+      FILE: ${{ github.event.inputs.file }}
+      OFFSET: ${{ github.event.inputs.offset }}
+      LIMIT: ${{ github.event.inputs.limit }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Look up
+        run: node scripts/import/isbn-fill.mjs --file "$FILE" --offset "$OFFSET" --limit "$LIMIT" --out isbn-found.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: isbn-found-${{ github.event.inputs.offset }}
+          path: isbn-found.json
