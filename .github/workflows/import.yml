@@ -7,7 +7,7 @@ on:
         description: 'Sources (comma separated): raff,dbj,gb (ol: Open Library, by hand only)'
         default: 'raff,dbj,gb'
       cmd:
-        description: 'all | crawl | enrich | promote | dedupe'
+        description: 'all | crawl | enrich | promote | covers | descs'
         default: 'all'
       limit:
         description: 'Max new products per source per run'
