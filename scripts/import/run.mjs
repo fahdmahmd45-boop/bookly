@@ -100,17 +100,19 @@ async function enrich() {
         if (f) { patch.isbn13 = f.isbn; patch.raw = { ...it.raw, isbn_via: f.via, ext_publisher: f.publisher, ext_pages: f.pages }; }
       }
       if (it.cover_src && !it.cover_url) {
-        // file:<path in the repo> — covers a publisher sent with its file (data/aseer/covers)
-        const img = it.cover_src.startsWith('file:')
-          ? await readFile(new URL('../../' + it.cover_src.slice(5), import.meta.url)).then((bytes) => ({ bytes, type: /\.png$/i.test(it.cover_src) ? 'image/png' : /\.webp$/i.test(it.cover_src) ? 'image/webp' : 'image/jpeg' })).catch(() => null)
-          : await get(it.cover_src, { type: 'bytes', delay: 400, timeout: 120000 });
-        const page = img && await pdfToImage(img.bytes);
-        if (page) { img.bytes = page; img.type = 'image/jpeg'; }
-        const why = img && img.bytes.length > 2000 ? await coverProblem(img.bytes).then((w) => w && `${w} (${img.type.split(';')[0]}, ${Math.round(img.bytes.length / 1024)} KB)`) : 'too small';
-        if (why) log(`cover skipped for ${it.title}: ${why}`);   // the book still comes in, with the generated cover
-        else {
+        // a sharper cover first when the source offers one (raw.cover_first), then the source's own; the first that passes wins
+        for (const src of [it.raw?.cover_first, it.cover_src].filter(Boolean)) {
+          // file:<path in the repo> — covers a publisher sent with its file (data/aseer/covers)
+          const img = src.startsWith('file:')
+            ? await readFile(new URL('../../' + src.slice(5), import.meta.url)).then((bytes) => ({ bytes, type: /\.png$/i.test(src) ? 'image/png' : /\.webp$/i.test(src) ? 'image/webp' : 'image/jpeg' })).catch(() => null)
+            : await get(src, { type: 'bytes', delay: 400, timeout: 120000, tries: src === it.cover_src ? undefined : 1 }).catch(() => null);
+          const page = img && await pdfToImage(img.bytes);
+          if (page) { img.bytes = page; img.type = 'image/jpeg'; }
+          const why = img && img.bytes.length > 2000 ? await coverProblem(img.bytes).then((w) => w && `${w} (${img.type.split(';')[0]}, ${Math.round(img.bytes.length / 1024)} KB)`) : 'too small';
+          if (why) { log(`cover skipped for ${it.title}: ${why}`); continue; }   // the book still comes in, with the generated cover
           const ext = /png/.test(img.type) ? 'png' : /webp/.test(img.type) ? 'webp' : 'jpg';
           patch.cover_url = await uploadCover(`${it.source}/${it.source_id}.${ext}`, img.bytes, img.type.split(';')[0]);
+          break;
         }
       }
     } catch (e) { patch.status = 'error'; patch.note = String(e.message).slice(0, 300); }
@@ -261,7 +263,7 @@ async function fillGaps(wid, lang, it) {
   if (!it.raw?.trusted) return;
   try {
     const d = arOK(it.raw.pub_desc);
-    if (d) await db(`works?id=eq.${encodeURIComponent(wid)}&or=(description.is.null,description.eq.)`, { method: 'PATCH', prefer: 'return=minimal', body: { description: d, desc_source: 'publisher' } });
+    if (d) await db(`works?id=eq.${encodeURIComponent(wid)}&or=(description.is.null,description.eq.)`, { method: 'PATCH', prefer: 'return=minimal', body: { description: d, desc_source: it.raw.desc_src || 'publisher' } });
     if (it.cover_url) await db(`editions?work_id=eq.${encodeURIComponent(wid)}&lang=eq.${lang}&cover_url=is.null`, { method: 'PATCH', prefer: 'return=minimal', body: { cover_url: it.cover_url, thumb_url: null, cover_check: null } });
   } catch (e) { log(`fill gaps ${wid}: ${e.message}`); }
 }
@@ -372,7 +374,7 @@ ${lines}
             year: r.year ? String(r.year) : it.raw?.year ? String(it.raw.year) : null, orig_lang: r.orig_lang || null, difficulty: r.dif || null, length: r.len || null,
             // the publisher's own blurb comes before anything the model writes
             description: (it.raw?.trusted && arOK(it.raw.pub_desc)) || (r.known && arOK(r.d) ? String(r.d).slice(0, 400) : null),
-            desc_source: it.raw?.trusted && arOK(it.raw.pub_desc) ? 'publisher' : r.known && arOK(r.d) ? 'ai' : null, source: it.source,
+            desc_source: it.raw?.trusted && arOK(it.raw.pub_desc) ? (it.raw.desc_src || 'publisher') : r.known && arOK(r.d) ? 'ai' : null, source: it.source,
             alt_titles: [...new Set([title, r.title_en].filter(Boolean).map(String))]
           } });
           workIds.add(wid); authorOf.set(wid, ak); created = true;

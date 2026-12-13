@@ -12,6 +12,12 @@ export const GB_QUERIES = [
 ];
 
 const isbnOf = (ids = []) => (ids.find((x) => x.type === 'ISBN_13') || {}).identifier || null;
+/* Google's description, kept only when it is Arabic text (Booksle's book texts are Arabic) */
+const arDesc = (t) => {
+  const d = String(t || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/[ \t]+/g, ' ').trim();
+  const a = (d.match(/[\u0600-\u06FF]/g) || []).length, l = (d.match(/[A-Za-z]/g) || []).length;
+  return d.length >= 80 && a / Math.max(1, a + l) > .8 ? d.slice(0, 1500) : null;
+};
 const cover = (links = {}) => {
   const u = links.thumbnail || links.smallThumbnail;
   return u ? u.replace(/^http:/, 'https:').replace(/&edge=curl/, '') : null;
@@ -41,7 +47,10 @@ export async function* gbBooks({ known = new Set(), limit = 200, queries = GB_QU
           title: [v.title, v.subtitle].filter(Boolean).join(': '), author: v.authors.slice(0, 2).join('، '),
           publisher: v.publisher || null, isbn13: isbnOf(v.industryIdentifiers), lang: v.language === 'en' ? 'en' : 'ar',
           store_cats: (v.categories || []).slice(0, 3), cover_src: img,
-          raw: { year: String(v.publishedDate || '').slice(0, 4) || null, pages: v.pageCount || null, ext_publisher: v.publisher || null, ext_pages: v.pageCount || null }
+          // Google's cover is a small thumbnail: Open Library's large cover for the same ISBN is tried first (enrich)
+          raw: { year: String(v.publishedDate || '').slice(0, 4) || null, pages: v.pageCount || null, ext_publisher: v.publisher || null, ext_pages: v.pageCount || null,
+            pub_desc: arDesc(v.description), desc_src: 'google', trusted: !!arDesc(v.description),
+            cover_first: isbnOf(v.industryIdentifiers) ? `https://covers.openlibrary.org/b/isbn/${isbnOf(v.industryIdentifiers)}-L.jpg?default=false` : null }
         };
       }
     }
