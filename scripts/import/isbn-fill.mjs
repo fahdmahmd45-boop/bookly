@@ -4,9 +4,9 @@
 //   node scripts/import/isbn-fill.mjs --file data/amaabaad/amaabaad-all.json [--offset 0] [--limit 100] [--out isbn-found.json]
 // For each book with no ISBN, in this order:
 //   1. our own catalogue: the same title by the same author (request_find_work) → that edition's ISBN
-//   2. ISBNdb, then Google Books, by title + author
-// A hit counts only when the title matches AND the author matches (a result with no author is not a match), so a
-// different book's number is never attached. An ISBN belongs to one publisher's edition: the publisher of the record
+//   2. Open Library, then Google Books, by title
+// A hit counts only when the title matches AND the author or the publisher matches, so a different book's number
+// is never attached. An ISBN belongs to one publisher's edition: the publisher of the record
 // that was found is kept beside it, with same_publisher saying whether it is the store's publisher.
 import { readFile, writeFile } from 'node:fs/promises';
 import { db, get, log, norm, isbn13 } from './lib.mjs';
@@ -26,7 +26,7 @@ function sameAuthor(a, names) {
 const pub = (p) => norm(p).split(' ').filter((w) => !['دار', 'منشورات', 'للنشر', 'والنشر', 'النشر', 'والتوزيع', 'التوزيع', 'للطباعة', 'والطباعة', 'مكتبه', 'مكتبة', 'مؤسسه', 'مؤسسة', 'شركه', 'شركة', 'و', 'publishing', 'publishers', 'press', 'house', 'dar', 'al'].includes(w)).join(' ');
 const samePub = (a, b) => { const x = pub(a), y = pub(b); return !!x && !!y && (x === y || x.includes(y) || y.includes(x)); };
 
-const off = { isbndb: !process.env.ISBNDB_API_KEY, google: false }; let googleFails = 0, isbndbFails = 0;
+const off = { openlibrary: false, google: false }, fails = { openlibrary: 0, google: 0 };
 async function lookup(b) {
   // 1. our catalogue
   try {
@@ -40,41 +40,71 @@ async function lookup(b) {
   } catch (e) { log('catalogue', String(e.message).slice(0, 120)); }
   return null;
 }
+// Open Library: free, no key. A search hit is a work with its best-matching edition; when that edition is another
+// publisher's, the work's other editions are read to find the store's own publisher.
+const OL = { type: 'json', delay: 900, tries: 2, timeout: 15000 };
+async function openLibrary(b) {
+  const j = await get(`https://openlibrary.org/search.json?title=${encodeURIComponent(plain(b.title))}&lang=ar&limit=6&fields=key,title,author_name,editions,editions.title,editions.isbn,editions.publisher`, OL);
+  let other = null;
+  for (const d of j?.docs || []) {
+    const eds = d.editions?.docs || [];
+    const titleOk = sameTitle(d.title, b.title) || eds.some((e) => sameTitle(e.title, b.title));
+    if (!titleOk) continue;
+    const authorOk = sameAuthor(b.author, d.author_name || []);
+    const mine = eds.find((e) => (e.publisher || []).some((p) => samePub(p, b.publisher)) && (e.isbn || []).map(isbn13).find(Boolean));
+    if (mine) return { isbn13: mine.isbn.map(isbn13).find(Boolean), via: 'openlibrary', found_title: mine.title || d.title, found_publisher: (mine.publisher || [])[0] || null };
+    if (!authorOk) continue;
+    // right book, another publisher's edition on top: look through the work's editions for ours
+    try {
+      const w = await get(`https://openlibrary.org${d.key}/editions.json?limit=60`, OL);
+      const e = (w?.entries || []).find((x) => (x.publishers || []).some((p) => samePub(p, b.publisher)) && isbn13((x.isbn_13 || [])[0] || (x.isbn_10 || [])[0]));
+      if (e) return { isbn13: isbn13((e.isbn_13 || [])[0] || (e.isbn_10 || [])[0]), via: 'openlibrary', found_title: e.title || d.title, found_publisher: (e.publishers || [])[0] || null };
+    } catch {}
+    const any = eds.find((e) => (e.isbn || []).map(isbn13).find(Boolean));
+    if (any && !other) other = { isbn13: any.isbn.map(isbn13).find(Boolean), via: 'openlibrary', found_title: any.title || d.title, found_publisher: (any.publisher || [])[0] || null };
+  }
+  return other;
+}
+// Google Books: one search by title; a result counts when the title matches and the author OR the publisher does
+// (an Arabic book's author is often written in Latin letters there). The store's own publisher wins.
+async function google(b) {
+  const key = process.env.GOOGLE_BOOKS_API_KEY ? `&key=${process.env.GOOGLE_BOOKS_API_KEY}` : '';
+  const j = await get(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(`intitle:${plain(b.title)}`)}&langRestrict=ar&maxResults=20${key}`, { type: 'json', delay: 1000, tries: 1, timeout: 9000 });
+  let other = null;
+  for (const it of j?.items || []) {
+    const v = it.volumeInfo || {};
+    if (!sameTitle(v.title, b.title)) continue;
+    const id = (v.industryIdentifiers || []).find((x) => x.type === 'ISBN_13') || (v.industryIdentifiers || []).find((x) => x.type === 'ISBN_10');
+    const is = id && isbn13(id.identifier);
+    if (!is) continue;
+    const r = { isbn13: is, via: 'google', found_title: v.title, found_publisher: v.publisher || null };
+    if (samePub(v.publisher, b.publisher)) return r;
+    if (!other && sameAuthor(b.author, v.authors || [])) other = r;
+  }
+  return other;
+}
+// the store's own publisher is what we want: stop at the first source that has it, else keep the best other edition
 async function outside(b) {
-  const q = plain(b.title);
-  if (!off.isbndb) {
-    try {
-      const j = await get(`https://api2.isbndb.com/books/${encodeURIComponent(q + ' ' + b.author)}?page=1&pageSize=10`, { type: 'json', delay: 1100, tries: 1, timeout: 12000, headers: { Authorization: process.env.ISBNDB_API_KEY } });
-      for (const x of j?.books || []) if (sameTitle(x.title, b.title) && sameAuthor(b.author, x.authors || [])) { const is = isbn13(x.isbn13 || x.isbn); if (is) return { isbn13: is, via: 'isbndb', found_title: x.title, found_publisher: x.publisher || null }; }
-    } catch (e) { if (!/HTTP 404/.test(e.message) && ++isbndbFails >= 8) { off.isbndb = true; log('isbndb: too many errors, stopping it for this run', e.message); } }
+  let other = null;
+  for (const [name, fn] of [['openlibrary', openLibrary], ['google', google]]) {
+    if (off[name]) continue;
+    try { const r = await fn(b); if (r && samePub(r.found_publisher, b.publisher)) return r; if (r && !other) other = r; fails[name] = 0; }
+    catch (e) { if (!/HTTP 404/.test(e.message) && ++fails[name] >= (name === 'google' ? 4 : 12)) { off[name] = true; log(`${name}: stopped for this run:`, String(e.message).slice(0, 100)); } }
   }
-  if (!off.google) {
-    try {
-      const key = process.env.GOOGLE_BOOKS_API_KEY ? `&key=${process.env.GOOGLE_BOOKS_API_KEY}` : '';
-      const j = await get(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(`intitle:${q}+inauthor:${b.author}`)}&maxResults=10${key}`, { type: 'json', delay: 1100, tries: 1, timeout: 8000 });
-      for (const it of j?.items || []) {
-        const v = it.volumeInfo || {};
-        if (!sameTitle(v.title, b.title) || !sameAuthor(b.author, v.authors || [])) continue;
-        const id = (v.industryIdentifiers || []).find((x) => x.type === 'ISBN_13') || (v.industryIdentifiers || []).find((x) => x.type === 'ISBN_10');
-        const is = id && isbn13(id.identifier);
-        if (is) return { isbn13: is, via: 'google', found_title: v.title, found_publisher: v.publisher || null };
-      }
-    } catch (e) { if (++googleFails >= 5) { off.google = true; log('google: throttled, stopping it for this run', e.message); } }
-  }
-  return null;
+  return other;
 }
 
 const all = JSON.parse(await readFile(FILE, 'utf8')).books.filter((b) => b && b.title && b.author && !isbn13(b.isbn13));
 const part = all.slice(OFFSET, OFFSET + LIMIT);
 log(`isbn-fill: ${all.length} books without an ISBN in ${FILE}; looking up ${part.length} from ${OFFSET}`);
-const out = [], tally = { catalogue: 0, isbndb: 0, google: 0, none: 0, same_publisher: 0, already_ours: 0 };
+const out = [], tally = { catalogue: 0, openlibrary: 0, google: 0, none: 0, same_publisher: 0, already_ours: 0 };
 for (const b of part) {
   let r = await lookup(b); const ours = r?.in_catalogue || r?.work || null;
   if (!r?.isbn13) r = await outside(b);
   if (ours) tally.already_ours++;
   if (r?.isbn13) { r.same_publisher = samePub(r.found_publisher, b.publisher); tally[r.via]++; if (r.same_publisher) tally.same_publisher++; } else tally.none++;
   out.push({ url: b.url, title: b.title, author: b.author, publisher: b.publisher || null, in_catalogue: ours, isbn13: r?.isbn13 || null, via: r?.via || null, found_title: r?.found_title || null, found_publisher: r?.found_publisher || null, same_publisher: r?.isbn13 ? r.same_publisher : null });
-  if (out.length % 25 === 0) log(`  ${out.length}/${part.length}`, JSON.stringify(tally));
+  if (out.length % 100 === 0) log(`  ${out.length}/${part.length}`, JSON.stringify(tally));
 }
 await writeFile(OUT, JSON.stringify({ file: FILE, offset: OFFSET, looked_up: part.length, tally, sources_stopped: off, books: out }, null, 1));
 log('isbn-fill done:', JSON.stringify(tally), 'stopped:', JSON.stringify(off));

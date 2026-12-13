@@ -16,17 +16,18 @@ on:
         default: '100'
 
 concurrency:
-  group: isbn-fill
+  group: isbn-fill-${{ github.event.inputs.offset }}
   cancel-in-progress: false
 
 jobs:
   isbn:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 170
     env:
       SUPABASE_URL: https://zreeujxmqdlelgqjgzhu.supabase.co
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      ISBNDB_API_KEY: ${{ secrets.ISBNDB_API_KEY }}
       GOOGLE_BOOKS_API_KEY: ${{ secrets.GOOGLE_BOOKS_API_KEY }}
       FILE: ${{ github.event.inputs.file }}
       OFFSET: ${{ github.event.inputs.offset }}
@@ -38,7 +39,9 @@ jobs:
           node-version: 22
       - name: Look up
         run: node scripts/import/isbn-fill.mjs --file "$FILE" --offset "$OFFSET" --limit "$LIMIT" --out isbn-found.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: isbn-found-${{ github.event.inputs.offset }}
-          path: isbn-found.json
+      - name: Keep the result on its own branch (never main)
+        run: |
+          mkdir -p /tmp/r && cp isbn-found.json "/tmp/r/isbn-found-$OFFSET.json"
+          git config user.name "booksle-bot"; git config user.email "bot@users.noreply.github.com"
+          git checkout -q --orphan "isbn-results-$OFFSET" && git rm -rfq . && cp "/tmp/r/isbn-found-$OFFSET.json" . && git add "isbn-found-$OFFSET.json"
+          git commit -qm "ISBN lookup results from $OFFSET" && git push -qf origin "isbn-results-$OFFSET"
