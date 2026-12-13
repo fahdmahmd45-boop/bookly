@@ -1,6 +1,7 @@
 // Goodreads books collected on Mohamed's own computer with tools/goodreads-local.mjs (Goodreads told him Booksle may
 // use their data), saved in data/goodreads/*.json. Each run imports the books from those files that aren't in the
-// catalogue yet. Arabic and English books only; the Goodreads description, genres and rating are kept in raw for later.
+// catalogue yet. Arabic and English books only. The Goodreads description is the description of a new book and fills
+// an empty one (raw.trusted, tidied by the model first); genres and rating are kept in raw.
 import { readdir, readFile } from 'node:fs/promises';
 import { log } from '../lib.mjs';
 
@@ -21,11 +22,13 @@ export async function* goodreadsFileBooks({ known = new Set(), limit = 2000 } = 
     known.add(id); n++;
     // Goodreads cover links that are its «no cover» placeholder are dropped
     const cover = b.cover && !/nophoto|no-cover|\/assets\/nophoto/i.test(b.cover) ? b.cover : null;
+    const desc = b.description ? String(b.description).slice(0, 2000) : null;
     yield {
       source_id: id, url: b.url, title: b.title, author: b.author || null, publisher: b.publisher || null,
       isbn13: b.isbn13 || null, lang: b.lang, store_cats: (b.genres || []).slice(0, 4), cover_src: cover,
       raw: { year: b.year || null, pages: b.pages || null, ext_publisher: b.publisher || null, ext_pages: b.pages || null, format: b.format || null,
-        gr_id: b.gr_id, gr_desc: b.description ? String(b.description).slice(0, 2000) : null, gr_rating: b.rating || null, gr_ratings: b.ratings_count || null }
+        translator: b.translator || null, gr_id: b.gr_id, gr_desc: desc, gr_rating: b.rating || null, gr_ratings: b.ratings_count || null,
+        ...(desc ? { trusted: true, pub_desc: desc, desc_src: 'goodreads' } : {}) }
     };
   }
   log(`goodreads files: ${n} new books${skippedLang ? `, ${skippedLang} skipped (not Arabic or English)` : ''}`);

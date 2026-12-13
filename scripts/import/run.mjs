@@ -21,6 +21,8 @@ import { sallaApiProducts } from './adapters/salla-api.mjs';
 const arOK = (t) => { t = String(t || '').trim(); if (!t) return ''; if (/[\u0400-\u04FF\u0590-\u05FF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]/.test(t)) return ''; if (/[A-Za-z][\u0600-\u06FF]|[\u0600-\u06FF][A-Za-z]/.test(t)) return ''; return t; };
 /* a name written in Arabic letters is all Arabic (no «براين tracy») */
 const arName = (t) => { t = arOK(t); return t && /[\u0600-\u06FF]/.test(t) && /[A-Za-z]/.test(t) ? '' : t; };
+/* a description shown on the site is Arabic text: an English blurb that passes arOK is still not one */
+const arDesc = (t) => { t = arOK(t); return t && /[\u0600-\u06FF]/.test(t) ? t : ''; };
 
 const SOURCES = {
   raff: { kind: 'sallaapi', base: 'https://raffbook.com', name: 'متجر رف', first: ['1868869435'] },   // Dar Sader's section first
@@ -262,10 +264,47 @@ function matcher({ byIsbn, byName, byTitleAuthor, byTitle, sameAuthorish, eds })
 async function fillGaps(wid, lang, it) {
   if (!it.raw?.trusted) return;
   try {
-    const d = arOK(it.raw.pub_desc);
+    const d = arDesc(it.raw.pub_desc);
     if (d) await db(`works?id=eq.${encodeURIComponent(wid)}&or=(description.is.null,description.eq.)`, { method: 'PATCH', prefer: 'return=minimal', body: { description: d, desc_source: it.raw.desc_src || 'publisher' } });
     if (it.cover_url) await db(`editions?work_id=eq.${encodeURIComponent(wid)}&lang=eq.${lang}&cover_url=is.null`, { method: 'PATCH', prefer: 'return=minimal', body: { cover_url: it.cover_url, thumb_url: null, cover_check: null } });
   } catch (e) { log(`fill gaps ${wid}: ${e.message}`); }
+}
+
+/* A blurb from a publisher's or store's file often carries more than the book: the author's biography, the
+   publisher speaking of itself («الصادرة عنا»), praise from newspapers, award lists, notes on the edition. Some are
+   only an excerpt from inside the book, or are in English. Before a blurb becomes a description, the model keeps the
+   book's own words and drops the rest; when nothing usable is left, or the text is not Arabic, it writes a short
+   Arabic description from what the text says (desc_src 'ai'). Done once per item: the result is saved in raw. */
+async function tidyDescs(items) {
+  const todo = items.filter((it) => it.raw?.trusted && it.raw.pub_desc && !it.raw.desc_tidy);
+  if (!todo.length) return;
+  const lines = todo.map((it, k) => `${k}. «${it.title}»: ${String(it.raw.pub_desc).replace(/\s+/g, ' ').trim().slice(0, 2500)}`).join('\n\n');
+  const prompt = `هذي أوصاف كتب من ملفات ناشرين ومتاجر. لكل وصف أرجع عنصرًا:
+- {"i":رقمه,"keep":true} إذا كان النص كله عن الكتاب نفسه، بالعربي الفصيح، ولا يحتاج أي حذف.
+- وإلا {"i":رقمه,"d":"الوصف بعد التنظيف"}: احذف نبذة الكاتب وسيرته وجوائزه، وكلام الدار عن نفسها (مثل «الصادرة عنا» و«تقدمها لكم» و«حرصنا»)، ومقتطفات المديح وآراء الصحف والنقاد، وقوائم الجوائز والترشيحات، وملاحظات الطبعة والمقدمة والحواشي، وأسماء المواقع والمصادر، و«بقلم فلان:» في أوله. وخلّ كلام الوصف نفسه بنفس كلماته: لا تعيد صياغته ولا تضيف شيئًا.
+- إذا بقي بعد الحذف أقل من جملتين، أو كان النص كله مقتطفًا من داخل الكتاب أو مديحًا أو بالعامية، أو لم يكن بالعربي: اكتب وصفًا عربيًا فصيحًا من جملتين إلى أربع، من معلومات النص فقط وبدون حرق للأحداث، وأضف "w":true.
+- إذا لم يكن في النص أي معلومة عن الكتاب: {"i":رقمه,"d":""}.
+
+الأوصاف:
+${lines}
+
+سجّل النتيجة عبر الأداة save_books.`;
+  let out;
+  try { out = await claude(prompt); } catch (e) { log(`tidy descriptions failed: ${e.message}`); return; }   // the blurbs stay as they were
+  for (const r of out) {
+    const it = todo[r.i];
+    if (!it || it.raw.desc_tidy) continue;
+    const raw = { ...it.raw, desc_tidy: true };
+    if (r.keep && !arDesc(it.raw.pub_desc)) { r.keep = false; r.d = ''; }   // «keep» is only for Arabic text
+    if (!r.keep) {
+      const d = arDesc(r.d);
+      raw.pub_desc_orig = it.raw.pub_desc;
+      raw.pub_desc = d || null;
+      if (d && r.w) raw.desc_src = 'ai';
+    }
+    it.raw = raw;
+    await db(`import_items?id=eq.${it.id}`, { method: 'PATCH', prefer: 'return=minimal', body: { raw } }).catch((e) => log(`save tidy ${it.id}: ${e.message}`));
+  }
 }
 
 async function promote() {
@@ -290,6 +329,7 @@ async function promote() {
     const claimed = await db('rpc/claim_for_promote', { method: 'POST', body: { p_limit: 12 } });
     if (!claimed || !claimed.length) break;
     stats.claimed += claimed.length;
+    await tidyDescs(claimed);
     const batch = [], seen = new Set(), held = [];
     for (const it of claimed) {
       const lang0 = /[\u0600-\u06FF]/.test(it.title || '') ? 'ar' : it.lang === 'en' ? 'en' : 'ar';
@@ -373,8 +413,8 @@ ${lines}
             id: wid, author_key: ak, cats, moods: (r.moods || []).filter((m) => MOODS.includes(m)).slice(0, 3), topics: (r.topics || []).slice(0, 3).map(String),
             year: r.year ? String(r.year) : it.raw?.year ? String(it.raw.year) : null, orig_lang: r.orig_lang || null, difficulty: r.dif || null, length: r.len || null,
             // the publisher's own blurb comes before anything the model writes
-            description: (it.raw?.trusted && arOK(it.raw.pub_desc)) || (r.known && arOK(r.d) ? String(r.d).slice(0, 400) : null),
-            desc_source: it.raw?.trusted && arOK(it.raw.pub_desc) ? (it.raw.desc_src || 'publisher') : r.known && arOK(r.d) ? 'ai' : null, source: it.source,
+            description: (it.raw?.trusted && arDesc(it.raw.pub_desc)) || (r.known && arDesc(r.d) ? String(r.d).slice(0, 400) : null),
+            desc_source: it.raw?.trusted && arDesc(it.raw.pub_desc) ? (it.raw.desc_src || 'publisher') : r.known && arDesc(r.d) ? 'ai' : null, source: it.source,
             alt_titles: [...new Set([title, r.title_en].filter(Boolean).map(String))]
           } });
           workIds.add(wid); authorOf.set(wid, ak); created = true;

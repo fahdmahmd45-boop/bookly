@@ -2,6 +2,8 @@
 // saved in data/jarir/*.json. Each run imports the books from those files that aren't in the catalogue yet.
 // Accepts both the tool's own shape ({books:[{isbn13,title,cover,genre,...}]}) and a cleaned array of
 // importer-shaped items ([{source_id,title,cover_src,store_cats,raw,...}]).
+// A book's description from Jarir's page, when the file has one, is the description of a new book and fills an empty
+// one (raw.trusted): the model tidies it first, and writes an Arabic one from it when it is in English.
 import { readdir, readFile } from 'node:fs/promises';
 import { log } from '../lib.mjs';
 
@@ -29,10 +31,13 @@ export async function* jarirFileBooks({ known = new Set(), limit = 2000 } = {}) 
     if (!id || known.has(id) || (isbn && known.has(isbn))) continue;
     known.add(id); n++;
     const pages = b.raw?.pages || b.pages || null, pub = b.publisher || b.raw?.ext_publisher || null;
+    const desc = b.description ? String(b.description).slice(0, 2000) : null;
     yield {
       source_id: id, url: b.url, title: b.title, author: b.author || null, publisher: pub,
       isbn13: isbn, lang: b.lang === 'en' ? 'en' : 'ar', store_cats: b.store_cats || [b.genre || ''].filter(Boolean), cover_src: b.cover_src || b.cover || null,
-      raw: { year: b.raw?.year || b.year || null, pages, ext_publisher: pub, ext_pages: pages, sku: sku || null }
+      // original_year is the book's first year; edition_year is this printing's and is not used as the book's year
+      raw: { year: b.raw?.year || b.original_year || b.year || null, pages, ext_publisher: pub, ext_pages: pages, sku: sku || null, translator: b.translator || null,
+        ...(desc ? { trusted: true, pub_desc: desc, desc_src: 'jarir' } : {}) }
     };
   }
   log(`jarir files: ${n} new books`);
