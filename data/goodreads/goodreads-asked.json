@@ -1,0 +1,30 @@
+{
+ "source": "goodreads",
+ "note": "Books Mohamed asked to add by name",
+ "books": [
+  {
+   "gr_id": "6251849",
+   "url": "https://www.goodreads.com/book/show/6251849",
+   "title": "العرب ظاهرة صوتية",
+   "series": null,
+   "author": "عبد الله القصيمي",
+   "author_en": "Abdullah al-Qasimi",
+   "translator": null,
+   "publisher": "منشورات الجمل",
+   "isbn13": "9789933353131",
+   "lang": "ar",
+   "year": null,
+   "edition_year": 2006,
+   "pages": 720,
+   "format": "Paperback",
+   "genres": [
+    "Philosophy",
+    "Nonfiction"
+   ],
+   "description": "في لهجة تحذيرية، ومن خلال أسلوب نقدي صارخ يتقدم عبد الله القصيمي من الأمة العربية بخطاب يجذرها فيه من منهاجها الفكري وسلوكها الحياتي الذي يجعلها تابعة دائماً لا متبوعة، فهي تنام على أمجادها وتراثها، متناسية أنه لا بد لها من صحوة فكرية، تنال عقول أفرادها وهممهم وتجعلهم في عداد الأمم المتطورة التي تبحث في المستقبليات وذلك بما يتعلق بالبشرية عموماً وبذاتها خصوصاً في نهضة علمية ثقافية تشمل جميع وجوه الحياة.",
+   "cover": null,
+   "rating": 3.62,
+   "ratings_count": 532
+  }
+ ]
+}
