@@ -44,7 +44,7 @@ export async function* rawnqFileBooks({ known = new Set(), limit = 2000 } = {}) 
         isbn13: null, lang: /[؀-ۿ]/.test(title) ? 'ar' : 'en', store_cats: b.category ? [b.category] : [],
         cover_src: b.cover_file ? `file:data/rawnq/covers/${b.cover_file}` : null,
         raw: { trusted: true, year: null, pages: null, ext_publisher: b.publisher || null, translator: b.translator || null,
-          edition: notes.join('، ') || null, store_title: b.title, pub_desc: b.blurb || null, other_publishers: b.other_publishers || undefined }
+          edition: notes.join('، ') || null, store_title: b.title, pub_desc: b.blurb || null, desc_tidy: true, pre: b.pre || undefined, other_publishers: b.other_publishers || undefined }
       };
     }
   }

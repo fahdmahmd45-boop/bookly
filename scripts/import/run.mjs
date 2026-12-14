@@ -351,8 +351,17 @@ async function promote() {
     }
     if (held.length) { await setStatus(held, { status: 'enriched' }); stats.held += held.length; }
     if (!batch.length) continue;
-    stats.toModel += batch.length;
-    const lines = batch.map((it, k) => `${k}. العنوان: ${it.title} | الكاتب: ${it.author || 'غير مذكور'} | تصنيفات المتجر: ${it.store_cats.join('، ')}${it.isbn13 ? ' | ISBN ' + it.isbn13 : ''}`).join('\n');
+    // books whose file already carries a hand-checked classification (raw.pre) never go to the paid model
+    const preRows = [], modelBatch = [];
+    batch.forEach((it, idx) => {
+      const p = it.raw?.pre;
+      if (!p) { modelBatch.push({ it, idx }); return; }
+      preRows.push({ i: idx, is_book: p.is_book !== false, lang: it.lang || null, title: it.title, publisher: '', title_en: p.title_en || '', author_ar: p.author_ar || '', author_en: p.author_en || '',
+        author_country: p.author_country || '', orig_lang: p.orig_lang || '', year: p.year || '', cats: p.cats || [], moods: p.moods || [], topics: p.topics || [], dif: p.dif || null, len: p.len || null, d: '', known: false });
+    });
+    stats.fromFile = (stats.fromFile || 0) + preRows.length;
+    stats.toModel += modelBatch.length;
+    const lines = modelBatch.map(({ it }, k) => `${k}. العنوان: ${it.title} | الكاتب: ${it.author || 'غير مذكور'} | تصنيفات المتجر: ${it.store_cats.join('، ')}${it.isbn13 ? ' | ISBN ' + it.isbn13 : ''}`).join('\n');
     const prompt = `أنت مفهرس كتب لمنصة Bookly. هذي منتجات من متجر كتب. لكل منتج أرجع كائن JSON. لا تخترع معلومات: إذا ما تعرف الكتاب فعلًا، اترك الوصف فارغًا وخلّ known=false.
 
 التصنيفات المسموحة (key: subs):
@@ -365,14 +374,17 @@ ${catList}
 ${lines}
 
 سجّل النتيجة عبر الأداة save_books: عنصر لكل منتج بنفس الحقول.`;
-    let out;
-    try { out = await claude(prompt); failsInRow = 0; }
-    catch (e) {
-      log('claude batch failed', e.message);
-      await setStatus(batch.map((x) => x.id), { status: 'enriched' });   // back in the queue, not lost
-      if (++failsInRow >= 3) { log('promote: 3 failed batches in a row, stopping'); break; }
-      continue;
+    let out = [];
+    if (modelBatch.length) {
+      try { out = (await claude(prompt)).map((r) => ({ ...r, i: modelBatch[r.i]?.idx })); failsInRow = 0; }
+      catch (e) {
+        log('claude batch failed', e.message);
+        await setStatus(modelBatch.map((x) => x.it.id), { status: 'enriched' });   // back in the queue, not lost
+        if (++failsInRow >= 3) { log('promote: 3 failed batches in a row, stopping'); break; }
+        if (!preRows.length) continue;
+      }
     }
+    out = [...preRows, ...out];
     const answered = new Set();
     for (const r of out) {
       const it = batch[r.i];
@@ -451,7 +463,7 @@ ${lines}
     }
     // anything the model skipped goes back in the queue
     await setStatus(batch.filter((x) => !answered.has(x.id)).map((x) => x.id), { status: 'enriched' });
-    log(`promote: ${stats.claimed} claimed · ${stats.noModel} already in the catalogue (no model call) · ${stats.toModel} sent to the model · ${stats.held} held for a same-batch twin`);
+    log(`promote: ${stats.claimed} claimed · ${stats.noModel} already in the catalogue (no model call) · ${stats.fromFile || 0} classified in the file (no model call) · ${stats.toModel} sent to the model · ${stats.held} held for a same-batch twin`);
   }
   log('promote done:', JSON.stringify(stats));
 }
