@@ -30,7 +30,9 @@
 "author_en": "Naguib Mahfouz",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9780866851541",
+"isbn_source": "booksle:publisher/author match"
 },
 {
 "id": "766439929",
@@ -57,7 +59,9 @@
 "author_en": "Antonin Artaud",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789922643052",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "1852004769",
@@ -87,7 +91,9 @@
 "author_en": "Ernest Hemingway",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789953688046",
+"isbn_source": "nss-book:unique-title"
 },
 {
 "id": "272527993",
@@ -114,7 +120,9 @@
 "author_en": "Sinan Antoon",
 "author_country": "العراق",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789933352189",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1672750605",
@@ -141,7 +149,9 @@
 "author_en": "Sinan Antoon",
 "author_country": "العراق",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789933352028",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1453114312",
@@ -168,7 +178,9 @@
 "author_en": "Sinan Antoon",
 "author_country": "العراق",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789933354435",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1484668231",
@@ -227,7 +239,9 @@
 "author_en": "John Steinbeck",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789922671420",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "631788904",
@@ -257,7 +271,9 @@
 "author_en": "Nikolai Gogol",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9782843062247",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "501455355",
@@ -312,7 +328,9 @@
 "author_en": "Ibn Khaldun",
 "author_country": "تونس",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953130019",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "203030255",
@@ -341,7 +359,9 @@
 "author_en": "Nikos Kazantzakis",
 "author_country": "اليونان",
 "orig_lang": "el"
-}
+},
+"isbn13": "9782843055188",
+"isbn_source": "web:google.com.eg"
 },
 {
 "id": "2117527258",
@@ -374,7 +394,9 @@
 "author_en": "Leo Tolstoy",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789938886948",
+"isbn_source": "nss-book:fuzzy-match"
 },
 {
 "id": "1494752491",
@@ -406,7 +428,9 @@
 "author_en": "Apollinaria Suslova",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789953689845",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "922142608",
@@ -433,7 +457,9 @@
 "author_en": "Tahar Ben Jelloun",
 "author_country": "المغرب",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789953687711",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "313632001",
@@ -495,7 +521,9 @@
 "author_en": "Gabriel García Márquez",
 "author_country": "كولومبيا",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789922221595",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "879706136",
@@ -586,7 +614,9 @@
 "author_en": "Mario Vargas Llosa",
 "author_country": "البيرو",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789922630489",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "728849835",
@@ -673,7 +703,9 @@
 "author_en": "Carlos Ruiz Zafón",
 "author_country": "إسبانيا",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789922220925",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "531515147",
@@ -710,7 +742,9 @@
 "author_en": "Homer",
 "author_country": "اليونان",
 "orig_lang": "el"
-}
+},
+"isbn13": "9789953582894",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "400300797",
@@ -740,7 +774,9 @@
 "author_en": "Alex Michaelides",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789953689456",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1066919067",
@@ -769,7 +805,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789920657419",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "921138005",
@@ -796,7 +834,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789920657976",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "714656366",
@@ -825,7 +865,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789920657853",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1967506468",
@@ -852,7 +894,9 @@
 "author_en": "Milan Kundera",
 "author_country": "التشيك",
 "orig_lang": "cs"
-}
+},
+"isbn13": "9789953684185",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "2103839980",
@@ -881,7 +925,9 @@
 "author_en": "Mustafa Hijazi",
 "author_country": "لبنان",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953680750",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "799705487",
@@ -910,7 +956,9 @@
 "author_en": "Mustafa Hijazi",
 "author_country": "لبنان",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953680613",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "943498054",
@@ -940,7 +988,9 @@
 "author_en": "Edward Carey",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789933655020",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "199140182",
@@ -997,7 +1047,9 @@
 "author_en": "Simone de Beauvoir",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789933604950",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1239734170",
@@ -1055,7 +1107,9 @@
 "author_en": "Dante Alighieri",
 "author_country": "إيطاليا",
 "orig_lang": "it"
-}
+},
+"isbn13": "9789933655754",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1898547258",
@@ -1086,7 +1140,9 @@
 "author_en": "Simone de Beauvoir",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789933604929",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "1250006597",
@@ -1116,7 +1172,9 @@
 "author_en": "Leonardo Padura",
 "author_country": "كوبا",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789933655709",
+"isbn_source": "web:bookslibrary.com"
 },
 {
 "id": "1913277465",
@@ -1146,7 +1204,9 @@
 "author_en": "Stefan Zweig",
 "author_country": "النمسا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789778697018",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "2049668129",
@@ -1175,7 +1235,9 @@
 "author_en": "Wendy Behary",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789933635671",
+"isbn_source": "web:unibookom.com"
 },
 {
 "id": "1230602126",
@@ -1205,7 +1267,9 @@
 "author_en": "Miguel de Cervantes",
 "author_country": "إسبانيا",
 "orig_lang": "es"
-}
+},
+"isbn13": "9782843090288",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1079238973",
@@ -1234,7 +1298,9 @@
 "author_en": "Sarah Bakewell",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786144720851",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "112210572",
@@ -1261,7 +1327,9 @@
 "author_en": "Emad Rashad Othman",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789778243291",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "431645532",
@@ -1322,7 +1390,9 @@
 "author_en": "Rafik Schami",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789933351090",
+"isbn_source": "web:goethe.de"
 },
 {
 "id": "1996670687",
@@ -1376,7 +1446,9 @@
 "author_en": "Naguib Mahfouz",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9783293200081",
+"isbn_source": "booksle:publisher/author match"
 },
 {
 "id": "798176020",
@@ -1436,7 +1508,9 @@
 "author_en": "Naguib Mahfouz",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789778616200",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "1591811196",
@@ -1467,7 +1541,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9781947836013",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "130433447",
@@ -1526,7 +1602,9 @@
 "author_en": "Ahmed Shawqi",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953133249",
+"isbn_source": "nss-book:fuzzy-match"
 },
 {
 "id": "646062220",
@@ -1555,7 +1633,9 @@
 "author_en": "Ali ibn Abi Talib",
 "author_country": "الجزيرة العربية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953136974",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1849467404",
@@ -1584,7 +1664,9 @@
 "author_en": "Al-Mutanabbi",
 "author_country": "العراق",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953131733",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1806087856",
@@ -1642,7 +1724,9 @@
 "author_en": "Ibn Hazm",
 "author_country": "الأندلس",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953136639",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1946904784",
@@ -1704,7 +1788,9 @@
 "author_en": "Ibn al-Muqaffa",
 "author_country": "العراق",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953135236",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "891520822",
@@ -1733,7 +1819,9 @@
 "author_en": "Qays ibn al-Mulawwah",
 "author_country": "الجزيرة العربية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953134253",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "450051376",
@@ -1765,7 +1853,9 @@
 "author_en": "Rainer Maria Rilke",
 "author_country": "النمسا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789776467750",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "496195151",
@@ -1798,7 +1888,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921712766",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "1143176664",
@@ -1829,7 +1921,9 @@
 "author_en": "Osama Abdel Raouf El-Shazly",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789778242850",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "2117062107",
@@ -1861,7 +1955,9 @@
 "author_en": "Bessel van der Kolk",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778678321",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1964020398",
@@ -1927,7 +2023,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921712773",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1103108291",
@@ -1960,7 +2058,9 @@
 "author_en": "Santiago Postigo",
 "author_country": "إسبانيا",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789921712858",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "907201074",
@@ -1994,7 +2094,9 @@
 "author_en": "R. F. Kuang",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921712865",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1466233307",
@@ -2027,7 +2129,9 @@
 "author_en": "Patricia Melo",
 "author_country": "البرازيل",
 "orig_lang": "pt"
-}
+},
+"isbn13": "9789921712230",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "274866353",
@@ -2058,7 +2162,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921712551",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1943472644",
@@ -2093,7 +2199,9 @@
 "author_en": "Stuart Turton",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921712803",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1631782832",
@@ -2124,7 +2232,9 @@
 "author_en": "Carlos María Domínguez",
 "author_country": "الأوروغواي",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789921712704",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "696500926",
@@ -2157,7 +2267,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921712780",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "1116553592",
@@ -2184,7 +2296,9 @@
 "author_en": "Bakhtiyar Ali",
 "author_country": "العراق",
 "orig_lang": "ku"
-}
+},
+"isbn13": "9789921712155",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1420281650",
@@ -2214,7 +2328,9 @@
 "author_en": "Bakhtiyar Ali",
 "author_country": "العراق",
 "orig_lang": "ku"
-}
+},
+"isbn13": "9789921712438",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "1135127685",
@@ -2248,7 +2364,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921712407",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "826154688",
@@ -2348,7 +2466,9 @@
 "author_en": "Sabahattin Ali",
 "author_country": "تركيا",
 "orig_lang": "tr"
-}
+},
+"isbn13": "9789938833416",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1820285861",
@@ -2378,7 +2498,9 @@
 "author_en": "Ghazi Algosaibi",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9781855132726",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1656419028",
@@ -2447,7 +2569,9 @@
 "author_en": "Arnaldur Indriðason",
 "author_country": "أيسلندا",
 "orig_lang": "is"
-}
+},
+"isbn13": "9786140100251",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "1670265209",
@@ -2480,7 +2604,9 @@
 "author_en": "José Saramago",
 "author_country": "البرتغال",
 "orig_lang": "pt"
-}
+},
+"isbn13": "9789922901176",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1213066350",
@@ -2513,7 +2639,9 @@
 "author_en": "José Saramago",
 "author_country": "البرتغال",
 "orig_lang": "pt"
-}
+},
+"isbn13": "9789933354282",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1058375977",
@@ -2542,7 +2670,9 @@
 "author_en": "José Saramago",
 "author_country": "البرتغال",
 "orig_lang": "pt"
-}
+},
+"isbn13": "9789922630946",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "352466134",
@@ -2574,7 +2704,9 @@
 "author_en": "José Saramago",
 "author_country": "البرتغال",
 "orig_lang": "pt"
-}
+},
+"isbn13": "9789922605487",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "286511346",
@@ -2604,7 +2736,9 @@
 "author_en": "José Saramago",
 "author_country": "البرتغال",
 "orig_lang": "pt"
-}
+},
+"isbn13": "9789922630977",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1438118034",
@@ -2637,7 +2771,9 @@
 "author_en": "José Saramago",
 "author_country": "البرتغال",
 "orig_lang": "pt"
-}
+},
+"isbn13": "9789922220352",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1347685743",
@@ -2666,7 +2802,9 @@
 "author_en": "Mario Vargas Llosa",
 "author_country": "البيرو",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789922630700",
+"isbn_source": "web:jarirbooksusa.com"
 },
 {
 "id": "305443100",
@@ -2699,7 +2837,9 @@
 "author_en": "Mario Vargas Llosa",
 "author_country": "البيرو",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789933354145",
+"isbn_source": "web:rofoof.ma"
 },
 {
 "id": "1052851736",
@@ -2729,7 +2869,9 @@
 "author_en": "Mario Vargas Llosa",
 "author_country": "البيرو",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789922221311",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "836480911",
@@ -2791,7 +2933,9 @@
 "author_en": "Mario Vargas Llosa",
 "author_country": "البيرو",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789922220147",
+"isbn_source": "web:daroueya.com"
 },
 {
 "id": "726946585",
@@ -2824,7 +2968,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789778202533",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "744886970",
@@ -2857,7 +3003,9 @@
 "author_en": "Colleen Hoover",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778201642",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "820970409",
@@ -2890,7 +3038,9 @@
 "author_en": "Colleen Hoover",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778202229",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "961714239",
@@ -2921,7 +3071,9 @@
 "author_en": "Colleen Hoover",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778202717",
+"isbn_source": "web:kayanpublishing.com"
 },
 {
 "id": "1584371708",
@@ -2948,7 +3100,9 @@
 "author_en": "Osama Abdel Raouf El-Shazly",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789778241730",
+"isbn_source": "web:adambookshop.com"
 },
 {
 "id": "1688617457",
@@ -3005,7 +3159,9 @@
 "author_en": "Marcel Proust",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789922220888",
+"isbn_source": "nss-book:unique-title"
 },
 {
 "id": "205404200",
@@ -3038,7 +3194,9 @@
 "author_en": "Kip Thorne",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789777654074",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "2108306852",
@@ -3071,7 +3229,9 @@
 "author_en": "Jim Baggott",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789777654234",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "11436157",
@@ -3106,7 +3266,9 @@
 "author_en": "Leo Tolstoy",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789777651318",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1867834736",
@@ -3140,7 +3302,9 @@
 "author_en": "Leo Tolstoy",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789777651868",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1410433374",
@@ -3170,7 +3334,9 @@
 "author_en": "Fredric Brown",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789777651707",
+"isbn_source": "web:samawy.com"
 },
 {
 "id": "1792682240",
@@ -3203,7 +3369,9 @@
 "author_en": "Pearl S. Buck",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789777651325",
+"isbn_source": "web:bookleaks.com"
 },
 {
 "id": "893912755",
@@ -3232,7 +3400,9 @@
 "author_en": "Pearl S. Buck",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789777651431",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1762370052",
@@ -3297,7 +3467,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786144661697",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1163729557",
@@ -3329,7 +3501,9 @@
 "author_en": "Konstantin Paustovsky",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789933676025",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1191506673",
@@ -3362,7 +3536,9 @@
 "author_en": "Don DeLillo",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9782843061561",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "839768132",
@@ -3393,7 +3569,9 @@
 "author_en": "Bertrand Russell",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789777650922",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "608136450",
@@ -3425,7 +3603,9 @@
 "author_en": "Charles Lamb",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789775217363",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1104623179",
@@ -3459,7 +3639,9 @@
 "author_en": "Robert Greene",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789775217240",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "432607388",
@@ -3555,7 +3737,9 @@
 "author_en": "Bertrand Russell",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789776751071",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "864783642",
@@ -3586,7 +3770,9 @@
 "author_en": "Mohamed Lotfy Gomaa",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789776751521",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "1864375977",
@@ -3621,7 +3807,9 @@
 "author_en": "Johann Wolfgang von Goethe",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789778659122",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1982714989",
@@ -3654,7 +3842,9 @@
 "author_en": "Arnold Bennett",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789776751767",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "1824814574",
@@ -3684,7 +3874,9 @@
 "author_en": "Gaston Bouthoul",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789775217912",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1520820029",
@@ -3713,7 +3905,9 @@
 "author_en": "Dale Carnegie",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9787111124849",
+"isbn_source": "booksle:publisher/author match"
 },
 {
 "id": "998590679",
@@ -3857,7 +4051,9 @@
 "author_en": "Napoleon Hill",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9780470411568",
+"isbn_source": "web:betterworldbooks.com"
 },
 {
 "id": "1731801220",
@@ -3916,7 +4112,9 @@
 "author_en": "Napoleon Hill",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9798539993580",
+"isbn_source": "booksle:publisher/author match"
 },
 {
 "id": "1481371685",
@@ -4091,7 +4289,9 @@
 "author_en": "Erich Fromm",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9781480402447",
+"isbn_source": "booksle:publisher/author match"
 },
 {
 "id": "1099601723",
@@ -4149,7 +4349,9 @@
 "author_en": "Jane Austen",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789922691572",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "497742563",
@@ -4206,7 +4408,9 @@
 "author_en": "Carley Fortune",
 "author_country": "كندا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9788466674799",
+"isbn_source": "booksle:publisher/author match"
 },
 {
 "id": "2043334766",
@@ -4263,7 +4467,9 @@
 "author_en": "Emily Henry",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9780241989524",
+"isbn_source": "booksle:publisher/author match"
 },
 {
 "id": "446593461",
@@ -4350,7 +4556,9 @@
 "author_en": "Emily Brontë",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789922691695",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "1411419972",
@@ -4437,7 +4645,9 @@
 "author_en": "Osamu Dazai",
 "author_country": "اليابان",
 "orig_lang": "ja"
-}
+},
+"isbn13": "9780811204811",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "1880472371",
@@ -4534,7 +4744,9 @@
 "author_en": "Alex Michaelides",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9781250304452",
+"isbn_source": "booksle:publisher/author match"
 },
 {
 "id": "1290860673",
@@ -4564,7 +4776,9 @@
 "author_en": "José Saramago",
 "author_country": "البرتغال",
 "orig_lang": "pt"
-}
+},
+"isbn13": "9789922605524",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "339841347",
@@ -4632,7 +4846,9 @@
 "author_en": "Alberto Manguel",
 "author_country": "الأرجنتين",
 "orig_lang": "es"
-}
+},
+"isbn13": "9786144258569",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "195717192",
@@ -4723,7 +4939,9 @@
 "author_en": "Mohamed Ait Hanna",
 "author_country": "المغرب",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789921775617",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "2005607006",
@@ -4756,7 +4974,9 @@
 "author_en": "Ghada al-Samman",
 "author_country": "سوريا",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789922743066",
+"isbn_source": "nss-book:unique-title"
 },
 {
 "id": "1021251586",
@@ -4789,7 +5009,9 @@
 "author_en": "José Eduardo Agualusa",
 "author_country": "أنغولا",
 "orig_lang": "pt"
-}
+},
+"isbn13": "9789921712650",
+"isbn_source": "web:arabiyanetwork.ma"
 },
 {
 "id": "229777096",
@@ -4819,7 +5041,9 @@
 "author_en": "Khaled Hosseini",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789992178966",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "1354989533",
@@ -4848,7 +5072,9 @@
 "author_en": "Arnold Bennett",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921723120",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "983694245",
@@ -4878,7 +5104,9 @@
 "author_en": "Diana Wynne Jones",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921775273",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1726438502",
@@ -4911,7 +5139,9 @@
 "author_en": "Yan Lianke",
 "author_country": "الصين",
 "orig_lang": "zh"
-}
+},
+"isbn13": "9789921723557",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "978372691",
@@ -4944,7 +5174,9 @@
 "author_en": "Buthaina Al Essa",
 "author_country": "الكويت",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789921775044",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "251607936",
@@ -4977,7 +5209,9 @@
 "author_en": "Mohamed Ait Hanna",
 "author_country": "المغرب",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789921775587",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1321701819",
@@ -5012,7 +5246,9 @@
 "author_en": "Peter Fleming",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921723663",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "2143621046",
@@ -5047,7 +5283,9 @@
 "author_en": "Yasunari Kawabata",
 "author_country": "اليابان",
 "orig_lang": "ja"
-}
+},
+"isbn13": "9789921775532",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "598242936",
@@ -5082,7 +5320,9 @@
 "author_en": "Yasunari Kawabata",
 "author_country": "اليابان",
 "orig_lang": "ja"
-}
+},
+"isbn13": "9789921775525",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1387080542",
@@ -5115,7 +5355,9 @@
 "author_en": "Jean Webster",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921723045",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "2053174596",
@@ -5180,7 +5422,9 @@
 "author_en": "Benoît Detertre",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789983833867",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "698691968",
@@ -5213,7 +5457,9 @@
 "author_en": "Frances Hodgson Burnett",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921723243",
+"isbn_source": "web:kinokuniya.ae"
 },
 {
 "id": "943136077",
@@ -5247,7 +5493,9 @@
 "author_en": "L. Frank Baum",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789996698996",
+"isbn_source": "web:lmind.sa"
 },
 {
 "id": "1705697298",
@@ -5282,7 +5530,9 @@
 "author_en": "J. M. Barrie",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921723083",
+"isbn_source": "web:opac.misralgadeda.org"
 },
 {
 "id": "1281483057",
@@ -5316,7 +5566,9 @@
 "author_en": "Louisa May Alcott",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921723823",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "334367193",
@@ -5349,7 +5601,9 @@
 "author_en": "Eleanor H. Porter",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921723250",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1014724133",
@@ -5382,7 +5636,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "it"
-}
+},
+"isbn13": "9789921723632",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "65117901",
@@ -5449,7 +5705,9 @@
 "author_en": "Bram Stoker",
 "author_country": "أيرلندا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921723229",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "103243368",
@@ -5589,7 +5847,8 @@
 "author_en": "Leonid Barkhudarov",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "12276201",
@@ -5616,7 +5875,9 @@
 "author_en": "Lisa Zunshine",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786144661499",
+"isbn_source": "web:archive.org"
 },
 {
 "id": "1909615073",
@@ -5776,7 +6037,9 @@
 "author_en": "Julien Benda",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9786144660799",
+"isbn_source": "web:ar.wikipedia.org"
 },
 {
 "id": "844731662",
@@ -5857,7 +6120,9 @@
 "author_en": "Peter Sloterdijk",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9786144661369",
+"isbn_source": "web:boukultra.com"
 },
 {
 "id": "763951920",
@@ -5911,7 +6176,9 @@
 "author_en": "Hannah Arendt",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9786144660331",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "805911249",
@@ -5938,7 +6205,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786144660850",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "2097590212",
@@ -5965,7 +6234,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786144661079",
+"isbn_source": "web:archive.org"
 },
 {
 "id": "439546474",
@@ -5992,7 +6263,9 @@
 "author_en": "Roddy Doyle",
 "author_country": "أيرلندا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789773139476",
+"isbn_source": "saqfbooks:fuzzy-match"
 },
 {
 "id": "784065305",
@@ -6046,7 +6319,9 @@
 "author_en": "Rachel Cusk",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789773139377",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1807181836",
@@ -6294,7 +6569,9 @@
 ],
 "dif": "متوسط",
 "len": "متوسط"
-}
+},
+"isbn13": "9789773138370",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "270062945",
@@ -6329,7 +6606,9 @@
 "author_en": "Edgar Allan Poe",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789953894058",
+"isbn_source": "nss-book:fuzzy-match"
 },
 {
 "id": "1775280538",
@@ -6391,7 +6670,9 @@
 "author_en": "Albert Camus",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789953893747",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "460711231",
@@ -6418,7 +6699,9 @@
 "author_en": "Kyung-sook Shin",
 "author_country": "كوريا الجنوبية",
 "orig_lang": "ko"
-}
+},
+"isbn13": "9789773138455",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1176219701",
@@ -6478,7 +6761,9 @@
 "author_en": "Stephen King",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789773138806",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "294675705",
@@ -6506,7 +6791,9 @@
 "author_en": "George MacDonald",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789773139056",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1136976356",
@@ -6595,7 +6882,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789773137496",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "553029248",
@@ -6652,7 +6941,9 @@
 "author_en": "José Eduardo Agualusa",
 "author_country": "أنغولا",
 "orig_lang": "pt"
-}
+},
+"isbn13": "9789921712216",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "825294608",
@@ -6709,7 +7000,9 @@
 "author_en": "Marc-Uwe Kling",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789921712612",
+"isbn_source": "nss-book:fuzzy-match"
 },
 {
 "id": "1211772704",
@@ -6736,7 +7029,9 @@
 "author_en": "Marc-Uwe Kling",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789921712063",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1770804937",
@@ -6822,7 +7117,9 @@
 "author_en": "Héctor Aguilar Camín",
 "author_country": "المكسيك",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789921712582",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "482513685",
@@ -6879,7 +7176,9 @@
 "author_en": "Christy Lefteri",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921712315",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "478836426",
@@ -6906,7 +7205,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789921712322",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "263904508",
@@ -6936,7 +7237,9 @@
 "author_en": "Guy de Maupassant",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789921712513",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "473131407",
@@ -6966,7 +7269,9 @@
 "author_en": "Algernon Blackwood",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921712339",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "750118746",
@@ -7174,7 +7479,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789776902794",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1056799661",
@@ -7382,7 +7689,9 @@
 "author_en": "Maurice Leblanc",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789778241204",
+"isbn_source": "nss-book:unique-title"
 },
 {
 "id": "441482545",
@@ -7439,7 +7748,9 @@
 "author_en": "Amr Abdelhamid",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789776542389",
+"isbn_source": "web:asrud.com"
 },
 {
 "id": "1269696623",
@@ -7466,7 +7777,9 @@
 "author_en": "Amr Abdelhamid",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789776541603",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "1513673524",
@@ -7608,7 +7921,9 @@
 "author_en": "Kass Morgan",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789779922317",
+"isbn_source": "web:archive.org"
 },
 {
 "id": "2098898656",
@@ -7692,7 +8007,9 @@
 "author_en": "James Dashner",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789776902664",
+"isbn_source": "web:archive.org"
 },
 {
 "id": "1852840675",
@@ -7724,7 +8041,9 @@
 "author_en": "James Dashner",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789776902725",
+"isbn_source": "web:archive.org"
 },
 {
 "id": "179731116",
@@ -7782,7 +8101,9 @@
 "author_en": "James Dashner",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789776902749",
+"isbn_source": "web:archive.org"
 },
 {
 "id": "291811757",
@@ -7814,7 +8135,9 @@
 "author_en": "Victoria Aveyard",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778202359",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "447799902",
@@ -7871,7 +8194,9 @@
 "author_en": "Amr Abdelhamid",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789776541054",
+"isbn_source": "web:opac.misralgadeda.org"
 },
 {
 "id": "1030352484",
@@ -7898,7 +8223,9 @@
 "author_en": "Amr Abdelhamid",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789779920870",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "2100315167",
@@ -7928,7 +8255,9 @@
 "author_en": "Maurice Leblanc",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789921730708",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "681036131",
@@ -8053,7 +8382,9 @@
 "author_en": "Hannah Arendt",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9786140321120",
+"isbn_source": "web:al-balsam.com"
 },
 {
 "id": "1732792952",
@@ -8086,7 +8417,9 @@
 "author_en": "Alberto Manguel",
 "author_country": "الأرجنتين",
 "orig_lang": "es"
-}
+},
+"isbn13": "9781855165489",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "2080025648",
@@ -8119,7 +8452,9 @@
 "author_en": "Abdo Khal",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786144258125",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1862801040",
@@ -8150,7 +8485,9 @@
 "author_en": "Mohammed Hasan Alwan",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9781855164918",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1908600195",
@@ -8180,7 +8517,9 @@
 "author_en": "Abdo Khal",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9781855168831",
+"isbn_source": "ladksa:unique-title"
 },
 {
 "id": "208426356",
@@ -8211,7 +8550,9 @@
 "author_en": "Mohammed Hasan Alwan",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9781855163294",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "377524133",
@@ -8282,7 +8623,9 @@
 "author_en": "F. Scott Fitzgerald",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789776467491",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1944559549",
@@ -8317,7 +8660,9 @@
 "author_en": "Ogai Mori",
 "author_country": "اليابان",
 "orig_lang": "ja"
-}
+},
+"isbn13": "9786338330200",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "929451337",
@@ -8416,7 +8761,9 @@
 "author_en": "Christa Wolf",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789776743243",
+"isbn_source": "web:alkarmabooks.com"
 },
 {
 "id": "796980094",
@@ -8450,7 +8797,9 @@
 "author_en": "Stanisław Lem",
 "author_country": "بولندا",
 "orig_lang": "pl"
-}
+},
+"isbn13": "9789776743540",
+"isbn_source": "web:alkarmabooks.com"
 },
 {
 "id": "1304263009",
@@ -8484,7 +8833,9 @@
 "author_en": "Neil Gaiman",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789776743465",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "283337934",
@@ -8519,7 +8870,9 @@
 "author_en": "Shari Lapena",
 "author_country": "كندا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789776743687",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1930163295",
@@ -8554,7 +8907,9 @@
 "author_en": "Ruth Ware",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789776743793",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "749221884",
@@ -8612,7 +8967,9 @@
 "author_en": "Chuck Palahniuk",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778648027",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1641575769",
@@ -8639,7 +8996,9 @@
 "author_en": "Claire Keegan",
 "author_country": "أيرلندا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789776743823",
+"isbn_source": "web:alifstores.com"
 },
 {
 "id": "322598293",
@@ -8701,7 +9060,9 @@
 "author_en": "Emil Cioran",
 "author_country": "رومانيا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789922630168",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "2116727230",
@@ -8731,7 +9092,9 @@
 "author_en": "Emil Cioran",
 "author_country": "رومانيا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789933354251",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1132750061",
@@ -8765,7 +9128,9 @@
 "author_en": "Emil Cioran",
 "author_country": "رومانيا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789933350819",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1997655668",
@@ -8798,7 +9163,9 @@
 "author_en": "Mario Vargas Llosa",
 "author_country": "البيرو",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789922630724",
+"isbn_source": "nss-book:fuzzy-match"
 },
 {
 "id": "197406699",
@@ -8831,7 +9198,9 @@
 "author_en": "Martin Heidegger",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9783899302516",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "193790632",
@@ -8861,7 +9230,9 @@
 "author_en": "Rumi",
 "author_country": "إيران",
 "orig_lang": "fa"
-}
+},
+"isbn13": "9789933353810",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1304861069",
@@ -8892,7 +9263,9 @@
 "author_en": "Ghassan Kanafani",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786589097860",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1802823467",
@@ -8921,7 +9294,9 @@
 "author_en": "George Orwell",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789922623078",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1962806367",
@@ -8952,7 +9327,9 @@
 "author_en": "Sigmund Freud",
 "author_country": "النمسا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789921723311",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "1167465384",
@@ -8985,7 +9362,9 @@
 "author_en": "Sigmund Freud",
 "author_country": "النمسا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789921723052",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "26091087",
@@ -9018,7 +9397,9 @@
 "author_en": "Oscar Wilde",
 "author_country": "أيرلندا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789922623016",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "1034994269",
@@ -9047,7 +9428,9 @@
 "author_en": "Joseph Campbell",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921775198",
+"isbn_source": "web:arabiyanetwork.ma"
 },
 {
 "id": "959587571",
@@ -9076,7 +9459,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789933676506",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "339615063",
@@ -9109,7 +9494,9 @@
 "author_en": "Lutfiya al-Dulaimi",
 "author_country": "العراق",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9782843092169",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "250227822",
@@ -9143,7 +9530,9 @@
 "author_en": "Badr Shakir al-Sayyab",
 "author_country": "العراق",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789922634821",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1287206007",
@@ -9172,7 +9561,9 @@
 "author_en": "Lydia Chukovskaya",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789922671871",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "615468302",
@@ -9203,7 +9594,9 @@
 "author_en": "Muhammad Kurd Ali",
 "author_country": "سوريا",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789922643373",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1774582521",
@@ -9238,7 +9631,9 @@
 "author_en": "Anne Brontë",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789922643847",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "2120120212",
@@ -9273,7 +9668,9 @@
 "author_en": "Malin Persson Giolito",
 "author_country": "السويد",
 "orig_lang": "sv"
-}
+},
+"isbn13": "9789922671345",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "835416573",
@@ -9302,7 +9699,9 @@
 "author_en": "Maxim Gorky",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789922607108",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "824526967",
@@ -9337,7 +9736,9 @@
 "author_en": "Jane Austen",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789922634289",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1769123624",
@@ -9368,7 +9769,9 @@
 "author_en": "Gustave Le Bon",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789922607610",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "2047138023",
@@ -9403,7 +9806,9 @@
 "author_en": "Jane Austen",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789922634340",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "1602020898",
@@ -9438,7 +9843,9 @@
 "author_en": "Arthur Conan Doyle",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9781773225227",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "507113624",
@@ -9470,7 +9877,9 @@
 "author_en": "Yangsze Choo",
 "author_country": "ماليزيا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789922634111",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1834341566",
@@ -9505,7 +9914,9 @@
 "author_en": "Kenneth Grahame",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789922634517",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "2079808615",
@@ -9540,7 +9951,9 @@
 "author_en": "Sun Tzu",
 "author_country": "الصين",
 "orig_lang": "zh"
-}
+},
+"isbn13": "9781773220055",
+"isbn_source": "nss-book:fuzzy-match"
 },
 {
 "id": "29436402",
@@ -9575,7 +9988,9 @@
 "author_en": "Robert Greene",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789922607054",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "221732226",
@@ -9608,7 +10023,9 @@
 "author_en": "May Ziadeh",
 "author_country": "لبنان",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789922634357",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1099977481",
@@ -9641,7 +10058,9 @@
 "author_en": "Marcel Proust",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789922607412",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1438787581",
@@ -9674,7 +10093,9 @@
 "author_en": "Franz Kafka",
 "author_country": "التشيك",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789776751774",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "818844276",
@@ -9704,7 +10125,9 @@
 "author_en": "Gustave Le Bon",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789922607894",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1903703913",
@@ -9735,7 +10158,9 @@
 "author_en": "Sylvia Plath",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789922623870",
+"isbn_source": "ladksa:unique-title"
 },
 {
 "id": "772449190",
@@ -9768,7 +10193,9 @@
 "author_en": "Durjoy Datta",
 "author_country": "الهند",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789922607863",
+"isbn_source": "web:arabicbookshop.net"
 },
 {
 "id": "1817570926",
@@ -9800,7 +10227,9 @@
 "author_en": "Stefan Zweig",
 "author_country": "النمسا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789922607603",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "455420404",
@@ -9835,7 +10264,9 @@
 "author_en": "Henry James",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789922643809",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1161199475",
@@ -9868,7 +10299,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789922634401",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "170306447",
@@ -9902,7 +10335,9 @@
 "author_en": "Virginia Woolf",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789922623924",
+"isbn_source": "nss-book:fuzzy-match"
 },
 {
 "id": "1274393488",
@@ -9937,7 +10372,9 @@
 "author_en": "Voltaire",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789922634210",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "2068329645",
@@ -9969,7 +10406,9 @@
 "author_en": "René Descartes",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789922607191",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "267312892",
@@ -10002,7 +10441,9 @@
 "author_en": "Helene Hanff",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789933540814",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1807376558",
@@ -10032,7 +10473,9 @@
 "author_en": "Tove Jansson",
 "author_country": "فنلندا",
 "orig_lang": "sv"
-}
+},
+"isbn13": "9789933641344",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "773370429",
@@ -10064,7 +10507,9 @@
 "author_en": "Bertrand Russell",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789933540029",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1832927886",
@@ -10095,7 +10540,9 @@
 "author_en": "Svetlana Alexievich",
 "author_country": "بيلاروسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789933540098",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "47403173",
@@ -10125,7 +10572,9 @@
 "author_en": "Svetlana Alexievich",
 "author_country": "بيلاروسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789933540364",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1185557180",
@@ -10157,7 +10606,9 @@
 "author_en": "Antonio Skármeta",
 "author_country": "تشيلي",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789933540562",
+"isbn_source": "web:al-balsam.com"
 },
 {
 "id": "381481223",
@@ -10184,7 +10635,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "hu"
-}
+},
+"isbn13": "9789933540968",
+"isbn_source": "web:everand.com"
 },
 {
 "id": "267661767",
@@ -10217,7 +10670,9 @@
 "author_en": "Antonio Skármeta",
 "author_country": "تشيلي",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789933641030",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "648496468",
@@ -10244,7 +10699,9 @@
 "author_en": "Yusra Mardini",
 "author_country": "سوريا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789933641184",
+"isbn_source": "web:everand.com"
 },
 {
 "id": "1024176114",
@@ -10277,7 +10734,9 @@
 "author_en": "Georgi Markov",
 "author_country": "بلغاريا",
 "orig_lang": "bg"
-}
+},
+"isbn13": "9789933641221",
+"isbn_source": "web:arabiyanetwork.ma"
 },
 {
 "id": "562287168",
@@ -10310,7 +10769,9 @@
 "author_en": "Daniel Kehlmann",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789933641054",
+"isbn_source": "web:bookfanar.com"
 },
 {
 "id": "719258225",
@@ -10341,7 +10802,9 @@
 "author_en": "Alejo Carpentier",
 "author_country": "كوبا",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789933641283",
+"isbn_source": "web:everand.com"
 },
 {
 "id": "1776538972",
@@ -10374,7 +10837,9 @@
 "author_en": "Roy Jacobsen",
 "author_country": "النرويج",
 "orig_lang": "no"
-}
+},
+"isbn13": "9789933641443",
+"isbn_source": "web:bookfanar.com"
 },
 {
 "id": "958495781",
@@ -10407,7 +10872,9 @@
 "author_en": "Antonio Skármeta",
 "author_country": "تشيلي",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789933641139",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1181548586",
@@ -10440,7 +10907,9 @@
 "author_en": "Pierce Brown",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789933641733",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1109888907",
@@ -10473,7 +10942,9 @@
 "author_en": "Neil deGrasse Tyson",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789933641337",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "528311566",
@@ -10506,7 +10977,9 @@
 "author_en": "Eduardo Galeano",
 "author_country": "الأوروغواي",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789933641764",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1777988359",
@@ -10538,7 +11011,9 @@
 "author_en": "Franz Kafka",
 "author_country": "التشيك",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789921723014",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1308141818",
@@ -10572,7 +11047,9 @@
 "author_en": "Franz Kafka",
 "author_country": "التشيك",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789921723021",
+"isbn_source": "web:everand.com"
 },
 {
 "id": "479101658",
@@ -10634,7 +11111,9 @@
 "author_en": "Zaki Naguib Mahmoud",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789770934722",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "803450081",
@@ -10667,7 +11146,9 @@
 "author_en": "Zaki Naguib Mahmoud",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789770933039",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "901544572",
@@ -10731,7 +11212,9 @@
 "author_en": "Ahmed Amin",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789777952194",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "524386358",
@@ -10761,7 +11244,9 @@
 "author_en": "Abdelwahab Elmessiri",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789770927748",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1631337101",
@@ -10790,7 +11275,9 @@
 "author_en": "Mourid Barghouti",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789770931554",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1057134934",
@@ -10825,7 +11312,9 @@
 "author_en": "Anton Chekhov",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789770931653",
+"isbn_source": "web:goodreads.com"
 },
 {
 "id": "855843119",
@@ -10858,7 +11347,9 @@
 "author_en": "William Shakespeare",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789770931738",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "94611331",
@@ -10953,7 +11444,9 @@
 "author_en": "Orhan Pamuk",
 "author_country": "تركيا",
 "orig_lang": "tr"
-}
+},
+"isbn13": "9789770933831",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1153915222",
@@ -10985,7 +11478,9 @@
 "author_en": "Abdelwahab Elmessiri",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789770930502",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "732947985",
@@ -11079,7 +11574,9 @@
 "author_en": "Orhan Pamuk",
 "author_country": "تركيا",
 "orig_lang": "tr"
-}
+},
+"isbn13": "9789770935934",
+"isbn_source": "web:arabiyanetwork.ma"
 },
 {
 "id": "1501531207",
@@ -11112,7 +11609,9 @@
 "author_en": "Orhan Pamuk",
 "author_country": "تركيا",
 "orig_lang": "tr"
-}
+},
+"isbn13": "9789770937716",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1349582326",
@@ -11144,7 +11643,9 @@
 "author_en": "Anton Chekhov",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789770925256",
+"isbn_source": "konooz:fuzzy-match"
 },
 {
 "id": "1035085502",
@@ -11175,7 +11676,9 @@
 "author_en": "Radwa Ashour",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789770932636",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1420056398",
@@ -11205,7 +11708,9 @@
 "author_en": "Abdelwahab Elmessiri",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789770909942",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "432884555",
@@ -11237,7 +11742,9 @@
 "author_en": "Abdelwahab Elmessiri",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789770923733",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "287234309",
@@ -11269,7 +11776,9 @@
 "author_en": "Abdelwahab Elmessiri",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789770908341",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1997917418",
@@ -11301,7 +11810,9 @@
 "author_en": "Abdelwahab Elmessiri",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789770908327",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1185050814",
@@ -11334,7 +11845,9 @@
 "author_en": "Abdelwahab Elmessiri",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789770912850",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1181439091",
@@ -11403,7 +11916,9 @@
 "author_en": "Orhan Pamuk",
 "author_country": "تركيا",
 "orig_lang": "tr"
-}
+},
+"isbn13": "9789770935941",
+"isbn_source": "web:arabiyanetwork.ma"
 },
 {
 "id": "311346914",
@@ -11436,7 +11951,9 @@
 "author_en": "Orhan Pamuk",
 "author_country": "تركيا",
 "orig_lang": "tr"
-}
+},
+"isbn13": "9789770933664",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "1217466953",
@@ -11466,7 +11983,9 @@
 "author_en": "Ali al-Wardi",
 "author_country": "العراق",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789933521295",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1843367616",
@@ -11496,7 +12015,9 @@
 "author_en": "Ali al-Wardi",
 "author_country": "العراق",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789933493820",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "509566737",
@@ -11555,7 +12076,9 @@
 "author_en": "Gerald de Gaury",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789933521448",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1608866176",
@@ -11587,7 +12110,9 @@
 "author_en": "Charles Dickens",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786589079453",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "2096129134",
@@ -11689,7 +12214,9 @@
 "author_en": "Victor Hugo",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9786589098829",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1255054431",
@@ -11723,7 +12250,9 @@
 "author_en": "Fyodor Dostoevsky",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9786589095507",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "442187875",
@@ -11824,7 +12353,9 @@
 "author_en": "Ernest Hemingway",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786589079446",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1145714167",
@@ -11919,7 +12450,9 @@
 "author_en": "Fyodor Dostoevsky",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9786589090366",
+"isbn_source": "web:abcbooksllc.com"
 },
 {
 "id": "2111890514",
@@ -11948,7 +12481,9 @@
 "author_en": "Alice Walker",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778243086",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "764275141",
@@ -12041,7 +12576,9 @@
 "author_en": "Mahmoud Darwish",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789950385139",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "2028879303",
@@ -12070,7 +12607,9 @@
 "author_en": "Mahmoud Darwish",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789950385146",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "2004833107",
@@ -12126,7 +12665,9 @@
 "author_en": "Mahmoud Darwish",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789950385375",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "2021285754",
@@ -12155,7 +12696,9 @@
 "author_en": "Mahmoud Darwish",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789950385122",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "491812812",
@@ -12188,7 +12731,9 @@
 "author_en": "Nikolai Berdyaev",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789921774542",
+"isbn_source": "web:storytel.com"
 },
 {
 "id": "1371235226",
@@ -12221,7 +12766,9 @@
 "author_en": "Stefan Zweig",
 "author_country": "النمسا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789921774528",
+"isbn_source": "web:indigo.ca"
 },
 {
 "id": "1271959360",
@@ -12314,7 +12861,9 @@
 "author_en": "Buthaina Al Essa",
 "author_country": "الكويت",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786140126664",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1967006599",
@@ -12414,7 +12963,9 @@
 "author_en": "Stephen King",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140134928",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "2016707943",
@@ -12448,7 +12999,9 @@
 "author_en": "Stephen King",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140131170",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "909214179",
@@ -12482,7 +13035,9 @@
 "author_en": "Stephen King",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140131910",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1261637549",
@@ -12514,7 +13069,9 @@
 "author_en": "Stephen King",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140130135",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1139082983",
@@ -12609,7 +13166,9 @@
 "author_en": "Stephen King",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140129689",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "893487223",
@@ -12644,7 +13203,9 @@
 "author_en": "Henry James",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921774047",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "2111791032",
@@ -12677,7 +13238,9 @@
 "author_en": "Hermann Hesse",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789921774023",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "626728219",
@@ -12712,7 +13275,9 @@
 "author_en": "Stephen King",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140129146",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1420420675",
@@ -12746,7 +13311,9 @@
 "author_en": "Stephen King",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140125001",
+"isbn_source": "web:fergianibooks.com"
 },
 {
 "id": "964179228",
@@ -12780,7 +13347,9 @@
 "author_en": "Kate Chopin",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921774139",
+"isbn_source": "web:goodreads.com"
 },
 {
 "id": "1015169711",
@@ -12815,7 +13384,9 @@
 "author_en": "Stephen King",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140124301",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1927320638",
@@ -12846,7 +13417,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789921774108",
+"isbn_source": "web:library.sharjahart.org"
 },
 {
 "id": "2012304479",
@@ -12880,7 +13453,9 @@
 "author_en": "Stephen King",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140123847",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1831898448",
@@ -12913,7 +13488,9 @@
 "author_en": "Stephen King",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140126169",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1857720772",
@@ -12948,7 +13525,9 @@
 "author_en": "Stephen King",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140127241",
+"isbn_source": "web:arabiyanetwork.ma"
 },
 {
 "id": "1639121771",
@@ -12983,7 +13562,9 @@
 "author_en": "Stephen King",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140112711",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "2059305269",
@@ -13012,7 +13593,9 @@
 "author_en": "Sandra Blakeslee",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786039135289",
+"isbn_source": "web:catalog.fondation.org.ma:81"
 },
 {
 "id": "1246443001",
@@ -13047,7 +13630,9 @@
 "author_en": "Stephen King",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140110243",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "2138055691",
@@ -13081,7 +13666,9 @@
 "author_en": "Bertrand Russell",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786039126621",
+"isbn_source": "web:isbnsearch.org"
 },
 {
 "id": "1225139913",
@@ -13108,7 +13695,9 @@
 "author_en": "Perry Anderson",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786038387269",
+"isbn_source": "web:daroueya.com"
 },
 {
 "id": "1817190336",
@@ -13137,7 +13726,9 @@
 "author_en": "Ibrahim Nasrallah",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786140103993",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "258246744",
@@ -13171,7 +13762,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786039149897",
+"isbn_source": "web:daroueya.com"
 },
 {
 "id": "825729136",
@@ -13206,7 +13799,9 @@
 "author_en": "Karen M. McManus",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140128637",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1018233494",
@@ -13238,7 +13833,9 @@
 "author_en": "Karen M. McManus",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140132214",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "371794129",
@@ -13273,7 +13870,9 @@
 "author_en": "Karen M. McManus",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140134836",
+"isbn_source": "web:centrepointstores.com"
 },
 {
 "id": "1869718128",
@@ -13306,7 +13905,9 @@
 "author_en": "Hwang Sok-yong",
 "author_country": "كوريا الجنوبية",
 "orig_lang": "ko"
-}
+},
+"isbn13": "9786140128408",
+"isbn_source": "web:aspbooks.com"
 },
 {
 "id": "952666091",
@@ -13340,7 +13941,9 @@
 "author_en": "John Grisham",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140134973",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "966377262",
@@ -13375,7 +13978,9 @@
 "author_en": "Arnaldur Indriðason",
 "author_country": "أيسلندا",
 "orig_lang": "is"
-}
+},
+"isbn13": "9786140102958",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "924251490",
@@ -13408,7 +14013,9 @@
 "author_en": "Cynthia Swanson",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140124578",
+"isbn_source": "web:store.alkitab.com"
 },
 {
 "id": "569644802",
@@ -13437,7 +14044,9 @@
 "author_en": "Noam Chomsky",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140130906",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "904912555",
@@ -13466,7 +14075,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "tr"
-}
+},
+"isbn13": "9786140107052",
+"isbn_source": "web:arabiyanetwork.ma"
 },
 {
 "id": "721226850",
@@ -13497,7 +14108,9 @@
 "author_en": "Rasha Adly",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786140122680",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "89925147",
@@ -13529,7 +14142,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140113152",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "335523276",
@@ -13561,7 +14176,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140113169",
+"isbn_source": "web:arabicbookshop.net"
 },
 {
 "id": "113658511",
@@ -13594,7 +14211,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140113053",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "598463702",
@@ -13626,7 +14245,9 @@
 "author_en": "Suzanne Collins",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789953879857",
+"isbn_source": "web:dumyah.com"
 },
 {
 "id": "1069262639",
@@ -13653,7 +14274,9 @@
 "author_en": "Zygmunt Bauman",
 "author_country": "بولندا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786038387030",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "641440643",
@@ -13684,7 +14307,9 @@
 "author_en": "Daniel Cohen",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9786038387283",
+"isbn_source": "web:catalog.fondation.org.ma:81"
 },
 {
 "id": "892403043",
@@ -13718,7 +14343,9 @@
 "author_en": "Ayn Rand",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9780976773665",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "1537790950",
@@ -13780,7 +14407,9 @@
 "author_en": "Anne Dufourmantelle",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9786039186984",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "320857238",
@@ -13845,7 +14474,9 @@
 "author_en": "Pino Cacucci",
 "author_country": "إيطاليا",
 "orig_lang": "it"
-}
+},
+"isbn13": "9786039149828",
+"isbn_source": "web:unibookom.com"
 },
 {
 "id": "447407056",
@@ -13878,7 +14509,9 @@
 "author_en": "Arthur Schopenhauer",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9786030303984",
+"isbn_source": "web:hiber.om"
 },
 {
 "id": "1941592116",
@@ -13909,7 +14542,9 @@
 "author_en": "Rebecca Goldstein",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786039149835",
+"isbn_source": "web:daroueya.com"
 },
 {
 "id": "2138883989",
@@ -13942,7 +14577,9 @@
 "author_en": "Jean-Paul Sartre",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9786039155195",
+"isbn_source": "web:kinokuniya.ae"
 },
 {
 "id": "1847452721",
@@ -14008,7 +14645,9 @@
 "author_en": "Emil Cioran",
 "author_country": "رومانيا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9786039147800",
+"isbn_source": "web:arabiyanetwork.ma"
 },
 {
 "id": "742074693",
@@ -14042,7 +14681,9 @@
 "author_en": "Bertrand Russell",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786039126638",
+"isbn_source": "web:arabiyanetwork.ma"
 },
 {
 "id": "1567728563",
@@ -14102,7 +14743,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "es"
-}
+},
+"isbn13": "9786039181088",
+"isbn_source": "web:hiber.om"
 },
 {
 "id": "1588374500",
@@ -14225,7 +14868,9 @@
 "author_en": "Ayn Rand",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9782844097620",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1831584766",
@@ -14254,7 +14899,9 @@
 "author_en": "Raed Al-Eid",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786039102953",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "354657048",
@@ -14315,7 +14962,9 @@
 "author_en": "John Fante",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789938880502",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "657343839",
@@ -14346,7 +14995,9 @@
 "author_en": "John Fante",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789938880526",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1670926966",
@@ -14375,7 +15026,9 @@
 "author_en": "John Fante",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789938833447",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "184819665",
@@ -14587,7 +15240,9 @@
 "author_en": "Hermann Hesse",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9781947836181",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "1524345483",
@@ -14652,7 +15307,9 @@
 "author_en": "John Williams",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789938880397",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1277565979",
@@ -14744,7 +15401,9 @@
 "author_en": "Ashraf El-Ashmawi",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789777952989",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1261318597",
@@ -14779,7 +15438,9 @@
 "author_en": "Homer",
 "author_country": "اليونان",
 "orig_lang": "el"
-}
+},
+"isbn13": "9789774277818",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "610604920",
@@ -14846,7 +15507,9 @@
 "author_en": "Yusuf Karam",
 "author_country": "لبنان",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789772937677",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "446881474",
@@ -14915,7 +15578,9 @@
 "author_en": "Arnaldur Indriðason",
 "author_country": "أيسلندا",
 "orig_lang": "is"
-}
+},
+"isbn13": "9786140102446",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "545041501",
@@ -14948,7 +15613,9 @@
 "author_en": "Muhammad Farid Bey",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789777953993",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "2138354311",
@@ -14981,7 +15648,9 @@
 "author_en": "Muhammad al-Khudari Bey",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789777952637",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "28133753",
@@ -15015,7 +15684,9 @@
 "author_en": "Dan Brown",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789953299082",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "1453090197",
@@ -15114,7 +15785,9 @@
 "author_en": "Stanley Lane-Poole",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789777953955",
+"isbn_source": "web:catalog.fondation.org.ma:81"
 },
 {
 "id": "1725945445",
@@ -15176,7 +15849,9 @@
 "author_en": "Buthaina Al Essa",
 "author_country": "الكويت",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786140119987",
+"isbn_source": "asp:match"
 },
 {
 "id": "1506822036",
@@ -15271,7 +15946,9 @@
 "author_en": "Ihsan Abdel Quddous",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789777950336",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "1233333327",
@@ -15304,7 +15981,9 @@
 "author_en": "Ghazi Algosaibi",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786144860922",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "171996215",
@@ -15334,7 +16013,9 @@
 "author_en": "Ghazi Algosaibi",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786144860663",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1460317705",
@@ -15366,7 +16047,9 @@
 "author_en": "Ghazi Algosaibi",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953361123",
+"isbn_source": "ladksa:unique-title"
 },
 {
 "id": "2121874790",
@@ -15424,7 +16107,9 @@
 "author_en": "Ghazi Algosaibi",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786144860656",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1448282031",
@@ -15457,7 +16142,9 @@
 "author_en": "Ghazi Algosaibi",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953361147",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "699652088",
@@ -15546,7 +16233,9 @@
 "author_en": "Ghazi Algosaibi",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953441320",
+"isbn_source": "ladksa:unique-title"
 },
 {
 "id": "1483352646",
@@ -15575,7 +16264,9 @@
 "author_en": "Ghazi Algosaibi",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953361130",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "838703698",
@@ -15635,7 +16326,9 @@
 "author_en": "Quentin Bell",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786144861660",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "679618416",
@@ -15668,7 +16361,9 @@
 "author_en": "Colleen Hoover",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778201680",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1381850888",
@@ -15765,7 +16460,9 @@
 "author_en": "Khawla Hamdi",
 "author_country": "تونس",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789776376441",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "512523882",
@@ -15795,7 +16492,9 @@
 "author_en": "Victoria Aveyard",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778201574",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "820012220",
@@ -15829,7 +16528,9 @@
 "author_en": "Leigh Bardugo",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778201123",
+"isbn_source": "web:everand.com"
 },
 {
 "id": "656453930",
@@ -15863,7 +16564,9 @@
 "author_en": "Adam Christopher",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778201093",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1689311662",
@@ -15962,7 +16665,9 @@
 "author_en": "Ihsan Abdel Quddous",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789777951975",
+"isbn_source": "web:everand.com"
 },
 {
 "id": "1469512782",
@@ -16227,7 +16932,9 @@
 "author_en": "Ihsan Abdel Quddous",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789777953535",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "812760055",
@@ -16321,7 +17028,9 @@
 "author_en": "Ernest Hemingway",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789777650403",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "1461730450",
@@ -16385,7 +17094,9 @@
 "author_en": "Gwenda Bond",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778200997",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "2110452920",
@@ -16413,7 +17124,9 @@
 "author_en": "Marissa Meyer",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778200904",
+"isbn_source": "web:everand.com"
 },
 {
 "id": "1844797778",
@@ -16444,7 +17157,9 @@
 "author_en": "Marissa Meyer",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778201291",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "161908629",
@@ -16478,7 +17193,9 @@
 "author_en": "Tahereh Mafi",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778202304",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "577370388",
@@ -16508,7 +17225,9 @@
 "author_en": "Tahereh Mafi",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778201109",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "2005374663",
@@ -16542,7 +17261,9 @@
 "author_en": "Tahereh Mafi",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778201536",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "599941532",
@@ -16572,7 +17293,9 @@
 "author_en": "Tahereh Mafi",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778201611",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1323722256",
@@ -16605,7 +17328,9 @@
 "author_en": "Colleen Hoover",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778201345",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "87789535",
@@ -16635,7 +17360,9 @@
 "author_en": "Colleen Hoover",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778201369",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1557232555",
@@ -16663,7 +17390,9 @@
 "author_en": "Ahmed Khaled Tawfik",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789778200270",
+"isbn_source": "web:mail.bookleaks.com"
 },
 {
 "id": "739246908",
@@ -16841,7 +17570,9 @@
 "author_en": "Halldór Laxness",
 "author_country": "أيسلندا",
 "orig_lang": "is"
-}
+},
+"isbn13": "9782843092091",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "365054309",
@@ -16873,7 +17604,9 @@
 "author_en": "Elizabeth Gilbert",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789933604394",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1197509818",
@@ -16906,7 +17639,9 @@
 "author_en": "Orhan Pamuk",
 "author_country": "تركيا",
 "orig_lang": "tr"
-}
+},
+"isbn13": "9782843090721",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "456066354",
@@ -16941,7 +17676,9 @@
 "author_en": "Orhan Pamuk",
 "author_country": "تركيا",
 "orig_lang": "tr"
-}
+},
+"isbn13": "9782843091377",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1386092066",
@@ -17006,7 +17743,9 @@
 "author_en": "C. Virgil Gheorghiu",
 "author_country": "رومانيا",
 "orig_lang": "ro"
-}
+},
+"isbn13": "9789983833935",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "200665376",
@@ -17041,7 +17780,9 @@
 "author_en": "William Faulkner",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9782843091230",
+"isbn_source": "web:ar.wikipedia.org"
 },
 {
 "id": "1116847062",
@@ -17074,7 +17815,9 @@
 "author_en": "Emad Rashad Othman",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789778240788",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "500646751",
@@ -17107,7 +17850,9 @@
 "author_en": "Emad Rashad Othman",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789778240467",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "152515949",
@@ -17140,7 +17885,9 @@
 "author_en": "Samuel Beckett",
 "author_country": "أيرلندا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789933604219",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "148383778",
@@ -17171,7 +17918,9 @@
 "author_en": "Emad Rashad Othman",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789778241693",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "838105936",
@@ -17204,7 +17953,9 @@
 "author_en": "Osama Abdel Raouf El-Shazly",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789778241068",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "445492518",
@@ -17240,7 +17991,9 @@
 "author_en": "Orhan Pamuk",
 "author_country": "تركيا",
 "orig_lang": "tr"
-}
+},
+"isbn13": "9786039216162",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "581883374",
@@ -17267,7 +18020,9 @@
 "author_en": "Anton Chekhov",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9782843090455",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "511375987",
@@ -17300,7 +18055,9 @@
 "author_en": "Malika Oufkir",
 "author_country": "المغرب",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789953689098",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1460502135",
@@ -17360,7 +18117,9 @@
 "author_en": "C. Virgil Gheorghiu",
 "author_country": "رومانيا",
 "orig_lang": "ro"
-}
+},
+"isbn13": "9789953688169",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "1102027411",
@@ -17456,7 +18215,9 @@
 "author_en": "Grazia Deledda",
 "author_country": "إيطاليا",
 "orig_lang": "it"
-}
+},
+"isbn13": "9789933926267",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "655836410",
@@ -17490,7 +18251,9 @@
 "author_en": "Leo Tolstoy",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9782843090813",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "651700159",
@@ -17554,7 +18317,9 @@
 "author_en": "Leo Tolstoy",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9782843090806",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1410773749",
@@ -17622,7 +18387,9 @@
 "author_en": "Erica Jong",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9782843091391",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "444487561",
@@ -17655,7 +18422,9 @@
 "author_en": "Peter Davison",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9782843091612",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "884020747",
@@ -17688,7 +18457,9 @@
 "author_en": "Samuel Beckett",
 "author_country": "أيرلندا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9782843091865",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "672284897",
@@ -17721,7 +18492,9 @@
 "author_en": "Samuel Beckett",
 "author_country": "أيرلندا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9782843091872",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1367781458",
@@ -17751,7 +18524,9 @@
 "author_en": "Virginia Woolf",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789933617103",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "1837986109",
@@ -17815,7 +18590,9 @@
 "author_en": "Jean-Paul Sartre",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789953894850",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "926617137",
@@ -17846,7 +18623,9 @@
 "author_en": "Jean-Paul Sartre",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789953894973",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "921494006",
@@ -17880,7 +18659,9 @@
 "author_en": "Jean-Paul Sartre",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789953895222",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "915784875",
@@ -17914,7 +18695,9 @@
 "author_en": "Rabee Jaber",
 "author_country": "لبنان",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953683201",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1967207237",
@@ -18007,7 +18790,9 @@
 "author_en": "Elena Ferrante",
 "author_country": "إيطاليا",
 "orig_lang": "it"
-}
+},
+"isbn13": "9789953895604",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1739272870",
@@ -18073,7 +18858,9 @@
 "author_en": "Edward Said",
 "author_country": "فلسطين",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789953897103",
+"isbn_source": "web:catalog.fondation.org.ma:81"
 },
 {
 "id": "820127961",
@@ -18139,7 +18926,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789933604585",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1122945560",
@@ -18172,7 +18961,9 @@
 "author_en": "Isabel Allende",
 "author_country": "تشيلي",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789953897066",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "337340363",
@@ -18205,7 +18996,9 @@
 "author_en": "Isabel Allende",
 "author_country": "تشيلي",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789953896540",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "783780696",
@@ -18238,7 +19031,9 @@
 "author_en": "Isabel Allende",
 "author_country": "تشيلي",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789953896922",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "54608594",
@@ -18273,7 +19068,9 @@
 "author_en": "Fyodor Dostoevsky",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9782843090462",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "546605563",
@@ -18304,7 +19101,9 @@
 "author_en": "Elif Shafak",
 "author_country": "تركيا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789953892405",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1097824102",
@@ -18336,7 +19135,9 @@
 "author_en": "Leo Tolstoy",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9782843090561",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "182206748",
@@ -18370,7 +19171,9 @@
 "author_en": "Elif Shafak",
 "author_country": "تركيا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789953892573",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1793884915",
@@ -18397,7 +19200,9 @@
 "author_en": "Elif Shafak",
 "author_country": "تركيا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789953892719",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1930283707",
@@ -18430,7 +19235,9 @@
 "author_en": "Stefan Zweig",
 "author_country": "النمسا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9782843056833",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1261492694",
@@ -18493,7 +19300,9 @@
 "author_en": "Leo Tolstoy",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9782843090820",
+"isbn_source": "nss-book:fuzzy-match"
 },
 {
 "id": "956035981",
@@ -18526,7 +19335,9 @@
 "author_en": "Waciny Laredj",
 "author_country": "الجزائر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953892375",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "595322977",
@@ -18559,7 +19370,9 @@
 "author_en": "Orhan Pamuk",
 "author_country": "تركيا",
 "orig_lang": "tr"
-}
+},
+"isbn13": "9789770933855",
+"isbn_source": "booksle:publisher/author match"
 },
 {
 "id": "990161305",
@@ -18592,7 +19405,9 @@
 "author_en": "Leo Tolstoy",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9782843090608",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1693480870",
@@ -18654,7 +19469,9 @@
 "author_en": "Patrick Süskind",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9782843050619",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "486325013",
@@ -18720,7 +19537,9 @@
 "author_en": "Nikolai Gogol",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9782843062315",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1768770247",
@@ -18783,7 +19602,9 @@
 "author_en": "Victor Hugo",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789938886566",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "2020589659",
@@ -18818,7 +19639,9 @@
 "author_en": "Vladimir Nabokov",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789933350956",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "916711778",
@@ -18851,7 +19674,9 @@
 "author_en": "Azar Nafisi",
 "author_country": "إيران",
 "orig_lang": "en"
-}
+},
+"isbn13": "9783899304848",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "591676344",
@@ -18884,7 +19709,9 @@
 "author_en": "Wilhelm Reich",
 "author_country": "النمسا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9783899302547",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "2098791845",
@@ -18917,7 +19744,9 @@
 "author_en": "Abdo Khal",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9783899302073",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1117682815",
@@ -18980,7 +19809,9 @@
 "author_en": "Carlos Ruiz Zafón",
 "author_country": "إسبانيا",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789922605098",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1592428779",
@@ -19011,7 +19842,9 @@
 "author_en": "Carlos Ruiz Zafón",
 "author_country": "إسبانيا",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789933353377",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "778517695",
@@ -19046,7 +19879,9 @@
 "author_en": "Carlos Ruiz Zafón",
 "author_country": "إسبانيا",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789933352158",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "209592428",
@@ -19079,7 +19914,9 @@
 "author_en": "Carlos Ruiz Zafón",
 "author_country": "إسبانيا",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789922605623",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1990715269",
@@ -19111,7 +19948,9 @@
 "author_en": "Carlos Ruiz Zafón",
 "author_country": "إسبانيا",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789933354671",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "49476657",
@@ -19141,7 +19980,9 @@
 "author_en": "Nikolai Gogol",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789933353704",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "655830058",
@@ -19176,7 +20017,9 @@
 "author_en": "Mikhail Bulgakov",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789933351052",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1178305666",
@@ -19239,7 +20082,9 @@
 "author_en": "Irvin D. Yalom",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789922901350",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "34834081",
@@ -19271,7 +20116,9 @@
 "author_en": "Irvin D. Yalom",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789933351182",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "730265106",
@@ -19302,7 +20149,9 @@
 "author_en": "José Saramago",
 "author_country": "البرتغال",
 "orig_lang": "pt"
-}
+},
+"isbn13": "9789922901114",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1786775116",
@@ -19335,7 +20184,9 @@
 "author_en": "José Saramago",
 "author_country": "البرتغال",
 "orig_lang": "pt"
-}
+},
+"isbn13": "9789922605111",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "54254375",
@@ -19365,7 +20216,9 @@
 "author_en": "Georges Bataille",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9783899302868",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1383686824",
@@ -19399,7 +20252,9 @@
 "author_en": "George Orwell",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789933353360",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1514966581",
@@ -19430,7 +20285,9 @@
 "author_en": "Essad Bey",
 "author_country": "أذربيجان",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789933352608",
+"isbn_source": "web:katalog.stadtbuecherei.frankfurt.de"
 },
 {
 "id": "1813303525",
@@ -19498,7 +20355,9 @@
 "author_en": "Emil Cioran",
 "author_country": "رومانيا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789933353353",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1674601466",
@@ -19527,7 +20386,9 @@
 "author_en": "Orhan Pamuk",
 "author_country": "تركيا",
 "orig_lang": "tr"
-}
+},
+"isbn13": "9789933351205",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "291838835",
@@ -19560,7 +20421,9 @@
 "author_en": "Azar Nafisi",
 "author_country": "إيران",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789933350031",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "665796049",
@@ -19587,7 +20450,9 @@
 "author_en": "Peter Handke",
 "author_country": "النمسا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789933351656",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1504036473",
@@ -19620,7 +20485,9 @@
 "author_en": "Charles Bukowski",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9783899301533",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1393467941",
@@ -19685,7 +20552,9 @@
 "author_en": "Rainer Maria Rilke",
 "author_country": "النمسا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9783899304596",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1538985132",
@@ -19752,7 +20621,9 @@
 "author_en": "Johann Wolfgang von Goethe",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9783899303278",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1352800538",
@@ -19784,7 +20655,9 @@
 "author_en": "Günter Grass",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9783899303117",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "816929529",
@@ -19908,7 +20781,9 @@
 "author_en": "Friedrich Nietzsche",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789933353179",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "944386684",
@@ -19942,7 +20817,9 @@
 "author_en": "Friedrich Nietzsche",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9783899301892",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1250816254",
@@ -19976,7 +20853,9 @@
 "author_en": "Friedrich Nietzsche",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789933354367",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "2007607104",
@@ -20007,7 +20886,9 @@
 "author_en": "Friedrich Nietzsche",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789933350666",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "294028557",
@@ -20066,7 +20947,9 @@
 "author_en": "Mario Vargas Llosa",
 "author_country": "البيرو",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789933354176",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1649291578",
@@ -20164,7 +21047,9 @@
 "author_en": "Yann Martel",
 "author_country": "كندا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9783899301946",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1846454748",
@@ -20197,7 +21082,9 @@
 "author_en": "Jürgen Habermas",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9783899302998",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1544085718",
@@ -20226,7 +21113,9 @@
 "author_en": "Abdul Rahman Munif",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953582566",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1253746974",
@@ -20254,7 +21143,9 @@
 "author_en": "George R. R. Martin",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786144721162",
+"isbn_source": "saqfbooks:fuzzy-match"
 },
 {
 "id": "252161267",
@@ -20281,7 +21172,9 @@
 "author_en": "Abdul Rahman Munif",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786144722527",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1186493686",
@@ -20315,7 +21208,9 @@
 "author_en": "Tomas Tranströmer",
 "author_country": "السويد",
 "orig_lang": "sv"
-}
+},
+"isbn13": "9783899305500",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "23498412",
@@ -20345,7 +21240,9 @@
 "author_en": "Jane Austen",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789953582672",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "225848136",
@@ -20407,7 +21304,9 @@
 "author_en": "Said Nachid",
 "author_country": "المغرب",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789778280685",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "358102741",
@@ -20496,7 +21395,9 @@
 "author_en": "Friedrich Nietzsche",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789922605029",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "711676083",
@@ -20563,7 +21464,9 @@
 "author_en": "Carlos Ruiz Zafón",
 "author_country": "إسبانيا",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789922630090",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "203135801",
@@ -20623,7 +21526,9 @@
 "author_en": "José Saramago",
 "author_country": "البرتغال",
 "orig_lang": "pt"
-}
+},
+"isbn13": "9789933354299",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "271871981",
@@ -20656,7 +21561,9 @@
 "author_en": "José Saramago",
 "author_country": "البرتغال",
 "orig_lang": "pt"
-}
+},
+"isbn13": "9789922605531",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "832542358",
@@ -20724,7 +21631,9 @@
 "author_en": "Albert Camus",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789933351977",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1977920107",
@@ -20751,7 +21660,9 @@
 "author_en": "Abdul Rahman Munif",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786144190630",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1025050932",
@@ -20784,7 +21695,9 @@
 "author_en": "José Saramago",
 "author_country": "البرتغال",
 "orig_lang": "pt"
-}
+},
+"isbn13": "9789922220192",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1664936491",
@@ -20872,7 +21785,9 @@
 "author_en": "Abd al-Rahman al-Kawakibi",
 "author_country": "سوريا",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9783899301885",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "89764914",
@@ -20906,7 +21821,9 @@
 "author_en": "Fyodor Dostoevsky",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9786144721346",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1988126934",
@@ -20939,7 +21856,9 @@
 "author_en": "Carlos Ruiz Zafón",
 "author_country": "إسبانيا",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789922220635",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1532012519",
@@ -20973,7 +21892,9 @@
 "author_en": "Fyodor Dostoevsky",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9786144721377",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "402940835",
@@ -21106,7 +22027,9 @@
 "author_en": "Victor Hugo",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789933351502",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1292514738",
@@ -21210,7 +22133,9 @@
 "author_en": "Fyodor Dostoevsky",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9786144721131",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1361636240",
@@ -21274,7 +22199,9 @@
 "author_en": "George R. R. Martin",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786144720547",
+"isbn_source": "web:ar.wikipedia.org"
 },
 {
 "id": "2129897164",
@@ -21335,7 +22262,9 @@
 "author_en": "Alain de Botton",
 "author_country": "سويسرا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786144720059",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1635283865",
@@ -21394,7 +22323,9 @@
 "author_en": "Alain de Botton",
 "author_country": "سويسرا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789776483545",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "164589638",
@@ -21421,7 +22352,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953582399",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "336670093",
@@ -21489,7 +22422,9 @@
 "author_en": "Henri Charrière",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789933617141",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1531919599",
@@ -21582,7 +22517,9 @@
 "author_en": "Dorian Sukegawa",
 "author_country": "اليابان",
 "orig_lang": "ja"
-}
+},
+"isbn13": "9789953689791",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "963017365",
@@ -21611,7 +22548,9 @@
 "author_en": "Éric de Kermel",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789953689432",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1442286725",
@@ -21670,7 +22609,9 @@
 "author_en": "Leo Tolstoy",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9782843090844",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "169859190",
@@ -21697,7 +22638,9 @@
 "author_en": "Ghassan Kanafani",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786589097747",
+"isbn_source": "web:jarirbooksusa.com"
 },
 {
 "id": "601684246",
@@ -21724,7 +22667,9 @@
 "author_en": "Nadia Hashimi",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786039148005",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1573012121",
@@ -21875,7 +22820,9 @@
 "author_en": "Mohammed Al-Thubaiti",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786144040195",
+"isbn_source": "nss-book:fuzzy-match"
 },
 {
 "id": "1549640601",
@@ -21939,7 +22886,9 @@
 "author_en": "Khaled Hosseini",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789992194065",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "1848334884",
@@ -22030,7 +22979,9 @@
 "author_en": "Aliçe Kabali",
 "author_country": "تركيا",
 "orig_lang": "tr"
-}
+},
+"isbn13": "9789776743977",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "1643175299",
@@ -22060,7 +23011,9 @@
 "author_en": "Freida McFadden",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789779603018",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "69942511",
@@ -22089,7 +23042,9 @@
 "author_en": "Mary Ann Shaffer",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778678369",
+"isbn_source": "nss-book:unique-title"
 },
 {
 "id": "895596325",
@@ -22118,7 +23073,9 @@
 "author_en": "Christopher Morley",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778678383",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "679450338",
@@ -22180,7 +23137,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "it"
-}
+},
+"isbn13": "9789778678352",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "783715831",
@@ -22214,7 +23173,9 @@
 "author_en": "George R. R. Martin",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778202526",
+"isbn_source": "saqfbooks:fuzzy-match"
 },
 {
 "id": "641441055",
@@ -22244,7 +23205,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778242355",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "1615151097",
@@ -22271,7 +23234,9 @@
 "author_en": "Ada Goodrich Freer",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778242379",
+"isbn_source": "nss-book:unique-title"
 },
 {
 "id": "1022922919",
@@ -22376,7 +23341,9 @@
 "author_en": "Charles Dickens",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789777654203",
+"isbn_source": "web:everand.com"
 },
 {
 "id": "904758870",
@@ -22411,7 +23378,9 @@
 "author_en": "John Steinbeck",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789777650564",
+"isbn_source": "web:almihbara.ma"
 },
 {
 "id": "1938213156",
@@ -22480,7 +23449,9 @@
 "author_en": "Maxim Gorky",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789777651172",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1020736579",
@@ -22613,7 +23584,9 @@
 "author_en": "Leo Tolstoy",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789777651721",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1803881262",
@@ -22675,7 +23648,9 @@
 "author_en": "Hisham El-Khashen",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789777958134",
+"isbn_source": "web:everand.com"
 },
 {
 "id": "1018079559",
@@ -22710,7 +23685,9 @@
 "author_en": "Harper Lee",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789779948232",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "1995595306",
@@ -22834,7 +23811,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789778625660",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1875802855",
@@ -22869,7 +23848,9 @@
 "author_en": "Jane Austen",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789775217417",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1719372222",
@@ -22903,7 +23884,9 @@
 "author_en": "Ahmed Fouad al-Ahwani",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789776751538",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "344013871",
@@ -22938,7 +23921,9 @@
 "author_en": "Stefan Zweig",
 "author_country": "النمسا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789775217073",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "895652684",
@@ -23002,7 +23987,9 @@
 "author_en": "Annemarie Selinko",
 "author_country": "النمسا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789776751675",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "1909896994",
@@ -23037,7 +24024,9 @@
 "author_en": "Leo Tolstoy",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789776751132",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1799328654",
@@ -23135,7 +24124,9 @@
 "author_en": "Virginia Woolf",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789776751828",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "1112358869",
@@ -23168,7 +24159,9 @@
 "author_en": "Ibn Tufail",
 "author_country": "الأندلس",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786338330323",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "1062620928",
@@ -23228,7 +24221,9 @@
 "author_en": "Osamu Dazai",
 "author_country": "اليابان",
 "orig_lang": "ja"
-}
+},
+"isbn13": "9789779647005",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "1540714647",
@@ -23481,7 +24476,9 @@
 "author_en": "Toshikazu Kawaguchi",
 "author_country": "اليابان",
 "orig_lang": "ja"
-}
+},
+"isbn13": "9781035032402",
+"isbn_source": "nss-book:unique-title"
 },
 {
 "id": "1620036166",
@@ -23508,7 +24505,9 @@
 "author_en": "Donna Tartt",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9782266061568",
+"isbn_source": "booksle:publisher/author match"
 },
 {
 "id": "496944157",
@@ -23595,7 +24594,9 @@
 "author_en": "Albert Camus",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9781455876129",
+"isbn_source": "booksle:unique title"
 },
 {
 "id": "1108215938",
@@ -23816,7 +24817,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786030001118",
+"isbn_source": "ladksa:unique-title"
 },
 {
 "id": "19438274",
@@ -23843,7 +24846,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786038230527",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "1644845675",
@@ -23905,7 +24910,9 @@
 "author_en": "Ihsan Naraghi",
 "author_country": "إيران",
 "orig_lang": "fa"
-}
+},
+"isbn13": "9786144255353",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "2139754341",
@@ -23968,7 +24975,9 @@
 "author_en": "Shaun Bythell",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789933617356",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1393015684",
@@ -24062,7 +25071,9 @@
 "author_en": "Jean Webster",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921723038",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "502635872",
@@ -24095,7 +25106,9 @@
 "author_en": "Mark Twain",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921723090",
+"isbn_source": "web:everand.com"
 },
 {
 "id": "791406750",
@@ -24128,7 +25141,9 @@
 "author_en": "Pietro Bartolo",
 "author_country": "إيطاليا",
 "orig_lang": "it"
-}
+},
+"isbn13": "9789921723649",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1068130018",
@@ -24159,7 +25174,9 @@
 "author_en": "Neil Gaiman",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921723403",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "395859897",
@@ -24193,7 +25210,9 @@
 "author_en": "George R. R. Martin",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921723366",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1346677082",
@@ -24226,7 +25245,9 @@
 "author_en": "Johanna Spyri",
 "author_country": "سويسرا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789921723298",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1286390008",
@@ -24260,7 +25281,9 @@
 "author_en": "Irvin D. Yalom",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789922605159",
+"isbn_source": "nss-book:unique-title"
 },
 {
 "id": "638490770",
@@ -24314,7 +25337,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786144661116",
+"isbn_source": "web:khotwacenter.com"
 },
 {
 "id": "1097342389",
@@ -24341,7 +25366,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786144660829",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1583018059",
@@ -24456,7 +25483,9 @@
 "author_en": "Irvin & Marilyn Yalom",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786144661512",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "92206287",
@@ -24540,7 +25569,9 @@
 "author_en": "Blake Crouch",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789773137465",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "530308822",
@@ -24627,7 +25658,9 @@
 "author_en": "Kate Morton",
 "author_country": "أستراليا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789773138349",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "917278375",
@@ -24744,7 +25777,9 @@
 "author_en": "Stefan Zweig",
 "author_country": "النمسا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789776986428",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1018319286",
@@ -24773,7 +25808,9 @@
 "author_en": "Sara Jaramillo Klinkert",
 "author_country": "كولومبيا",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789921712599",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "567123772",
@@ -24800,7 +25837,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789921712483",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "910568655",
@@ -24827,7 +25866,9 @@
 "author_en": "Maria Popova",
 "author_country": "بلغاريا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789921712391",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1582887232",
@@ -24857,7 +25898,9 @@
 "author_en": "Arthur Conan Doyle",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778587685",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1816917659",
@@ -24887,7 +25930,9 @@
 "author_en": "Arthur Conan Doyle",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778587692",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "754496167",
@@ -24917,7 +25962,9 @@
 "author_en": "Arthur Conan Doyle",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778587661",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "999963144",
@@ -24947,7 +25994,9 @@
 "author_en": "Arthur Conan Doyle",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778587647",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1056658662",
@@ -25241,7 +26290,9 @@
 "author_en": "Fyodor Dostoevsky",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789776541955",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1980181189",
@@ -25575,7 +26626,9 @@
 "author_en": "Fyodor Dostoevsky",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789776541818",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1476038094",
@@ -25604,7 +26657,9 @@
 "author_en": "Ghazi Algosaibi",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9781855165304",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1887298307",
@@ -25631,7 +26686,9 @@
 "author_en": "Ahmed Abodehman",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9781855165670",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "2084189214",
@@ -25690,7 +26747,9 @@
 "author_en": "George Orwell",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140321663",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "2110894618",
@@ -25786,7 +26845,9 @@
 "author_en": "Ghazi Algosaibi",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9781855163836",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "29982642",
@@ -25817,7 +26878,9 @@
 "author_en": "Ghazi Algosaibi",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9781855163058",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1837498988",
@@ -25850,7 +26913,9 @@
 "author_en": "Ghazi Algosaibi",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9781855165472",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1307336718",
@@ -25883,7 +26948,9 @@
 "author_en": "Ghazi Algosaibi",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9781855165205",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "10084056",
@@ -25915,7 +26982,9 @@
 "author_en": "Ghazi Algosaibi",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9781855165106",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "286419947",
@@ -25947,7 +27016,9 @@
 "author_en": "Mohammed Hasan Alwan",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9781855168367",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1191063471",
@@ -25980,7 +27051,9 @@
 "author_en": "Mohammed Hasan Alwan",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786144259276",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "95133305",
@@ -26039,7 +27112,9 @@
 "author_en": "Ray Bradbury",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9781855169524",
+"isbn_source": "web:google.com.mx"
 },
 {
 "id": "1139157455",
@@ -26070,7 +27145,9 @@
 "author_en": "Philippa Perry",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140321335",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "743159726",
@@ -26203,7 +27280,9 @@
 "author_en": "Margaret Atwood",
 "author_country": "كندا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789948739111",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "431839807",
@@ -26301,7 +27380,9 @@
 "author_en": "D. H. Lawrence",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789776467804",
+"isbn_source": "web:scribd.com"
 },
 {
 "id": "1280323439",
@@ -26364,7 +27445,9 @@
 "author_en": "Domenico Starnone",
 "author_country": "إيطاليا",
 "orig_lang": "it"
-}
+},
+"isbn13": "9789776743052",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "732669473",
@@ -26395,7 +27478,9 @@
 "author_en": "Celeste Ng",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789776743151",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1516914051",
@@ -26428,7 +27513,9 @@
 "author_en": "Leo Tolstoy",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789776743526",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "20397508",
@@ -26496,7 +27583,9 @@
 "author_en": "E. M. Forster",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789776743557",
+"isbn_source": "web:fishpond.com.au"
 },
 {
 "id": "848783075",
@@ -26563,7 +27652,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789776467446",
+"isbn_source": "web:scribd.com"
 },
 {
 "id": "534338367",
@@ -26596,7 +27687,9 @@
 "author_en": "Tarif Khalidi",
 "author_country": "فلسطين",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789933354039",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "149392176",
@@ -26714,7 +27807,9 @@
 "author_en": "Ghassan Kanafani",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789778889635",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "649035330",
@@ -26745,7 +27840,9 @@
 "author_en": "Ghassan Kanafani",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786589097877",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1311456045",
@@ -26778,7 +27875,9 @@
 "author_en": "Ghassan Kanafani",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786589097846",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "2108380710",
@@ -26808,7 +27907,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789921775440",
+"isbn_source": "web:kazima.org"
 },
 {
 "id": "641866730",
@@ -26839,7 +27940,9 @@
 "author_en": "Sylvia Plath",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789922623443",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1646327490",
@@ -26905,7 +28008,9 @@
 "author_en": "Stefan Zweig",
 "author_country": "النمسا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9782843090110",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "2058897338",
@@ -27000,7 +28105,9 @@
 "author_en": "Arthur Schopenhauer",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789922643311",
+"isbn_source": "web:everand.com"
 },
 {
 "id": "1804338401",
@@ -27268,7 +28375,9 @@
 "author_en": "Maxim Gorky",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789922634043",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1508816404",
@@ -27302,7 +28411,9 @@
 "author_en": "Leo Tolstoy",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789922643762",
+"isbn_source": "web:bookslibrary.com"
 },
 {
 "id": "1458563465",
@@ -27364,7 +28475,9 @@
 "author_en": "Maxim Gorky",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9781773220987",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1203092927",
@@ -27397,7 +28510,9 @@
 "author_en": "Noam Chomsky",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789922623849",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "1903315464",
@@ -27465,7 +28580,9 @@
 "author_en": "Marcel Proust",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789922643625",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1808264776",
@@ -27600,7 +28717,9 @@
 "author_en": "Svetlana Alexievich",
 "author_country": "بيلاروسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789933540203",
+"isbn_source": "web:ar.wikipedia.org"
 },
 {
 "id": "33700194",
@@ -27632,7 +28751,9 @@
 "author_en": "Svetlana Alexievich",
 "author_country": "بيلاروسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789933540227",
+"isbn_source": "web:everand.com"
 },
 {
 "id": "1810057308",
@@ -27663,7 +28784,9 @@
 "author_en": "Noam Chomsky",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789933540234",
+"isbn_source": "web:everand.com"
 },
 {
 "id": "918154806",
@@ -27696,7 +28819,9 @@
 "author_en": "Antonio Skármeta",
 "author_country": "تشيلي",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789933540579",
+"isbn_source": "ladksa:unique-title"
 },
 {
 "id": "1084588149",
@@ -27729,7 +28854,9 @@
 "author_en": "Markus Zusak",
 "author_country": "أستراليا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789933540531",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1494094278",
@@ -27756,7 +28883,9 @@
 "author_en": "Mamdouh Adwan",
 "author_country": "سوريا",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789933540067",
+"isbn_source": "ladksa:unique-title"
 },
 {
 "id": "1921231544",
@@ -27788,7 +28917,9 @@
 "author_en": "Wita Frewert",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789933641061",
+"isbn_source": "web:bgb-online.e-bookshelf.de"
 },
 {
 "id": "448653815",
@@ -27888,7 +29019,9 @@
 "author_en": "Franz Kafka",
 "author_country": "التشيك",
 "orig_lang": "de"
-}
+},
+"isbn13": "9781835666418",
+"isbn_source": "booksle:unique title"
 },
 {
 "id": "1296106008",
@@ -27954,7 +29087,9 @@
 "author_en": "Abdelwahab Elmessiri",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789770930229",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1997464731",
@@ -28082,7 +29217,9 @@
 "author_en": "Galal Amin",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789770919309",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "2034349722",
@@ -28113,7 +29250,9 @@
 "author_en": "Youssef Ziedan",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789770950685",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "666796572",
@@ -28179,7 +29318,9 @@
 "author_en": "Robert Louis Stevenson",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786338330521",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "771584605",
@@ -28243,7 +29384,9 @@
 "author_en": "Radwa Ashour",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789770907375",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "306543974",
@@ -28276,7 +29419,9 @@
 "author_en": "Radwa Ashour",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789770933442",
+"isbn_source": "web:arageek.com"
 },
 {
 "id": "1670166269",
@@ -28309,7 +29454,9 @@
 "author_en": "Mohamed El-Mansi Qandil",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789770929599",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "961132450",
@@ -28537,7 +29684,9 @@
 "author_en": "Radwa Ashour",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789770928295",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "987228694",
@@ -28566,7 +29715,9 @@
 "author_en": "Amal Donqol",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789770929360",
+"isbn_source": "web:google.com.eg"
 },
 {
 "id": "1682619867",
@@ -28599,7 +29750,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789770937570",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "45071089",
@@ -28630,7 +29783,9 @@
 "author_en": "Ali al-Wardi",
 "author_country": "العراق",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789933493264",
+"isbn_source": "web:google.com.eg"
 },
 {
 "id": "1580534433",
@@ -28661,7 +29816,9 @@
 "author_en": "Ali al-Wardi",
 "author_country": "العراق",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789933583415",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1221990349",
@@ -28692,7 +29849,9 @@
 "author_en": "Ibn Khaldun",
 "author_country": "تونس",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789933583378",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1589718368",
@@ -28725,7 +29884,9 @@
 "author_en": "Ali al-Wardi",
 "author_country": "العراق",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789933493134",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1508165471",
@@ -28815,7 +29976,9 @@
 "author_en": "Ali al-Wardi",
 "author_country": "العراق",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789933493899",
+"isbn_source": "web:new-educ.com"
 },
 {
 "id": "1752996701",
@@ -28845,7 +30008,9 @@
 "author_en": "Ali al-Wardi",
 "author_country": "العراق",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789933521578",
+"isbn_source": "ladksa:fuzzy-match"
 },
 {
 "id": "1528670201",
@@ -28877,7 +30042,9 @@
 "author_en": "Muhammad Abdullah Enan",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789933583019",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "877960572",
@@ -29006,7 +30173,9 @@
 "author_en": "Harriet Beecher Stowe",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789922691497",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "1805790390",
@@ -29170,7 +30339,9 @@
 "author_en": "Jane Austen",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789953688367",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "1736323387",
@@ -29234,7 +30405,9 @@
 "author_en": "Nikolai Gogol",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9786589090557",
+"isbn_source": "web:libris.kb.se"
 },
 {
 "id": "1945957780",
@@ -29265,7 +30438,9 @@
 "author_en": "Xavier de Montépin",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789589099988",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "812291349",
@@ -29364,7 +30539,9 @@
 "author_en": "Charles Dickens",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786589090489",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1554576854",
@@ -29426,7 +30603,9 @@
 "author_en": "Margaret Mitchell",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9781773222622",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "167128104",
@@ -29560,7 +30739,9 @@
 "author_en": "Charlotte Brontë",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786589090298",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1417442529",
@@ -29663,7 +30844,9 @@
 "author_en": "Frances Hodgson Burnett",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789938979862",
+"isbn_source": "nss-book:unique-title"
 },
 {
 "id": "2060741476",
@@ -29824,7 +31007,9 @@
 "author_en": "Ghassan Kanafani",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786589097792",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "91872213",
@@ -29854,7 +31039,9 @@
 "author_en": "Ghassan Kanafani",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786589097822",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1206896960",
@@ -29884,7 +31071,9 @@
 "author_en": "Ghassan Kanafani",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786589097891",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "607459170",
@@ -29915,7 +31104,9 @@
 "author_en": "Ghassan Kanafani",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786589097914",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "886023229",
@@ -29948,7 +31139,9 @@
 "author_en": "Ghassan Kanafani",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786589097884",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "235960379",
@@ -30004,7 +31197,9 @@
 "author_en": "Mahmoud Darwish",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789950385276",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1154774323",
@@ -30033,7 +31228,9 @@
 "author_en": "Mahmoud Darwish",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789950385047",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "2032491010",
@@ -30062,7 +31259,9 @@
 "author_en": "Mahmoud Darwish",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789950385115",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1588462697",
@@ -30093,7 +31292,9 @@
 "author_en": "Mahmoud Darwish",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789950385283",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1152955377",
@@ -30122,7 +31323,9 @@
 "author_en": "Mahmoud Darwish",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789950385153",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "227457093",
@@ -30154,7 +31357,9 @@
 "author_en": "Mahmoud Darwish",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789950385108",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "963794647",
@@ -30183,7 +31388,9 @@
 "author_en": "Mahmoud Darwish",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789950385429",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "184576149",
@@ -30212,7 +31419,9 @@
 "author_en": "Mahmoud Darwish",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789950385160",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1716558906",
@@ -30244,7 +31453,9 @@
 "author_en": "Mahmoud Darwish",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789950385351",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "837632206",
@@ -30273,7 +31484,9 @@
 "author_en": "Mahmoud Darwish",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789950385054",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1669563491",
@@ -30302,7 +31515,9 @@
 "author_en": "Mahmoud Darwish",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789950385191",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "286735332",
@@ -30331,7 +31546,9 @@
 "author_en": "Mahmoud Darwish",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789950385061",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1545928377",
@@ -30360,7 +31577,9 @@
 "author_en": "Mahmoud Darwish",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789950385238",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "33600381",
@@ -30392,7 +31611,9 @@
 "author_en": "Mahmoud Darwish",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789950385085",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1076815745",
@@ -30421,7 +31642,9 @@
 "author_en": "Mahmoud Darwish",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789950385092",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1134083643",
@@ -30634,7 +31857,9 @@
 "author_en": "Buthaina Al Essa",
 "author_country": "الكويت",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786140129061",
+"isbn_source": "saqfbooks:unique-title"
 },
 {
 "id": "1869238125",
@@ -30698,7 +31923,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789921774863",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "1590187390",
@@ -30827,7 +32054,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140121560",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "254912345",
@@ -30857,7 +32086,9 @@
 "author_en": "Toshikazu Kawaguchi",
 "author_country": "اليابان",
 "orig_lang": "ja"
-}
+},
+"isbn13": "9786140131477",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "494655807",
@@ -30884,7 +32115,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786140113398",
+"isbn_source": "asp:match"
 },
 {
 "id": "908999358",
@@ -30918,7 +32151,9 @@
 "author_en": "Dennis Lehane",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786144214855",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1725336686",
@@ -30952,7 +32187,9 @@
 "author_en": "Suzanne Collins",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789953878935",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1185849474",
@@ -30986,7 +32223,9 @@
 "author_en": "Suzanne Collins",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786140102118",
+"isbn_source": "web:libris.kb.se"
 },
 {
 "id": "1283423773",
@@ -31019,7 +32258,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "ja"
-}
+},
+"isbn13": "9786140127630",
+"isbn_source": "web:archive.org"
 },
 {
 "id": "621319258",
@@ -31052,7 +32293,9 @@
 "author_en": "Joost Meerloo",
 "author_country": "هولندا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786039149873",
+"isbn_source": "web:bookslibrary.com"
 },
 {
 "id": "804546846",
@@ -31085,7 +32328,9 @@
 "author_en": "Nicholas Carr",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786039163053",
+"isbn_source": "web:ar.wikipedia.org"
 },
 {
 "id": "1960467938",
@@ -31114,7 +32359,9 @@
 "author_en": "Viktor Frankl",
 "author_country": "النمسا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9786338330699",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "356990658",
@@ -31178,7 +32425,9 @@
 "author_en": "",
 "author_country": "",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786039135241",
+"isbn_source": "web:ar.wikipedia.org"
 },
 {
 "id": "479191667",
@@ -31339,7 +32588,9 @@
 "author_en": "Erich Maria Remarque",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9781947836495",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "997475398",
@@ -31405,7 +32656,9 @@
 "author_en": "Erich Maria Remarque",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789938833492",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "164602829",
@@ -31504,7 +32757,9 @@
 "author_en": "Stanley Lane-Poole",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789777952644",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "466369039",
@@ -31535,7 +32790,9 @@
 "author_en": "Ibrahim Nasrallah",
 "author_country": "فلسطين",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953874630",
+"isbn_source": "web:opac.misralgadeda.org"
 },
 {
 "id": "597050772",
@@ -31600,7 +32857,9 @@
 "author_en": "Ibn Hazm",
 "author_country": "الأندلس",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789777952934",
+"isbn_source": "ladksa:unique-title"
 },
 {
 "id": "931728701",
@@ -31635,7 +32894,9 @@
 "author_en": "Dan Brown",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789953297873",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1204518285",
@@ -31666,7 +32927,9 @@
 "author_en": "Syed Ameer Ali",
 "author_country": "الهند",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789777952972",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "1320170305",
@@ -31724,7 +32987,9 @@
 "author_en": "Ghazi Algosaibi",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786144860649",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1434491365",
@@ -31756,7 +33021,9 @@
 "author_en": "Ghazi Algosaibi",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953361383",
+"isbn_source": "ladksa:unique-title"
 },
 {
 "id": "1314536699",
@@ -31819,7 +33086,9 @@
 "author_en": "Ghazi Algosaibi",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953368894",
+"isbn_source": "web:google.fr"
 },
 {
 "id": "461759464",
@@ -31852,7 +33121,9 @@
 "author_en": "Ghazi Algosaibi",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786144860977",
+"isbn_source": "nss-book:unique-title"
 },
 {
 "id": "2071888606",
@@ -31886,7 +33157,9 @@
 "author_en": "Ghazi Algosaibi",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953441719",
+"isbn_source": "web:ar.wikipedia.org"
 },
 {
 "id": "918608220",
@@ -31952,7 +33225,9 @@
 "author_en": "Ibn Hazm",
 "author_country": "الأندلس",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786338330170",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "1169546712",
@@ -31985,7 +33260,9 @@
 "author_en": "Abdul Rahman Munif",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786144720202",
+"isbn_source": "nss-book:unique-title"
 },
 {
 "id": "1174427569",
@@ -32017,7 +33294,9 @@
 "author_en": "Ghazi Algosaibi",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786144860632",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1542068071",
@@ -32084,7 +33363,9 @@
 "author_en": "George R. R. Martin",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9780345533487",
+"isbn_source": "booksle:publisher/author match"
 },
 {
 "id": "717579231",
@@ -32116,7 +33397,9 @@
 "author_en": "Leigh Bardugo",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778201161",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1193518280",
@@ -32145,7 +33428,9 @@
 "author_en": "Ihsan Abdel Quddous",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789777950503",
+"isbn_source": "web:opac.misralgadeda.org"
 },
 {
 "id": "299041483",
@@ -32177,7 +33462,9 @@
 "author_en": "Ihsan Abdel Quddous",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789777950398",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "1492148628",
@@ -32302,7 +33589,9 @@
 "author_en": "Ihsan Abdel Quddous",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789777952422",
+"isbn_source": "web:everand.com"
 },
 {
 "id": "925049397",
@@ -32329,7 +33618,9 @@
 "author_en": "Ihsan Abdel Quddous",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789777952941",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "1541068793",
@@ -32385,7 +33676,9 @@
 "author_en": "Ihsan Abdel Quddous",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789777950985",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "350871952",
@@ -32417,7 +33710,9 @@
 "author_en": "Ihsan Abdel Quddous",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789777950978",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "1439933392",
@@ -32452,7 +33747,9 @@
 "author_en": "Kahlil Gibran",
 "author_country": "لبنان",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789777951043",
+"isbn_source": "ladksa:unique-title"
 },
 {
 "id": "73082487",
@@ -32653,7 +33950,9 @@
 "author_en": "Ihsan Abdel Quddous",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789777952187",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "159453387",
@@ -32687,7 +33986,9 @@
 "author_en": "Mustafa Abdel Raziq",
 "author_country": "مصر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789772937707",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "42443238",
@@ -32747,7 +34048,9 @@
 "author_en": "Colleen Hoover",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778201352",
+"isbn_source": "web:everand.com"
 },
 {
 "id": "602645974",
@@ -32878,7 +34181,9 @@
 "author_en": "Ibn al-Muqaffa",
 "author_country": "العراق",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953131801",
+"isbn_source": "nss-book:unique-title"
 },
 {
 "id": "600940047",
@@ -33002,7 +34307,9 @@
 "author_en": "José Mauro de Vasconcelos",
 "author_country": "البرازيل",
 "orig_lang": "pt"
-}
+},
+"isbn13": "9789938992717",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "543926535",
@@ -33034,7 +34341,9 @@
 "author_en": "Carson McCullers",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789938833812",
+"isbn_source": "nss-book:fuzzy-match"
 },
 {
 "id": "1572845906",
@@ -33103,7 +34412,9 @@
 "author_en": "Haruki Murakami",
 "author_country": "اليابان",
 "orig_lang": "ja"
-}
+},
+"isbn13": "9789953897851",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1868774998",
@@ -33137,7 +34448,9 @@
 "author_en": "Henrik Ibsen",
 "author_country": "النرويج",
 "orig_lang": "no"
-}
+},
+"isbn13": "9782843091322",
+"isbn_source": "web:opac.misralgadeda.org"
 },
 {
 "id": "1622415922",
@@ -33170,7 +34483,9 @@
 "author_en": "Haruki Murakami",
 "author_country": "اليابان",
 "orig_lang": "ja"
-}
+},
+"isbn13": "9789953681665",
+"isbn_source": "ladksa:unique-title"
 },
 {
 "id": "1821284755",
@@ -33202,7 +34517,9 @@
 "author_en": "Dorian Sukegawa",
 "author_country": "اليابان",
 "orig_lang": "ja"
-}
+},
+"isbn13": "9789953688879",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "570852697",
@@ -33268,7 +34585,9 @@
 "author_en": "Milan Kundera",
 "author_country": "التشيك",
 "orig_lang": "cs"
-}
+},
+"isbn13": "9789953685540",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "480747973",
@@ -33330,7 +34649,9 @@
 "author_en": "Leo Tolstoy",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789933655181",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1093116016",
@@ -33363,7 +34684,9 @@
 "author_en": "Elena Ferrante",
 "author_country": "إيطاليا",
 "orig_lang": "it"
-}
+},
+"isbn13": "9789953895321",
+"isbn_source": "roouckan:unique-title"
 },
 {
 "id": "1654223621",
@@ -33396,7 +34719,9 @@
 "author_en": "Elena Ferrante",
 "author_country": "إيطاليا",
 "orig_lang": "it"
-}
+},
+"isbn13": "9789953895505",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "502226029",
@@ -33462,7 +34787,9 @@
 "author_en": "Isabel Allende",
 "author_country": "تشيلي",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789953897233",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "284256696",
@@ -33528,7 +34855,9 @@
 "author_en": "Lutfiya al-Dulaimi",
 "author_country": "العراق",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789933635251",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "1531536048",
@@ -33561,7 +34890,9 @@
 "author_en": "Allison Hoover Bartlett",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789933604967",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "2005172012",
@@ -33592,7 +34923,9 @@
 "author_en": "Isabel Allende",
 "author_country": "تشيلي",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789953895956",
+"isbn_source": "web:everand.com"
 },
 {
 "id": "327855003",
@@ -33625,7 +34958,9 @@
 "author_en": "Simone de Beauvoir",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789953897240",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "1651578401",
@@ -33689,7 +35024,9 @@
 "author_en": "Knut Hamsun",
 "author_country": "النرويج",
 "orig_lang": "no"
-}
+},
+"isbn13": "9782843051951",
+"isbn_source": "nss-book:match"
 },
 {
 "id": "938268944",
@@ -33722,7 +35059,9 @@
 "author_en": "Waciny Laredj",
 "author_country": "الجزائر",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789953892481",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1816238123",
@@ -33755,7 +35094,9 @@
 "author_en": "J. D. Salinger",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9782843058875",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1478198769",
@@ -33817,7 +35158,9 @@
 "author_en": "Étienne de La Boétie",
 "author_country": "فرنسا",
 "orig_lang": "fr"
-}
+},
+"isbn13": "9789933352622",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1018479416",
@@ -33978,7 +35321,9 @@
 "author_en": "Ulrich Beck",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789933350383",
+"isbn_source": "web:goethe.de"
 },
 {
 "id": "316749486",
@@ -34041,7 +35386,9 @@
 "author_en": "Karl Marx",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9781835662281",
+"isbn_source": "booksle:unique title"
 },
 {
 "id": "467441321",
@@ -34107,7 +35454,9 @@
 "author_en": "Sargon Boulus",
 "author_country": "العراق",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9783899302738",
+"isbn_source": "web:kotobon.com"
 },
 {
 "id": "2042905793",
@@ -34136,7 +35485,9 @@
 "author_en": "Friedrich Nietzsche",
 "author_country": "ألمانيا",
 "orig_lang": "de"
-}
+},
+"isbn13": "9789933352981",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "1769955414",
@@ -34168,7 +35519,9 @@
 "author_en": "Alain de Botton",
 "author_country": "سويسرا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786144721292",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1690260068",
@@ -34197,7 +35550,9 @@
 "author_en": "Emily Henry",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786144722572",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "91447175",
@@ -34340,7 +35695,9 @@
 "author_en": "Abdul Rahman Munif",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786144720714",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "2000414612",
@@ -34367,7 +35724,9 @@
 "author_en": "Abdul Rahman Munif",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786144720707",
+"isbn_source": "nss-book:unique-title"
 },
 {
 "id": "481187653",
@@ -34427,7 +35786,9 @@
 "author_en": "Abdul Rahman Munif",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786144720677",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "348267569",
@@ -34543,7 +35904,9 @@
 "author_en": "Randolph M. Nesse",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786144721261",
+"isbn_source": "nss-book:fuzzy-match"
 },
 {
 "id": "321520544",
@@ -34604,7 +35967,9 @@
 "author_en": "Lori Gottlieb",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786144721490",
+"isbn_source": "web:aramcolife.com"
 },
 {
 "id": "1585241337",
@@ -34639,7 +36004,9 @@
 "author_en": "Leo Tolstoy",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9789933351823",
+"isbn_source": "nss-book:fuzzy-match"
 },
 {
 "id": "2143683554",
@@ -34696,7 +36063,9 @@
 "author_en": "Fyodor Dostoevsky",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9786144721834",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1508807539",
@@ -34729,7 +36098,9 @@
 "author_en": "Fyodor Dostoevsky",
 "author_country": "روسيا",
 "orig_lang": "ru"
-}
+},
+"isbn13": "9786144721919",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1799480429",
@@ -34759,7 +36130,9 @@
 "author_en": "Amor Towles",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789778280319",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "605671929",
@@ -34790,7 +36163,9 @@
 "author_en": "Mark Manson",
 "author_country": "الولايات المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786144720196",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "1569980813",
@@ -34852,7 +36227,9 @@
 "author_en": "Said Nachid",
 "author_country": "المغرب",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9789938941180",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "2020735430",
@@ -34910,7 +36287,9 @@
 "author_en": "Gabriel García Márquez",
 "author_country": "كولومبيا",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789953582139",
+"isbn_source": "saqfbooks:match"
 },
 {
 "id": "669709310",
@@ -34972,7 +36351,9 @@
 "author_en": "Paula Hawkins",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789953582641",
+"isbn_source": "konooz:unique-title"
 },
 {
 "id": "1912976415",
@@ -35003,7 +36384,9 @@
 "author_en": "Gabriel García Márquez",
 "author_country": "كولومبيا",
 "orig_lang": "es"
-}
+},
+"isbn13": "9789953582795",
+"isbn_source": "roouckan:fuzzy-match"
 },
 {
 "id": "1150610002",
@@ -35030,7 +36413,9 @@
 "author_en": "Han Kang",
 "author_country": "كوريا الجنوبية",
 "orig_lang": "ko"
-}
+},
+"isbn13": "9789938941104",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "457179078",
@@ -35059,7 +36444,9 @@
 "author_en": "Alain de Botton",
 "author_country": "سويسرا",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789776483781",
+"isbn_source": "web:arageek.com"
 },
 {
 "id": "220834524",
@@ -35089,7 +36476,9 @@
 "author_en": "Paula Hawkins",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9789776483477",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "2049625681",
@@ -35121,7 +36510,9 @@
 "author_en": "Mary Shelley",
 "author_country": "المملكة المتحدة",
 "orig_lang": "en"
-}
+},
+"isbn13": "9786144722602",
+"isbn_source": "web:neelwafurat.com"
 },
 {
 "id": "127718085",
@@ -35208,7 +36599,9 @@
 "author_en": "Abdul Rahman Munif",
 "author_country": "السعودية",
 "orig_lang": "ar"
-}
+},
+"isbn13": "9786144190524",
+"isbn_source": "nss-book:unique-title"
 },
 {
 "id": "1051901923",
@@ -35243,7 +36636,9 @@
 "author_en": "Homer",
 "author_country": "اليونان",
 "orig_lang": "el"
-}
+},
+"isbn13": "9789778511543",
+"isbn_source": "roouckan:match"
 },
 {
 "id": "1870201171",

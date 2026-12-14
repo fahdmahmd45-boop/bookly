@@ -1,10 +1,11 @@
 // Books from Rawnq Life (رونق الحياة, rawnqlife.com) — data/rawnq/batch-*.json, copied from the store's public pages
 // on 2026-12-15 (Mohamed has the store's permission). Each book: id, title, author, translator, publisher, category,
-// blurb, cover_file (in data/rawnq/covers), source_url. The store shows no ISBN, year or page count, so those stay empty
-// here and the enrich step looks the ISBN up; the store's price and stock are not kept (Booksle never sells books).
+// blurb, cover_file (in data/rawnq/covers), source_url. The store shows no ISBN, year or page count; isbn13 (with
+// isbn_source) was added later from library and publisher catalogues where the title, author and publisher matched,
+// and the enrich step looks up the rest. The store's price and stock are not kept (Booksle never sells books).
 // The blurb is the description of new books and fills empty ones (raw.trusted), after the model has trimmed it.
 import { readdir, readFile } from 'node:fs/promises';
-import { log, hash } from '../lib.mjs';
+import { log, hash, isbn13 } from '../lib.mjs';
 
 const NUM = '(?:\\d+|[٠-٩]+|ثلاثة|ثلاث|أربعة|اربعة|خمسة|ستة|سبعة|ثمانية|تسعة|عشرة)';
 /* A set's title carries things that are not the book's name: how many volumes it came in («- ثلاثة أجزاء», «4 أجزاء»,
@@ -41,7 +42,7 @@ export async function* rawnqFileBooks({ known = new Set(), limit = 2000 } = {}) 
       known.add(id); n++;
       yield {
         source_id: id, url: b.source_url || null, title, author: b.author || null, publisher: b.publisher || null,
-        isbn13: null, lang: /[؀-ۿ]/.test(title) ? 'ar' : 'en', store_cats: b.category ? [b.category] : [],
+        isbn13: isbn13(b.isbn13) || null, lang: /[؀-ۿ]/.test(title) ? 'ar' : 'en', store_cats: b.category ? [b.category] : [],
         cover_src: b.cover_file ? `file:data/rawnq/covers/${b.cover_file}` : null,
         raw: { trusted: true, year: null, pages: null, ext_publisher: b.publisher || null, translator: b.translator || null,
           edition: notes.join('، ') || null, store_title: b.title, pub_desc: b.blurb || null, desc_tidy: true, pre: b.pre || undefined, other_publishers: b.other_publishers || undefined }

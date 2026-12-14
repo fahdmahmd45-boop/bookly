@@ -40,6 +40,26 @@ const args = Object.fromEntries(process.argv.slice(3).map((a, i, all) => a.start
 const LIMIT = Number(args.limit || 200);
 
 // ---------------- crawl ----------------
+// a book file can learn ISBNs after its books were crawled (looked up later in library and publisher catalogues):
+// books from it that are still waiting to be imported take the file's ISBN, so promote matches them by ISBN too
+async function refreshIsbns(key) {
+  const files = { goodreadsfile: goodreadsFileBooks, diwanfile: diwanFileBooks, aseerfile: aseerFileBooks, rawnqfile: rawnqFileBooks, jarirfile: jarirFileBooks };
+  const feed = files[SOURCES[key]?.kind];
+  if (!feed) return;
+  const waiting = await dbAll(`import_items?select=id,source_id,raw&source=eq.${key}&status=in.(enriched,promoting)&isbn13=is.null&order=id`);
+  if (!waiting.length) return;
+  const isbnOf = new Map();
+  for await (const p of feed({ known: new Set(), limit: Infinity })) if (p.isbn13) isbnOf.set(p.source_id, p.isbn13);
+  let n = 0;
+  for (const it of waiting) {
+    const is = isbnOf.get(it.source_id);
+    if (!is) continue;
+    await db(`import_items?id=eq.${it.id}&isbn13=is.null`, { method: 'PATCH', prefer: 'return=minimal', body: { isbn13: is, raw: { ...it.raw, isbn_via: 'file' } } });
+    n++;
+  }
+  log(`isbn refresh ${key}: ${n} waiting books took the ISBN from their file`);
+}
+
 async function crawl(key) {
   const src = SOURCES[key];
   if (!src) throw new Error(`unknown source ${key}`);
@@ -333,7 +353,7 @@ async function promote() {
     const claimed = await db('rpc/claim_for_promote', { method: 'POST', body: { p_limit: 12 } });
     if (!claimed || !claimed.length) break;
     stats.claimed += claimed.length;
-    await tidyDescs(claimed);
+    if (failsInRow < 3) await tidyDescs(claimed);   // no model this run: blurbs stay as they are
     const batch = [], seen = new Set(), held = [];
     for (const it of claimed) {
       const lang0 = /[\u0600-\u06FF]/.test(it.title || '') ? 'ar' : it.lang === 'en' ? 'en' : 'ar';
@@ -351,10 +371,11 @@ async function promote() {
     }
     if (held.length) { await setStatus(held, { status: 'enriched' }); stats.held += held.length; }
     if (!batch.length) continue;
-    // books whose file already carries a hand-checked classification (raw.pre) never go to the paid model
+    // books whose file already carries a hand-checked classification never go to the paid model: raw.pre (store
+    // files such as Rawnq) or raw.cls (Goodreads files classified in a chat) — the same fields the model returns
     const preRows = [], modelBatch = [];
     batch.forEach((it, idx) => {
-      const p = it.raw?.pre;
+      const p = it.raw?.pre || it.raw?.cls;
       if (!p) { modelBatch.push({ it, idx }); return; }
       preRows.push({ i: idx, is_book: p.is_book !== false, lang: it.lang || null, title: it.title, publisher: '', title_en: p.title_en || '', author_ar: p.author_ar || '', author_en: p.author_en || '',
         author_country: p.author_country || '', orig_lang: p.orig_lang || '', year: p.year || '', cats: p.cats || [], moods: p.moods || [], topics: p.topics || [], dif: p.dif || null, len: p.len || null, d: '', known: false });
@@ -375,12 +396,17 @@ ${lines}
 
 سجّل النتيجة عبر الأداة save_books: عنصر لكل منتج بنفس الحقول.`;
     let out = [];
-    if (modelBatch.length) {
+    // after 3 failed batches in a row (e.g. no credit) the model is not asked again this run, but the books classified
+    // in their file still go on. Books that need the model stay claimed ('promoting'): the claim hands them back after
+    // two hours, so they wait for the next run instead of being claimed again and again ahead of the file books
+    const parked = new Set();
+    if (modelBatch.length && failsInRow >= 3) { modelBatch.forEach((x) => parked.add(x.it.id)); stats.waiting = (stats.waiting || 0) + modelBatch.length; }
+    else if (modelBatch.length) {
       try { out = (await claude(prompt)).map((r) => ({ ...r, i: modelBatch[r.i]?.idx })); failsInRow = 0; }
       catch (e) {
         log('claude batch failed', e.message);
-        await setStatus(modelBatch.map((x) => x.it.id), { status: 'enriched' });   // back in the queue, not lost
-        if (++failsInRow >= 3) { log('promote: 3 failed batches in a row, stopping'); break; }
+        if (++failsInRow >= 3) { log('promote: 3 failed batches in a row — only books classified in their file go on this run'); modelBatch.forEach((x) => parked.add(x.it.id)); }
+        else await setStatus(modelBatch.map((x) => x.it.id), { status: 'enriched' });   // back in the queue, not lost
         if (!preRows.length) continue;
       }
     }
@@ -461,8 +487,8 @@ ${lines}
         await done('imported', hasLang ? 'edition already existed' : null, wid);
       } catch (e) { await done('error', String(e.message).slice(0, 300)); }
     }
-    // anything the model skipped goes back in the queue
-    await setStatus(batch.filter((x) => !answered.has(x.id)).map((x) => x.id), { status: 'enriched' });
+    // anything the model skipped goes back in the queue (books parked for the next run stay claimed)
+    await setStatus(batch.filter((x) => !answered.has(x.id) && !parked.has(x.id)).map((x) => x.id), { status: 'enriched' });
     log(`promote: ${stats.claimed} claimed · ${stats.noModel} already in the catalogue (no model call) · ${stats.fromFile || 0} classified in the file (no model call) · ${stats.toModel} sent to the model · ${stats.held} held for a same-batch twin`);
   }
   log('promote done:', JSON.stringify(stats));
@@ -493,7 +519,7 @@ try {
   else if (cmd === 'promote') await promote();
   else if (cmd === 'match-test') await matchTest();
   else if (cmd === 'covers') await (await import('./covercheck.mjs')).checkCovers();
-  else if (cmd === 'files') { for (const s of sources) await crawl(s); await enrich(); await promote(); }   // books that come with their own file: crawl + free ISBN lookup + import, no cover review by a model
+  else if (cmd === 'files') { for (const s of sources) { await crawl(s); await refreshIsbns(s); } await enrich(); await promote(); }   // books that come with their own file: crawl + free ISBN lookup + import, no cover review by a model
   else if (cmd === 'descs') await (await import('./descs.mjs')).fillDescs(Number(args.limit) || 200);
   else if (cmd === 'dedupe') { log('dedupe by model is switched off: it merged different books by the same author'); }
   else if (cmd === 'all') { for (const s of sources) { try { await crawl(s); } catch (e) { log(`crawl ${s} failed: ${e.message}`); } } await enrich(); if (process.env.ANTHROPIC_API_KEY || process.env.OPENAI_API_KEY) { await promote(); await (await import('./covercheck.mjs')).checkCovers(); } else log('ANTHROPIC_API_KEY missing: skipped promote');
