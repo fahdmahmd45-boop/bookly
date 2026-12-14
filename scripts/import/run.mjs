@@ -14,6 +14,7 @@ import { jarirFileBooks } from './adapters/jarirfile.mjs';
 import { goodreadsFileBooks } from './adapters/goodreadsfile.mjs';
 import { diwanFileBooks } from './adapters/diwanfile.mjs';
 import { aseerFileBooks } from './adapters/aseerfile.mjs';
+import { rawnqFileBooks } from './adapters/rawnqfile.mjs';
 import { readFile } from 'node:fs/promises';
 import { sallaApiProducts } from './adapters/salla-api.mjs';
 /* Arabic text from the model must be Arabic: no Cyrillic/Hebrew/CJK letters, no Latin glued to Arabic letters
@@ -32,6 +33,7 @@ const SOURCES = {
   gr: { kind: 'goodreadsfile', name: 'Goodreads (من ملفات data/goodreads)' },
   diwan: { kind: 'diwanfile', name: 'ديوان للنشر (من ملف data/diwan)' },
   aseer: { kind: 'aseerfile', name: 'عصير الكتب (من ملفات data/aseer)' },
+  rawnq: { kind: 'rawnqfile', name: 'رونق الحياة (من ملفات data/rawnq)' },
   gb: { kind: 'gbooks', name: 'Google Books' }
 };
 const args = Object.fromEntries(process.argv.slice(3).map((a, i, all) => a.startsWith('--') ? [a.slice(2), all[i + 1] && !all[i + 1].startsWith('--') ? all[i + 1] : true] : null).filter(Boolean));
@@ -48,7 +50,7 @@ async function crawl(key) {
   const feeds = {
     sallaapi: () => sallaApiProducts(src.base, { ...opt, first: src.first || [] }), salla: () => sallaProducts(src.base, opt),
     jarirfile: () => jarirFileBooks(opt), goodreadsfile: () => goodreadsFileBooks(opt), diwanfile: () => diwanFileBooks(opt),
-    aseerfile: () => aseerFileBooks(opt), jarir: () => jarirBooks(opt), gbooks: () => gbBooks(opt)
+    aseerfile: () => aseerFileBooks(opt), rawnqfile: () => rawnqFileBooks(opt), jarir: () => jarirBooks(opt), gbooks: () => gbBooks(opt)
   };
   const feed = (feeds[src.kind] || (() => olBooks(opt)))();
   for await (const p of feed) {
