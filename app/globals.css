@@ -910,7 +910,6 @@ button.me-ring{border:0;cursor:pointer;font:inherit}
 /* privacy & terms (#settings-policy): plain paragraphs inside the settings cards */
 .pol{padding:4px 16px}.pol p{margin:12px 0;font-size:14px;line-height:1.85}.pol p+p{padding-top:12px;border-top:1px solid var(--line)}
 .pol-in{margin:16px 6px 0;font-size:14px;line-height:1.8;color:var(--mut)}
-.me-br{margin-top:10px}
 /* English (left to right): arrows point the other way */
 [dir=ltr] .chev,[dir=ltr] .tb-i[data-back] svg{transform:scaleX(-1)}
 /* the send arrow and the session ring are mirrored for Arabic; English uses them as drawn */

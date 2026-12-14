@@ -318,15 +318,12 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
     <div class="me-act"><button class="btn acc" id="meRev">اكتب مراجعة</button><button class="btn sq" id="meShare" aria-label="شارك صفحتك">${SHARE}</button><button class="btn sq" id="meFind" aria-label="ابحث عن قرّاء">${ADDP}</button></div>
     ${reqs.length?`<div class="sec"><h2>طلبات المتابعة <span class="sec-n">${num(reqs.length)}</span></h2></div><div class="grp-b me-req">${reqs.map(x=>`<div class="ul-row"><a href="#u-${esc(x.username)}">${avatarHTML(x)}<span><b>${nameHTML(x,'قارئ')}</b><small dir="ltr">${x.username?'@'+esc(x.username):''}</small></span></a><span class="ul-act"><button class="btn sm acc" data-ok="${x.id}">وافق</button><button class="btn sm" data-no="${x.id}">لا</button></span></div>`).join('')}</div>`:''}
     <a class="me-pv" href="#settings">${p.is_private?LOCK+'<span>حسابك <b>خاص</b>: يومياتك يشوفها بس اللي توافق عليهم.</span>':GLOBE+'<span>حسابك <b>عام</b>: أي أحد يشوف يومياتك.</span>'}<em>غيّر</em></a>
-    <div id="meBR"></div>
     <div class="shelves">${shelvesHTML(p,shTab(p))}</div>
     <div class="sec" id="diary"><h2>يومياتي</h2><span class="sub">مراجعاتك وتقييماتك</span></div>${diaryHTML(diary,true)}
     </section>`;
     v.querySelector('[data-ul=diary]').onclick=e=>{e.preventDefault();$('diary').scrollIntoView({behavior:'smooth'})};wireShelves(v,p);
     v.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{const r=(diary||[]).find(x=>String(x.id)===b.dataset.sh);if(r)shareReview(r.work_id,r)});
     v.querySelectorAll('button[data-ul]:not([data-ul=diary])').forEach(b=>b.onclick=()=>followListSheet(p,b.dataset.ul));coverWire(()=>mePage());
-    SA().myRequests().then(l=>{const b=$('meBR');if(!b||!l||!l.length||route.cur!=='me')return;const open=l.filter(r=>!r.status||r.status==='pending').length;
-      b.outerHTML=`<button class="row solo me-br" id="meBRb"><span class="row-i">${LISTI}</span><span class="row-t">طلبات الكتب<small>${open?num(open)+' تحت المراجعة':'كل طلباتك انردّ عليها'}</small></span><span class="row-v">${num(l.length)}</span>${CHEV}</button>`;$('meBRb').onclick=()=>myRequestsSheet()}).catch(()=>{});
     $('meShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Booksle');{const ma=$('meAv');if(ma)ma.onclick=()=>pickAvatar(()=>{if(route.cur==='me')mePage()})}$('meFind').onclick=()=>findReadersSheet();$('meRev').onclick=()=>bookPickSheet();
     v.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().acceptFollower(b.dataset.ok);toast('وافقت');mePage.at=0;mePage()}catch(e){b.disabled=false;toast('ما قدرنا')}});
     v.querySelectorAll('[data-no]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().removeFollower(b.dataset.no);mePage.at=0;mePage()}catch(e){b.disabled=false;toast('ما قدرنا')}})};
@@ -371,6 +368,7 @@ function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
        +row('sLikes',SPARK,T('interests'),T('interests.sub'),likesN?T('picked',num(likesN)):T('none'))
        +row('sImp',IMPI,T('imp'),T('imp.sub'))+(ACC?row('sTour',TOURI,T('tour.again'),T('tour.sub')):''))
      +(ACC?grp(T('g.privsec'),(p&&p.username?row('sPriv',SHIELD,T('privacy'),T('privacy.sub')):'')+row('sAcc',LOCK,T('signsec'),T('signsec.sub'))):'')
+     +(ACC?grp('',row('sReqs',LISTI,T('reqs'),T('reqs.sub'),''),'','solo-g'):'')
      +grp('',row('sHelp',HELPI,T('help'),T('help.sub'))+row('sPol',DOCI,T('pol'),T('pol.sub')),'','solo-g')
      +(ACC?`<div id="admSlot"></div>`+grp('',row('sOut',OUT,T('logout'),'','',{noChev:1}),'','solo-g')
        +grp('',row('sDel',TRASH,T('del'),T('del.sub'),'',{danger:1}),T('del.hint'),'del'):grp(T('g.device'),wipeRow()));
@@ -421,6 +419,10 @@ function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
     const sp=$('sPriv');if(sp)sp.onclick=()=>{location.hash='#settings-privacy'};$('sAcc').onclick=()=>{location.hash='#settings-account'};
     $('sOut').onclick=async()=>{await push();await A.signOut();toast(T('loggedOut'));location.hash='#home'};
     $('sDel').onclick=()=>deleteAccountSheet();
+    /* book requests live here, not on the profile: the count and how many still wait come in after the page paints */
+    $('sReqs').onclick=()=>myRequestsSheet();
+    SA().myRequests().then(l=>{const r=$('sReqs');if(!r||!l||!l.length||route.cur!=='settings')return;const open=l.filter(x=>!x.status||x.status==='pending').length;
+      r.querySelector('small').textContent=open?T('reqs.open',num(open)):T('reqs.done');r.querySelector('.row-t').insertAdjacentHTML('afterend',`<span class="row-v">${num(l.length)}</span>`)}).catch(()=>{});
     if(A&&A.rpc)A.rpc('is_admin').then(ok=>{const s=$('admSlot');if(!ok||route.cur!=='settings'||!s)return;s.outerHTML=grp(`${T('g.admin')}`,`<a class="row" href="#admin"><span class="row-i">${GEAR}</span><span class="row-t">${T('admin.row')}<small>${T('admin.sub')}</small></span>${CHEV}</a>`)}).catch(()=>{});
     if(!p)loadProfile().then(()=>{if(route.cur==='settings'&&PROF&&!location.hash.includes('-'))settingsPage()});
     return}
@@ -809,7 +811,7 @@ function requestSheet(title,msg,draft){if(!ACC){toast('سجّل دخول عشا�
     const dup=catalog().find(w=>!w.custom&&Object.values(w.eds).some(x=>norm(x.t)===norm(c.title)));
     if(dup&&!c._dup)return requestSheet(null,'فيه كتاب بنفس الاسم في Booksle: «'+edOf(dup).t+'» لـ'+aName(dup,'ar')+'. إذا هو غيره اضغط أرسل مرة ثانية.',{...c,_dup:1});
     busyBtn('rqb',c.cover?'نرفع الصورة ونرسل…':'نرسل…');
-    try{await SA().requestBook(c);closeSheet();toast('وصل طلبك. تلقاه في «حسابي» ← طلبات الكتب')}
+    try{await SA().requestBook(c);closeSheet();toast('وصل طلبك. تلقاه في «الإعدادات» ← طلبات الكتب')}
     catch(x){requestSheet(null,/too_many/.test(x.message)?'وصلت حد الطلبات اليوم، جرّب بكرة.':'ما قدرنا نرسله. جرّب مرة ثانية.',c)}}}
 async function myRequestsSheet(){openSheet(shHead('طلباتي')+'<div class="up-load"><i></i></div>');let list=[];try{list=await SA().myRequests()}catch(e){}
   const st={pending:['تنتظر المراجعة','p'],approved:['انضاف','a'],rejected:['ما انضاف','r']};
