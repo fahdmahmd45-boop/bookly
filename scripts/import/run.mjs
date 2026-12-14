@@ -493,10 +493,11 @@ try {
   else if (cmd === 'promote') await promote();
   else if (cmd === 'match-test') await matchTest();
   else if (cmd === 'covers') await (await import('./covercheck.mjs')).checkCovers();
+  else if (cmd === 'files') { for (const s of sources) await crawl(s); await enrich(); await promote(); }   // books that come with their own file: crawl + free ISBN lookup + import, no cover review by a model
   else if (cmd === 'descs') await (await import('./descs.mjs')).fillDescs(Number(args.limit) || 200);
   else if (cmd === 'dedupe') { log('dedupe by model is switched off: it merged different books by the same author'); }
   else if (cmd === 'all') { for (const s of sources) { try { await crawl(s); } catch (e) { log(`crawl ${s} failed: ${e.message}`); } } await enrich(); if (process.env.ANTHROPIC_API_KEY || process.env.OPENAI_API_KEY) { await promote(); await (await import('./covercheck.mjs')).checkCovers(); } else log('ANTHROPIC_API_KEY missing: skipped promote');
     // a small batch of missing descriptions every run (8 runs a day × 80 stays inside Google's 1,000 a day with the crawl)
     try { await (await import('./descs.mjs')).fillDescs(80); } catch (e) { log(`descs failed: ${e.message}`); } }
-  else { console.log('commands: crawl | enrich | promote | covers | descs | all'); process.exit(1); }
+  else { console.log('commands: crawl | enrich | promote | covers | descs | files | all'); process.exit(1); }
 } catch (e) { console.error(e); process.exit(1); }
