@@ -56,7 +56,7 @@ function tourPaint(){const el=$('tour');if(!el)return;const s=TOUR.step;
     <div class="tour-ft"><div class="tour-sp" aria-hidden="true">${[20,16,22,18,14].map((h,i)=>`<i style="height:${h}px" class="${i+1<s?'d':i+1===s?'c':''}"></i>`).join('')}</div><span style="flex:1"></span>
      <button type="button" class="tour-skip" id="tSkip">تخطّي</button><button type="button" class="tour-next" id="tNext">${s===5?'آخر خطوة':'التالي'}</button></div></section>`;
   const c=$('tCard'),vw=innerWidth,vh=innerHeight,cx=box.x+box.w/2,below=box.y+box.h/2<vh/2;
-  if(vw>=900){c.style.width='400px';c.style.left=Math.max(16,Math.min(vw-416,cx-200))+'px';c.style.right='auto'}
+  if(vw>=700){c.style.width='400px';c.style.left=Math.max(16,Math.min(vw-416,cx-200))+'px';c.style.right='auto'}
   if(s===3||below)c.style.top=(box.y+box.h+(s===3?40:64))+'px';else c.style.bottom=(vh>=700?124:Math.max(16,vh-box.y+40))+'px';
   const r=c.getBoundingClientRect(),thr=$('tThr'),dot=$('tDot'),tx=Math.max(r.left+28,Math.min(r.right-28,cx));
   const a=(s===3||below)?box.y+box.h+12:r.bottom,b=(s===3||below)?r.top:box.y-12;
@@ -65,7 +65,7 @@ function tourPaint(){const el=$('tour');if(!el)return;const s=TOUR.step;
   $('tNext').onclick=()=>tourGo(s+1);$('tSkip').onclick=()=>tourGo(6);c.focus({preventScroll:true})}
 /* the real element: a tab (66×60 around it on phones), or the status box with the stars on a book page */
 function tourTarget(st){if(st.tab){const a=document.querySelector(`.tabbar a[data-v="${st.tab}"]`);if(!a)return null;const r=a.getBoundingClientRect();if(!r.width)return null;
-    if(innerWidth<900){const cx=r.left+r.width/2,cy=r.top+Math.min(r.height,70)/2;return {x:cx-33,y:cy-30,w:66,h:60,r:16}}
+    if(innerWidth<700){const cx=r.left+r.width/2,cy=r.top+Math.min(r.height,70)/2;return {x:cx-33,y:cy-30,w:66,h:60,r:16}}
     return {x:r.left-6,y:r.top+6,w:r.width+12,h:r.height-12,r:16}}
   const s1=document.querySelector('#view .panel .status'),s2=document.querySelector('#view .panel .stars');if(!s1||!s2)return null;
   if(!tourTarget.scrolled){tourTarget.scrolled=1;const top=s1.getBoundingClientRect().top+scrollY-(innerWidth<900?110:140);scrollTo(0,Math.max(0,top));setTimeout(()=>{tourTarget.scrolled=0},400)}

@@ -9,7 +9,9 @@
 /* design system tokens (design/DESIGN_SYSTEM.md §1) */
 --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
 --btn-l:50px;--btn-m:44px;--tap:44px;--field:48px;
---r-tag:6px;--r-seg:10px;--r-in:12px;--r-btn:14px;--r-card:18px;--r-sheet:24px}
+--r-tag:6px;--r-seg:10px;--r-in:12px;--r-btn:14px;--r-card:18px;--r-sheet:24px;
+/* the top bar's warm gradient (.tb-in); the iPad side panel's logo box uses the same one */
+--tb-grad:radial-gradient(150px 110px at 0% 0%,rgba(204,61,28,.85),rgba(204,61,28,.25) 45%,rgba(204,61,28,0) 75%),linear-gradient(140deg,#1d1a1a 0%,#2b1913 100%)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{overflow-x:clip;background:var(--page)}
@@ -219,7 +221,7 @@ body.immersive .app{padding:0;background:#100d0b}
 @keyframes land{from{transform:translateY(30px) scale(.9);opacity:0}}
 .rv-done h1{font-size:24px}.rv-done p{color:var(--mut)}
 .rv-acts{display:grid;gap:10px;margin-top:20px}
-@media(min-width:900px){body.immersive .app{max-width:none;box-shadow:none}.rv{padding:20px 40px 40px}.rv .deck{margin-top:10px}}
+@media (min-width:1024px),(min-width:900px) and (pointer:fine){body.immersive .app{max-width:none;box-shadow:none}.rv{padding:20px 40px 40px}.rv .deck{margin-top:10px}}
 /* chrome */
 .tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,480px);height:calc(70px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(5,1fr);background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);z-index:15}
 .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:var(--mut);font-size:11px;position:relative}
@@ -227,6 +229,8 @@ body.immersive .app{padding:0;background:#100d0b}
 .tabbar a[aria-current=page] svg{stroke:var(--acc)}
 .tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar .brand{display:none}
+/* the iPad side panel's extras (sideInit in client/app.js): shown only in that layout, see the iPad section at the end */
+.sd-top{display:contents}.sd-tog,.sd-sh,.sd-me,.sd-grip,.tb-i.tb-nt{display:none}
 .scrim{position:fixed;inset:0;background:#0007;z-index:30;opacity:0;pointer-events:none;transition:opacity .25s}
 .scrim.on{opacity:1;pointer-events:auto}
 .sheet{position:fixed;bottom:0;left:50%;width:min(100%,480px);max-height:90vh;overflow-y:auto;background:var(--bg);border-radius:24px 24px 0 0;z-index:31;transform:translate(-50%,105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);padding:10px 18px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}
@@ -248,7 +252,7 @@ body.immersive .app{padding:0;background:#100d0b}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 [hidden]{display:none!important}
 /* desktop */
-@media(min-width:900px){
+@media (min-width:1024px),(min-width:900px) and (pointer:fine){
  .app{max-width:1184px;padding:76px 0 40px;box-shadow:0 0 0 1px var(--line)}
  .scr{padding:12px var(--s6) 40px}
  .tabbar{top:0;bottom:auto;width:min(100%,1184px);height:68px;padding:0 var(--s6);grid-template-columns:auto repeat(5,auto) 1fr;justify-content:start;gap:6px;border-top:0;border-bottom:1px solid var(--line)}
@@ -410,7 +414,7 @@ a,button{-webkit-tap-highlight-color:transparent}
 .scr{padding-top:0}
 .tb{position:sticky;top:0;z-index:20;margin:0 -8px 12px;padding:calc(8px + env(safe-area-inset-top)) 0 6px;background:linear-gradient(var(--bg) 72%,transparent)}
 .tb-in{display:flex;align-items:center;gap:4px;height:54px;padding-block:0;padding-inline:14px 8px;border-radius:16px;color:#f6f1ea;border:0;overflow:hidden;position:relative;isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(white,black);background-clip:padding-box;
-  background:radial-gradient(150px 110px at 0% 0%,rgba(204,61,28,.85),rgba(204,61,28,.25) 45%,rgba(204,61,28,0) 75%),linear-gradient(140deg,#1d1a1a 0%,#2b1913 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 14px 30px -20px rgba(0,0,0,.7)}
+  background:var(--tb-grad);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 14px 30px -20px rgba(0,0,0,.7)}
 .tb-in .tb-i{background:#ffffff14;border:0;box-shadow:inset 0 0 0 1px #ffffff26;color:#f6f1ea;background-clip:padding-box}
 .tb-in .brand{color:#f6f1ea}.tb-in .brand i::after{background:#241815}
 .tb-t{flex:0 1 auto;position:relative;font-size:17px;font-weight:400;margin:0;margin-inline-start:2px;padding:0 14px;white-space:nowrap;line-height:36px;height:36px}
@@ -478,7 +482,7 @@ a,button{-webkit-tap-highlight-color:transparent}
 .pick.on .pick-c{background:var(--acc);border-color:var(--acc);transform:scale(1.06)}
 .pick.on .pick-c::after{content:"";position:absolute;left:7px;top:3px;width:6px;height:11px;border:solid #fff;border-width:0 2.4px 2.4px 0;transform:rotate(45deg)}
 .pick.on .pick-t{}
-@media(min-width:900px){.tb{margin:0 0 12px;padding:12px 0 6px}.tb .brand{visibility:hidden}}
+@media (min-width:1024px),(min-width:900px) and (pointer:fine){.tb{margin:0 0 12px;padding:12px 0 6px}.tb .brand{visibility:hidden}}
 
 /* ================= social: reader pages, reviews, follows ================= */
 img.av{object-fit:cover;background:var(--soft);padding:0}
@@ -636,7 +640,7 @@ img.av{object-fit:cover;background:var(--soft);padding:0}
 .t4x{position:absolute;top:4px;inset-inline-end:4px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-style:normal;font-size:14px;line-height:20px;text-align:center}
 .ed-save{position:sticky;bottom:calc(80px + env(safe-area-inset-bottom));margin-top:22px;z-index:3}
 .ed-save .btn{box-shadow:0 10px 24px -10px rgba(204,61,28,.6)}
-@media (min-width:900px){.ed-save{bottom:20px}.me,.st,.ed{max-width:720px;margin-inline:auto}}
+@media (min-width:1024px),(min-width:900px) and (pointer:fine){.ed-save{bottom:20px}.me,.st,.ed{max-width:720px;margin-inline:auto}}
 .me-ring{text-decoration:none!important;color:#fff}
 .row-t small[dir=ltr]{align-self:flex-start}
 .frow .un-in{direction:ltr;justify-content:flex-start}
@@ -676,7 +680,7 @@ img.av{object-fit:cover;background:var(--soft);padding:0}
 .shf-ov.on .shf-info{opacity:1;transform:none}
 .shf-info b{font-size:17px;font-weight:400}.shf-info>span{color:var(--mut);font-size:14px}.shf-info small{color:var(--mut);font-size:12px;margin-top:2px}
 .shf-btns{display:flex;gap:8px;width:100%;margin-top:10px}
-@media (min-width:900px){.shf-row{height:200px}.shf-b span{font-size:13px}}
+@media (min-width:1024px),(min-width:900px) and (pointer:fine){.shf-row{height:200px}.shf-b span{font-size:13px}}
 .shf-b.lean{transform-origin:100% 0;transform:translateY(1.2%) rotate(7deg);margin-inline-start:0}
 .shf-b.lean:active{transform:translateY(-4%) rotate(7deg)}
 @media (hover:hover){.shf-b.lean:hover{transform:translateY(-4%) rotate(7deg)}}
@@ -736,9 +740,9 @@ img.av{object-fit:cover;background:var(--soft);padding:0}
 .dm-c .send svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .dm-c{bottom:calc(76px + env(safe-area-inset-bottom))}
 /* reading partner on phones: the field sits at the bottom of the screen and the conversation grows above it */
-@media (max-width:899px){.scr.chat-scr{display:flex;flex-direction:column;padding-bottom:0;min-height:calc(100dvh - 84px - env(safe-area-inset-bottom))}.chat-scr .chatwrap{flex:1 0 auto;display:flex;flex-direction:column}.chat-scr .chat{flex:1 0 auto;align-content:start}html.kb .scr.chat-scr{min-height:100dvh}}
-@media (max-width:899px){.scr.dm{display:flex;flex-direction:column;padding-bottom:0;min-height:calc(100dvh - 84px - env(safe-area-inset-bottom))}.scr.dm .dm-list{flex:1 0 auto}html.kb .scr.dm{min-height:100dvh}}
-@media (min-width:900px){.dm-c{bottom:0}.inb,.dm,.adm{max-width:720px;margin-inline:auto}}
+@media (max-width:899px),(max-width:1023px) and (pointer:coarse){.scr.chat-scr{display:flex;flex-direction:column;padding-bottom:0;min-height:calc(100dvh - 84px - env(safe-area-inset-bottom))}.chat-scr .chatwrap{flex:1 0 auto;display:flex;flex-direction:column}.chat-scr .chat{flex:1 0 auto;align-content:start}html.kb .scr.chat-scr{min-height:100dvh}}
+@media (max-width:899px),(max-width:1023px) and (pointer:coarse){.scr.dm{display:flex;flex-direction:column;padding-bottom:0;min-height:calc(100dvh - 84px - env(safe-area-inset-bottom))}.scr.dm .dm-list{flex:1 0 auto}html.kb .scr.dm{min-height:100dvh}}
+@media (min-width:1024px),(min-width:900px) and (pointer:fine){.dm-c{bottom:0}.inb,.dm,.adm{max-width:720px;margin-inline:auto}}
 /* admin */
 .adm-c{margin-top:14px;padding:14px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
 .adm-h{display:flex;flex-direction:column;gap:3px;margin-bottom:6px}.adm-h b{font-size:15px;font-weight:400}.adm-h small{color:var(--mut);font-size:12px}.adm-h p{margin:6px 0 0;font-size:14px}
@@ -995,7 +999,7 @@ html.ptr-on{overscroll-behavior-y:contain}
 .ptr.go circle{stroke:var(--acc)}
 .ptr.spin circle{stroke:var(--ink);stroke-dashoffset:.72}.ptr.spin svg{animation:ptrs .8s linear infinite}
 @keyframes ptrs{to{transform:rotate(270deg)}}
-@media (min-width:900px){.ptr{display:none}}
+@media (min-width:1024px),(min-width:900px) and (pointer:fine){.ptr{display:none}}
 @media (prefers-reduced-motion:reduce){.ptr.spin circle{stroke-dashoffset:0}}
 
 /* ===== library import (#import, DESIGN_SYSTEM §4C) ===== */
@@ -1073,7 +1077,7 @@ svg.pro{display:inline-block;width:.75em;height:.75em;min-width:12px;min-height:
 .cvp-foot .btn[disabled]{opacity:.45}
 .cv-empty svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8}
 .cv-empty .btn svg{width:18px;height:18px;margin-inline-end:6px}
-@media (min-width:900px){.cvp-g{grid-template-columns:repeat(6,1fr)}.cvp-foot{bottom:0}}
+@media (min-width:1024px),(min-width:900px) and (pointer:fine){.cvp-g{grid-template-columns:repeat(6,1fr)}.cvp-foot{bottom:0}}
 /* reposition */
 .cvx{position:fixed;inset:0;z-index:90;background:#0b0b0c;color:#f2f1ee;display:flex;flex-direction:column;align-items:center;gap:24px;padding:calc(env(safe-area-inset-top) + 8px) 18px 24px}
 .cvx-top{width:100%;max-width:720px;display:flex;align-items:center;justify-content:space-between;min-height:44px}
@@ -1175,7 +1179,7 @@ svg.pro{display:inline-block;width:.75em;height:.75em;min-width:12px;min-height:
 .rw{display:flex;flex-direction:column;gap:16px;padding-top:8px}.rw-n{text-align:center}.rw-n b{font-size:34px;line-height:1.1;font-weight:400;color:var(--acc-ink)}.rw-n span{display:block;color:var(--mut);font-size:13px}
 .rw-l{text-align:center;margin:-8px 0 0;font-size:15px}.rw-s{background:var(--soft);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:96px}.rw-s>b{font-size:15px;font-weight:400;text-align:center}
 .rw-s .lt-wk i{background:var(--card)}.rw-s .lt-wk .on i{background:var(--ink)}.rw-s .lt-wk .on.now i{background:var(--acc)}
-@media (min-width:900px){.lt-card:not(.lt-live):not(.lt-guest){display:grid;grid-template-columns:1fr 1fr;gap:16px 32px;align-items:center}.lt-card .lt-go{grid-column:1/-1}}
+@media (min-width:1024px),(min-width:900px) and (pointer:fine){.lt-card:not(.lt-live):not(.lt-guest){display:grid;grid-template-columns:1fr 1fr;gap:16px 32px;align-items:center}.lt-card .lt-go{grid-column:1/-1}}
 /* ---------- Booksle Pro: settings row, Pro page, themes, reading-partner daily limit ---------- */
 .row-i svg.pro-i,.pro-hero svg.pro-i{stroke:none}.row-i svg.pro-i circle,.pro-hero svg.pro-i circle{fill:var(--acc)}.row-i svg.pro-i path,.pro-hero svg.pro-i path{fill:#fff}
 .row .soon{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--acc2);color:var(--acc-ink);flex:none}
@@ -1191,7 +1195,7 @@ svg.pro{display:inline-block;width:.75em;height:.75em;min-width:12px;min-height:
 :root[data-acc=amber]{--acc:#9c5f0a;--acc-ink:light-dark(#8a5409,#f0b24a);--acc2:light-dark(#fff4e2,#35270f)}
 .cap-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:16px;margin:10px 0 4px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
 .cap-card b{font-weight:400;font-size:16px}.cap-card span{font-size:14px;color:var(--mut);line-height:1.6}.cap-card .btn{margin-top:6px}
-@media (max-width:899px){.chat-scr .cap-card{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom))}}
+@media (max-width:899px),(max-width:1023px) and (pointer:coarse){.chat-scr .cap-card{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom))}}
 
 /* Pro: a ring in the app colour around the reader's photo, wherever it shows */
 .av.pro-av{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--acc)}
@@ -1240,11 +1244,11 @@ svg.pro{display:inline-block;width:.75em;height:.75em;min-width:12px;min-height:
 .tour-st svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}.tour-st button.on{color:var(--gold)}.tour-st button.on svg{fill:currentColor}
 .tour-go{width:100%;min-height:50px;margin-top:14px;border:0;border-radius:14px;background:var(--soft);color:var(--mut);font:inherit;font-size:16px;flex:none}.tour-go.on{background:var(--acc);color:#fff;cursor:pointer}
 @keyframes tourIn{from{opacity:0}}@keyframes tourUp{from{transform:translateY(24px);opacity:0}}
-@media (min-width:900px){.tour-rate{top:auto;bottom:50%;transform:translateY(50%);left:50%;right:auto;width:480px;margin-left:-240px;max-height:calc(100vh - 48px);border-radius:24px;animation:tourIn .18s ease-out}}
+@media (min-width:1024px),(min-width:900px) and (pointer:fine){.tour-rate{top:auto;bottom:50%;transform:translateY(50%);left:50%;right:auto;width:480px;margin-left:-240px;max-height:calc(100vh - 48px);border-radius:24px;animation:tourIn .18s ease-out}}
 @media (prefers-reduced-motion:reduce){.tour-spot{transition:none}.tour-rate{animation:tourIn .18s}}
 /* Sheets with a live search (book picker, find readers, send to): on phones the sheet keeps one height from the start,
    so results arriving don't grow it upward and push the field out of view under the keyboard; the field stays pinned. */
-@media (max-width:899px){.sheet.sh-q{height:88vh;height:88dvh}
+@media (max-width:899px),(max-width:1023px) and (pointer:coarse){.sheet.sh-q{height:88vh;height:88dvh}
  .sheet.sh-q input[data-live]{position:sticky;top:0;z-index:2;box-shadow:0 -10px 0 var(--bg),0 8px 12px -10px var(--bg)}}
 /* ---------- book options and «شيله من مكتبتي» (claude/spec-remove-book.md) ---------- */
 :root{--dng:#e5484d;--dng-ink:light-dark(#c42f35,#ff8589)}
@@ -1416,3 +1420,174 @@ svg.pro{display:inline-block;width:.75em;height:.75em;min-width:12px;min-height:
 .fin-st{width:100%;margin-top:10px}
 .fin .btn{margin-top:10px}.fin-no{background:none;border-color:transparent}
 @media (prefers-reduced-motion:reduce){.fc.anim,.ss-ra{transition:none}}
+
+/* ================= iPad (claude/ipad-layout.md) =================
+   Upright (700–1023): the content takes the whole width and the tab bar floats at the bottom.
+   Landscape with touch (1024+ and a touch screen): the tab bar becomes a side panel (sideInit in client/app.js).
+   Phones under 700 and computers without touch keep their layouts; the computer rules (min-width:900 with a mouse, or
+   1024+) still apply under the landscape rules, which only change what differs. Order and sizes only: no feature
+   is added or removed. */
+@media (min-width:700px) and (max-width:899px),(min-width:700px) and (max-width:1023px) and (pointer:coarse),(min-width:1024px) and (any-pointer:coarse){
+ .app{max-width:none;box-shadow:none}
+ .hero-t{font-size:28px}
+ /* rows of covers are grids instead of sideways scrolling */
+ .hrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px 16px;overflow:visible;margin:0;padding:0}
+ .hrow>.bc,.hrow>.bcw{flex:none;min-width:0}
+ /* the week's picks: three cards in a row, cover 72 + title, author and tags */
+ .hrow:has(>.bw){grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+ .bw{grid-template-columns:72px minmax(0,1fr);gap:12px;border-radius:18px}
+ .bw p{display:none}
+ .tiles{grid-template-columns:repeat(4,1fr)}
+ .chips.scroll{margin:0 -32px;padding:2px 32px 4px}
+ /* book page: the info column and the status panel open up into one grid (areas per layout below) */
+ .bp{display:grid;column-gap:24px;row-gap:0;align-items:start}
+ .bp>div:not(.cov),.bp .panel:has(>.status){display:contents}
+ .bp>.cov{grid-area:cov;width:100%;margin:0;position:static}
+ .bp>div>h1{grid-area:h1;font-size:34px;line-height:1.15}
+ .bp .au{grid-area:au}.bp .badges{grid-area:bdg}.bp .desc{grid-area:desc}.bp .ask-b{grid-area:ask;justify-self:start}.bp .ed-switch{grid-area:eds}
+ .bp .status{grid-area:st;margin-top:24px}.bp .bk-rm{grid-area:rm}.bp .bk-rm-n{grid-area:rmn}.bp .ss-go{grid-area:ss}.bp .ss-last{grid-area:ssl}
+ .bp .panel>.stars{grid-area:str}.bp .panel>.field{grid-area:fin}
+ /* favourite, paper copy and «send to a friend»: one row of three equal buttons */
+ .bp .toggles,.bp .bk-act2{grid-area:tg;margin-top:8px}
+ .bp .toggles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .bp .bk-act2{justify-self:end;width:calc((100% - 16px) / 3)}
+ .bp .bk-act2 .btn{min-height:44px;border:0;border-radius:12px;background:var(--soft);font-size:13px}
+ .bp .facts{grid-area:facts}
+ .bp .facts+.sec{grid-area:rvh}.bp #rvBox{grid-area:rvb}
+ .bp>div>.panel:has(#notes){grid-area:notes}
+ .bp .sec:has(+.arow){grid-area:auh}.bp .arow{grid-area:aur}
+ .bp .sec:has(+.hrow){grid-area:simh}.bp>div>.hrow{grid-area:sim}
+}
+@media (min-width:700px) and (max-width:899px),(min-width:700px) and (max-width:1023px) and (pointer:coarse){
+ .app{padding-bottom:calc(114px + env(safe-area-inset-bottom))}
+ .scr{padding-inline:32px}
+ /* the tab bar: a floating pill in the middle, icon and name side by side */
+ .tabbar{bottom:calc(24px + env(safe-area-inset-bottom));width:auto;height:auto;padding:8px;display:flex;gap:4px;border:1px solid var(--line);border-radius:999px;
+   background:color-mix(in srgb,var(--card) 82%,transparent);box-shadow:0 12px 32px -16px rgba(0,0,0,.45)}
+ .tabbar a{flex-direction:row;gap:8px;height:48px;padding:0 16px;border-radius:999px;font-size:14px;white-space:nowrap}
+ .tabbar a[aria-current=page]{background:var(--acc2);color:var(--ink)}
+ .tabbar a[aria-current=page] svg{stroke:var(--acc-ink)}
+ html.kb .tabbar{transform:translate(-50%,calc(100% + 40px + env(safe-area-inset-bottom)))}
+ /* what sits at the bottom of the screen stays above the pill */
+ .toast{bottom:calc(106px + env(safe-area-inset-bottom))}
+ .composer,.dm-c{bottom:calc(98px + env(safe-area-inset-bottom))}
+ .scr.chat-scr,.scr.dm{min-height:calc(100dvh - 114px - env(safe-area-inset-bottom))}
+ /* book page: cover 220 beside the title, then everything else across the whole width */
+ .bp{grid-template-columns:220px minmax(0,1fr);grid-template-rows:repeat(6,auto) 1fr;
+   grid-template-areas:"cov h1" "cov au" "cov bdg" "cov desc" "cov ask" "cov eds" "cov ." "st st" "rm rm" "rmn rmn" "ss ss" "ssl ssl" "tg tg" "str str" "fin fin"
+     "facts facts" "rvh rvh" "rvb rvb" "notes notes" "auh auh" "aur aur" "simh simh" "sim sim"}
+ /* the details in three columns: lines drawn by each box, so a short last row leaves no grey gap */
+ .bp .facts{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:var(--card)}
+ .bp .facts div{border-top:1px solid var(--line);border-inline-start:1px solid var(--line);margin-top:-1px;margin-inline-start:-1px}
+ .bp .facts div.full{grid-column:auto}
+ .bp .facts div:last-child:nth-child(3n+2){grid-column:span 2}.bp .facts div:last-child:nth-child(3n+1){grid-column:1/-1}
+}
+@media (min-width:1024px) and (any-pointer:coarse){
+ :root{--sbw:232px}
+ :root[data-side=c]{--sbw:72px}
+ .app{margin:0;padding:12px 0 40px;padding-inline-start:calc(var(--sbw) + 12px);transition:padding .15s}
+ /* the side panel: the same tab bar, floating 12 from the edges */
+ .tabbar{top:12px;bottom:12px;left:auto;right:auto;inset-inline-start:12px;transform:none;width:var(--sbw);height:auto;padding:8px;display:flex;flex-direction:column;gap:2px;
+   border:1px solid var(--line);border-radius:24px;background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none;transition:width .15s}
+ .tabbar.sd-drag{transition:none}
+ .sd-top{display:flex;align-items:center;justify-content:space-between;flex:none;height:56px;margin-bottom:4px;padding-inline:16px 8px;border-radius:16px;
+   background:var(--tb-grad);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+ .tabbar .brand{margin:0;padding:0;flex-direction:row;gap:8px;font-size:22px;line-height:1;color:#f6f1ea}
+ .tabbar .brand i::after{background:#241815}
+ .sd-tog{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:0;border-radius:12px;background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff26;color:#f6f1ea;position:relative}
+ .sd-tog::after{content:"";position:absolute;inset:-2px}
+ .tabbar .sd-tog svg{width:20px;height:20px}
+ .tabbar a[data-v]{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;height:48px;padding:0 14px;border-radius:14px;font-size:16px;white-space:nowrap;overflow:hidden}
+ .tabbar a[data-v] svg{width:22px;height:22px;flex:none}
+ .tabbar a[aria-current=page]{background:var(--acc2)}
+ .tabbar a[aria-current=page] svg{stroke:var(--acc-ink)}
+ /* «رفوفي»: each opens my library › رفّي on that shelf */
+ .sd-sh{display:flex;flex-direction:column;margin-top:16px}
+ .sd-sh p{margin:0 14px 4px;font-size:13px;color:var(--mut)}
+ .tabbar .sd-sh a{flex-direction:row;justify-content:flex-start;gap:12px;height:44px;padding:0 14px;border-radius:14px;font-size:15px;color:var(--mut);white-space:nowrap}
+ .sd-sh i{width:8px;height:8px;border-radius:2px;background:var(--mut);flex:none}
+ .tabbar .sd-sh a[aria-current=page]{color:var(--ink)}
+ .sd-sh a[aria-current=page] i{background:var(--acc)}
+ /* the account row at the bottom, and the settings button */
+ .sd-me{display:flex;align-items:center;gap:4px;margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+ .tabbar .sd-u{flex:1;flex-direction:row;justify-content:flex-start;gap:12px;min-height:52px;padding:0 6px;font-size:15px;color:var(--ink)}
+ .sd-u .av,.sd-ic{width:36px;height:36px;flex:none;font-size:14px}
+ .sd-ic{display:grid;place-items:center;border-radius:50%;background:var(--soft)}
+ .tabbar .sd-ic svg{width:20px;height:20px}
+ .sd-u>span:last-child{min-width:0;line-height:1.3}
+ .sd-u b{display:block;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .sd-u small{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .tabbar .sd-set{flex:none;width:44px;height:44px;padding:0;border-radius:12px;justify-content:center;color:var(--mut)}
+ .tabbar .sd-set svg{width:20px;height:20px}
+ /* the handle on the panel's edge: drag to shrink or widen */
+ .sd-grip{display:block;position:absolute;top:50%;inset-inline-end:-9px;width:4px;height:44px;margin-top:-22px;border-radius:2px;background:var(--line);cursor:ew-resize;touch-action:none}
+ .sd-grip::after{content:"";position:absolute;inset:0 -20px}
+ /* collapsed: 72 wide, the logo alone in its box, the widen button under it, icons only */
+ :root[data-side=c] .tabbar{align-items:center}
+ :root[data-side=c] .sd-top{flex-direction:column;gap:8px;height:auto;padding:0;background:none;box-shadow:none}
+ :root[data-side=c] .tabbar .brand{width:54px;height:54px;justify-content:center;gap:0;font-size:0;border-radius:16px;background:var(--tb-grad);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+ :root[data-side=c] .sd-tog{width:48px;height:44px;background:var(--soft);box-shadow:none;color:var(--ink)}
+ :root[data-side=c] .tabbar a[data-v]{width:48px;padding:0;justify-content:center;gap:0;font-size:0}
+ :root[data-side=c] .sd-sh,:root[data-side=c] .sd-set,:root[data-side=c] .sd-u>span:last-child{display:none}
+ :root[data-side=c] .sd-me{border-top:0;padding-top:0}
+ :root[data-side=c] .tabbar .sd-u{flex:none;padding:0;min-height:44px}
+ /* each page's header: title 28, then the search or the tabs, the buttons (44) on the other end; the logo is in the panel */
+ .tb{position:static;margin:0 0 16px;padding:0;background:none}
+ .tb-in{height:48px;gap:12px;padding:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);overflow:visible;isolation:auto;-webkit-mask-image:none;mask-image:none}
+ .tb-in .brand,.tb-p,.tb-mk{display:none}
+ .tb-t,.tb-t.mk{font-size:28px;line-height:48px;height:48px;padding:0;margin:0}
+ .tb-in .tb-i{width:44px;height:44px;background:var(--card);border:1px solid var(--line);box-shadow:none;color:var(--ink)}
+ .tb-in .tb-i svg{width:20px;height:20px}
+ .tb-in>.tb-i[data-back]{margin:0}
+ .tb-in .tb-i.tb-nt{display:grid}
+ /* home and my library: the search or the tabs sit in the header row */
+ .scr:has(>.hero-t),.scr:has(>.lt-seg){display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;align-content:start}
+ .scr:has(>.hero-t)>*,.scr:has(>.lt-seg)>*{grid-column:1/-1}
+ .scr:has(>.hero-t)>.tb,.scr:has(>.hero-t)>.tb>.tb-in,.scr:has(>.lt-seg)>.tb,.scr:has(>.lt-seg)>.tb>.tb-in{display:contents}
+ .scr:has(>.hero-t)>.hero-t,.scr:has(>.lt-seg) .tb-t{grid-row:1;grid-column:1;margin:0;margin-inline-end:16px;font-size:28px;line-height:48px}
+ .scr:has(>.hero-t)>.search{grid-row:1;grid-column:2;margin:0}
+ .scr:has(>.lt-seg)>.lt-seg{grid-row:1;grid-column:2;justify-self:start;width:240px;margin:0}
+ .lt-seg button{min-height:34px}
+ .scr:has(>.hero-t) .tb-a,.scr:has(>.lt-seg) .tb-a{grid-row:1;grid-column:3;margin-inline-start:16px}
+ .scr:has(>.hero-t)>.adv{margin-top:24px}
+ .scr:has(>.lt-seg)>#lb{margin-top:24px}
+ /* home: the reading partner's five suggestions on one line */
+ .adv .chips{flex-wrap:nowrap}
+ /* rows of covers: as many 124+ columns as fit (6 with the panel open, 7 with it closed) */
+ .hrow{grid-template-columns:repeat(auto-fill,minmax(124px,1fr))}
+ /* book page: cover 240; under the description the status switch, three buttons and «ask», ending level with the cover;
+    then «readers' ratings» (7 of 12 columns) beside the details (5 of 12), both the same height */
+ .bp{grid-template-columns:240px calc((100% - 24px) * 7 / 12 - 264px) minmax(0,1fr);grid-template-rows:repeat(5,auto) 1fr;isolation:isolate;
+   grid-template-areas:"cov h1 h1" "cov au au" "cov bdg bdg" "cov desc desc" "cov eds eds" "cov . ." "cov st st" "cov ss ss" "cov ssl ssl" "cov rm rm" "cov rmn rmn" "cov tg tg"
+     "cov fin fin" "cov ask ask" "rvh rvh facts" "rvb rvb facts" "str str facts" "simh simh simh" "sim sim sim" "notes notes notes" "auh auh auh" "aur aur aur"}
+ .bp .status{gap:4px;margin-top:16px;padding:4px;border-radius:14px;background:var(--soft)}
+ .bp .status button{min-height:36px;border:0;border-radius:10px;font-size:14px}
+ .bp .status button[aria-pressed=true]{background:var(--acc);color:#fff}
+ .bp .ask-b{justify-self:stretch;justify-content:center;border-radius:14px;margin-top:8px}
+ .bp::before{content:"";align-self:stretch;grid-row:rvh-start/str-end;grid-column:rvh-start/rvh-end;margin-top:24px;border:1px solid var(--line);border-radius:18px;background:var(--card);z-index:-1}
+ .bp .facts+.sec{margin:40px 16px 8px}
+ .bp #rvBox{align-self:start;min-height:0;margin:0 16px;padding:0;border:0;background:none}
+ .bp .panel>.stars{align-self:end;margin:12px 16px 16px}
+ .bp .facts{align-self:stretch;margin-top:24px!important}
+ /* my library › جلسة قراءة: today (7 of 12) beside this week (5 of 12), the same height; the books I'm reading as cards */
+ #lb:has(>#ltTop){display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px}
+ #ltTop{grid-column:1/span 7;grid-row:1}#ltWeek{grid-column:8/span 5;grid-row:1}#ltRail{grid-column:1/-1;grid-row:2}
+ #lb:has(>#ltWeek:empty) #ltTop{grid-column:1/-1}
+ #ltTop>.lt-card,#ltWeek>.lt-week{height:100%;margin:0}
+ .lt-card:not(.lt-live):not(.lt-guest){display:flex}
+ .lt-card .lt-go{margin-top:auto}
+ .lt-week{display:flex;flex-direction:column}
+ .lt-days{flex:1;min-height:110px}
+ .lt-sum{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+ #ltRail .hrow{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+ #ltRail .bcw{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px}
+ #ltRail .bc{display:grid;grid-template-columns:72px minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:12px;padding-inline-end:44px}
+ #ltRail .bc>.fc{grid-row:1/-1}
+ #ltRail .bc b{margin-top:0;font-size:15px}
+ #ltRail .bc-p{align-self:end;position:relative;padding-bottom:12px}
+ #ltRail .bc-p::before,#ltRail .bc-p::after{content:"";position:absolute;bottom:0;height:4px;border-radius:2px}
+ #ltRail .bc-p::before{inset-inline:0;background:var(--soft)}
+ #ltRail .bc-p::after{inset-inline-start:0;width:var(--pp,0%);background:var(--acc)}
+ #ltRail .bcw>.wq{top:auto;bottom:8px;inset-inline-end:8px}
+ #ltRail .bcw>.bko,#ltRail .bcw>.bko.alt{top:8px;inset-inline-start:auto;inset-inline-end:8px}
+}

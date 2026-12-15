@@ -249,7 +249,7 @@ function toggleWant(id){const w=W[id];if(!w)return;const st=L(id).st;if(st==='re
   if(st==='want'){setL(id,{st:null,at:null});toast('شلناه من «أبي أقرأها»')}else{setL(id,{st:'want',ed:edOf(w).lang});toast('انضاف لـ«أبي أقرأها»',{t:'شوف القائمة',h:wantHref()})}
   document.querySelectorAll(`[data-wq="${id}"]`).forEach(b=>{const on=L(id).st==='want';b.setAttribute('aria-pressed',on);if(on)popOnce(b);const sp=b.querySelector('span');if(sp)sp.textContent=on?'في قائمتك':'أبي أقرأه';b.setAttribute('aria-label',(on?'شيل «':'أضف «')+edOf(w).t+(on?'» من «أبي أقرأها»':'» لـ«أبي أقرأها»'))})}
 /* opt: the reader's own shelf, so the cover also gets «…» (book options). The play or want button keeps its corner. */
-const cardH=(w,opt)=>{const ed=edOf(w),rd=L(w.id).st==='reading',r=!rd&&L(w.id).r,q=rd?`<button type="button" class="wq pl-q" data-play="${w.id}" aria-label="ابدأ جلسة قراءة: ${esc(ed.t)}">${PLAY}</button>`:wantBtn(w.id);const wrap=q||opt;return `${wrap?`<div class="bcw"${opt?` data-lp="${w.id}"`:''}>`:''}<a class="bc" href="#book-${w.id}">${rd?fillCover(w,ssPct(w),1,ed):face(w,ed)}<b ${xd(ed.lang)}>${esc(ed.t)}</b><span>${esc(aName(w,'ar'))}</span>${rd?`<span class="bc-p">${pctLine(w)}</span>`:r?`<span class="st">${stars(r)}</span>`:`<span>${esc(gLabel(w))}${w.y&&typeof w.y==='number'?' · '+num(w.y):''}</span>`}</a>${q||''}${opt?bkoBtn(w.id,q?' alt':''):''}${wrap?'</div>':''}`};
+const cardH=(w,opt)=>{const ed=edOf(w),rd=L(w.id).st==='reading',r=!rd&&L(w.id).r,q=rd?`<button type="button" class="wq pl-q" data-play="${w.id}" aria-label="ابدأ جلسة قراءة: ${esc(ed.t)}">${PLAY}</button>`:wantBtn(w.id);const wrap=q||opt;return `${wrap?`<div class="bcw"${opt?` data-lp="${w.id}"`:''}${rd?` style="--pp:${ssPct(w)||0}%"`:''}>`:''}<a class="bc" href="#book-${w.id}">${rd?fillCover(w,ssPct(w),1,ed):face(w,ed)}<b ${xd(ed.lang)}>${esc(ed.t)}</b><span>${esc(aName(w,'ar'))}</span>${rd?`<span class="bc-p">${pctLine(w)}</span>`:r?`<span class="st">${stars(r)}</span>`:`<span>${esc(gLabel(w))}${w.y&&typeof w.y==='number'?' · '+num(w.y):''}</span>`}</a>${q||''}${opt?bkoBtn(w.id,q?' alt':''):''}${wrap?'</div>':''}`};
 const card=w=>cardH(w);
 const wide=w=>{const ed=edOf(w);return `<a class="bw" href="#book-${w.id}" style="text-decoration:none;color:inherit">${face(w,ed)}<div><b ${xd(ed.lang)}>${esc(ed.t)}</b><span>${esc(aName(w,'ar'))}</span><div class="meta"><i>${esc(gLabel(w))}</i>${typeof w.y==='number'?`<i>${num(w.y)}</i>`:''}${L(w.id).r?`<i style="color:var(--gold)">${stars(L(w.id).r)}</i>`:''}</div><p>${esc(w.d)}</p></div></a>`};
 const toast=(m,act)=>{const t=$('toast');if(act){t.innerHTML=`<span>${esc(m)}</span><a href="${act.h}">${esc(act.t)}</a>`;t.classList.add('act')}else{t.textContent=m;t.classList.remove('act')}t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),act?3800:2000)};
@@ -268,7 +268,7 @@ const TBI={advisor:'<svg viewBox="0 0 24 24"><path d="M7.3 3h9.4a2.3 2.3 0 0 1 2
 /* top bar (design/DESIGN_SYSTEM.md §3): scan only where o.scan (home, my library); the account button is always last */
 function topbar(o){o=o||{};const me=ACC?PROF:BOOTP,prof=ACC||me?avatarHTML(me,'',1):ICO.user;
   return `<header class="tb${o.acc?' acc':''}"><div class="tb-in">${o.back?`<button class="tb-i" data-back aria-label="${T('back')}">${ICO.back}</button>`:''}${o.brand?`<a class="brand" href="#home"><i></i>Booksle</a>`:(o.title&&o.mark?`<h1 class="tb-t mk"><i class="tb-mk" aria-hidden="true"></i><span>${o.title}</span></h1>`:o.title?`<h1 class="tb-t"><span>${o.title}</span>${o.ic==='browse'?`<svg class="tb-ring" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M18 34C12 14 70 4 120 6s76 14 70 30-70 22-120 19S6 44 14 28c6-10 26-16 46-17"/></svg>`:''}</h1>`:'<span class="tb-sp"></span>')}
-   <div class="tb-a">${o.extra||''}${o.scan?`<button class="tb-i" data-scan aria-label="امسح باركود كتاب">${IC.scan}</button>`:''}${o.noProf?'':`<button class="tb-i tb-p" data-prof aria-label="${ACC||me?'حسابي':'دخول والإعدادات'}">${prof}</button>`}</div></div></header>`}
+   <div class="tb-a">${o.extra||''}${o.bell&&ACC?`<a class="tb-i tb-msg tb-nt" href="#notifs" aria-label="التنبيهات">${BELL}<i data-ntn>${BADGE.nt?num(BADGE.nt):''}</i></a>`:''}${o.scan?`<button class="tb-i" data-scan aria-label="امسح باركود كتاب">${IC.scan}</button>`:''}${o.noProf?'':`<button class="tb-i tb-p" data-prof aria-label="${ACC||me?'حسابي':'دخول والإعدادات'}">${prof}</button>`}</div></div></header>`}
 document.addEventListener('click',e=>{const t=e.target;
   if(t.closest('[data-theme-t]')){setTheme(isDark()?'light':'dark');return}
   if(t.closest('[data-prof]')){location.hash='#me';return}
@@ -356,7 +356,7 @@ function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0
   const rated=WORKS.filter(w=>L(w.id).r).sort((a,b)=>L(b.id).r-L(a.id).r).slice(0,10);
   const m=ym(today()),readM=Object.values(S.lib).filter(l=>l.st==='read'&&l.fin&&ym(l.fin)===m).length,goal=S.goals[m];
   v.innerHTML=`<section class="scr">
-  ${topbar({brand:1,scan:1})}
+  ${topbar({brand:1,scan:1,bell:1})}
   <h1 class="hero-t">وش ودّك تقرأ؟</h1>
   <a class="search big" href="#browse" id="hs" style="text-decoration:none"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>ابحث بالعنوان، الكاتب، الموضوع أو ISBN</a>
   <div class="adv">${advWall()}<h2>شريك القراءة</h2><p>قل له وش في بالك، يسألك كم سؤال لين يفهمك، وبعدها يحط لك ٣ كتب ملفوفة على رف، وتقشّرها بنفسك.</p>
@@ -471,6 +471,7 @@ function catPage(k,si){const c=CATBY[k],v=$('view');if(!c){location.hash='#brows
 
 /* ================= LIBRARY ================= */
 let ltab='sess',lfilter='read',lmore=0,statYear=new Date().getFullYear();
+const SIDE_F=[['read','قرأتها'],['reading','أقرأها الحين'],['want','أبي أقرأها'],['fav','المفضّلة'],['own','مكتبتي الورقية']];   /* the shelves: chips in «رفّي», «رفوفي» in the side panel */
 /* ---------- bookcase: ten books to a shelf, a fresh shelf whenever one fills ---------- */
 const SPC=(()=>{try{return JSON.parse(localStorage.getItem('bookly-spc')||'{}')}catch(e){return{}}})();let spcT=0;
 function spineCol(w){const u=edOf(w).img;return u&&SPC[u]?SPC[u]:col(w)}
@@ -507,7 +508,7 @@ function pullBook(el){const id=el.dataset.bk,w=W[id];if(!w||document.querySelect
   ov.querySelector('.shf-dim').onclick=()=>close();const bx=ov.querySelector('[data-bcx]');if(bx)bx.onclick=()=>close();ov.querySelector('a').onclick=()=>close(1);
   addEventListener('hashchange',()=>close(1),{once:true})}
 /* my library (design §4G): «جلسة قراءة» first, then «رفّي» with one shelf per month; full stats at #library-stats */
-function library(tab){if(tab==='lists')tab='sess';if(tab)ltab=tab;const v=$('view');const ent=Object.entries(S.lib).filter(([w])=>W[w]);
+function library(tab,f){if(tab==='lists')tab='sess';if(tab)ltab=tab;if(SIDE_F.some(x=>x[0]===f)){lfilter=f;lmore=0}const v=$('view');const ent=Object.entries(S.lib).filter(([w])=>W[w]);
   clearInterval(libSess.t);
   if(ltab==='stats'){v.innerHTML=`<section class="scr">${topbar({back:1,title:'الإحصائيات',noProf:1})}<div id="lb"></div></section>`;const lb=$('lb');
     const reads=ent.filter(([,l])=>l.st==='read').map(([w,l])=>({w:W[w],l}));const dated=reads.filter(x=>x.l.fin);
@@ -529,7 +530,7 @@ function library(tab){if(tab==='lists')tab='sess';if(tab)ltab=tab;const v=$('vie
   if(ltab==='shelf')libShelf(ent);else libSess()}
 
 /* «رفّي»: status chips, then the books grouped by month (finished / started / added), newest first */
-function libShelf(ent){const lb=$('lb'),F=[['read','قرأتها'],['reading','أقرأها الحين'],['want','أبي أقرأها'],['fav','المفضّلة'],['own','مكتبتي الورقية']];
+function libShelf(ent){const lb=$('lb'),F=SIDE_F;
   const cnt=k=>ent.filter(([,l])=>k==='fav'?l.fav:k==='own'?l.own:l.st===k).length;
   const when=l=>lfilter==='read'?l.fin:lfilter==='reading'?(l.start||l.at):lfilter==='want'?l.at:(l.fin||l.start||l.at);
   const items=ent.filter(([,l])=>lfilter==='fav'?l.fav:lfilter==='own'?l.own:l.st===lfilter).map(([w,l])=>({w:W[w],d:/^\d{4}-\d{2}/.test(when(l)||'')?when(l):''}));
@@ -540,7 +541,7 @@ function libShelf(ent){const lb=$('lb'),F=[['read','قرأتها'],['reading','�
     ${shown.map(([k,ws])=>`<div class="lm"><div class="lm-h"><h3>${k?MONTHS[+k.slice(5)-1]+' '+num(+k.slice(0,4)):'بدون تاريخ'}</h3><span>${kutub(ws.length)}</span></div>${bookcase(ws,1)}</div>`).join('')}
     ${groups.length>shown.length?`<button class="btn wide lm-more" id="lmMore">الأشهر الأقدم</button>`:''}
     ${items.length?'':bookcase([])+`<div class="empty"><b>الرف فاضي</b>${lfilter==='own'?'امسح باركود كتاب عندك، أو افتح أي كتاب واضغط «عندي نسخة ورقية».':'افتح أي كتاب واختر حالته، أو اسأل شريك القراءة.'}</div>`}`;
-  lb.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{lfilter=b.dataset.f;lmore=0;library()});const ib=$('impB');if(ib)ib.onclick=impStart;
+  lb.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{lfilter=b.dataset.f;lmore=0;if(/^#library-shelf-/.test(location.hash))history.replaceState(null,'','#library-shelf');library()});const ib=$('impB');if(ib)ib.onclick=impStart;
   const mo=$('lmMore');if(mo)mo.onclick=()=>{lmore=1;library()};
   lb.querySelectorAll('.shf [data-bk]').forEach(b=>b.onclick=()=>pullBook(b));sampleSpines(shown.flatMap(g=>g[1]))}
 
@@ -951,15 +952,39 @@ function openReveal(){location.hash='#advisor'}
 /*@COVER@*/
 /*@SESS@*/
 /*@TOUR@*/
+/* iPad landscape (claude/ipad-layout.md): the tab bar is a side panel. Its extras (the shrink button, «رفوفي», the
+   account row and the drag handle) are added to the same nav once; CSS shows them only in that layout. Expanded or
+   collapsed is kept per device (html[data-side=c], set before first paint in app/layout.tsx). */
+const WIDE=matchMedia('(min-width:1024px),(min-width:900px) and (pointer:fine)');   /* the top bar or the side panel (globals.css) */
+const SIDE_I='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg>';
+function sideSet(c){const r=document.documentElement;c?r.setAttribute('data-side','c'):r.removeAttribute('data-side');try{localStorage.setItem('bookly-side',c?'c':'e')}catch(e){}
+  const b=document.querySelector('.sd-tog');if(b){b.setAttribute('aria-label',c?'وسّع الشريط':'صغّر الشريط');b.setAttribute('aria-expanded',String(!c))}
+  setTimeout(()=>{if(!wallQ)wallQ=requestAnimationFrame(paintWalls)},170)}   /* the cover wall redraws at its new width */
+function sideInit(){const nav=document.querySelector('.tabbar'),top=nav&&nav.querySelector('.sd-top');if(!top||top.querySelector('.sd-tog'))return;
+  const c=document.documentElement.getAttribute('data-side')==='c';
+  top.insertAdjacentHTML('beforeend',`<button type="button" class="sd-tog" aria-label="${c?'وسّع الشريط':'صغّر الشريط'}" aria-expanded="${!c}">${SIDE_I}</button>`);
+  nav.insertAdjacentHTML('beforeend',`<div class="sd-sh"><p>رفوفي</p>${SIDE_F.map(([k,t])=>`<a href="#library-shelf-${k}" data-sf="${k}"><i aria-hidden="true"></i>${t}</a>`).join('')}</div><div class="sd-me"></div><span class="sd-grip" aria-hidden="true"></span>`);
+  top.querySelector('.sd-tog').onclick=()=>sideSet(document.documentElement.getAttribute('data-side')!=='c');
+  /* the handle: the panel follows the finger, then lands on the nearer of its two widths */
+  const g=nav.querySelector('.sd-grip');let x0=null,w0=0;
+  g.addEventListener('pointerdown',e=>{x0=e.clientX;w0=nav.getBoundingClientRect().width;g.setPointerCapture(e.pointerId);nav.classList.add('sd-drag')});
+  g.addEventListener('pointermove',e=>{if(x0==null)return;const d=(e.clientX-x0)*(document.dir==='rtl'?-1:1);nav.style.width=Math.max(72,Math.min(232,w0+d))+'px'});
+  const end=()=>{if(x0==null)return;x0=null;const w=nav.getBoundingClientRect().width;nav.classList.remove('sd-drag');nav.style.width='';sideSet(w<152)};
+  g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end)}
+/* the account row and which shelf is open: after every page change */
+function sideSync(){const me=document.querySelector('.sd-me');if(!me)return;const p=ACC?PROF:null,nm=p&&(p.display_name||p.username);
+  const h=`<a class="sd-u" href="#me">${ACC?avatarHTML(p||{},'',1):`<span class="sd-ic">${ICO.user}</span>`}<span><b>${esc(nm||(ACC?'حسابي':'دخول'))}</b>${p&&p.username?`<small dir="ltr">@${esc(p.username)}</small>`:''}</span></a><a class="sd-set" href="#settings" aria-label="الإعدادات">${GEAR}</a>`;
+  if(me.dataset.h!==h){me.innerHTML=h;me.dataset.h=h}
+  document.querySelectorAll('.sd-sh a').forEach(a=>{const on=route.cur==='library'&&ltab==='shelf'&&lfilter===a.dataset.sf;on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
 /* ================= ROUTER ================= */
 function route(keep){if(accent()!=='coral'&&(!ACC||(PROF&&PROF.id===ACC.id&&!PROF.is_pro)))setAccent('coral');if(ACC&&PROF&&PROF.id===ACC.id){const j=JSON.stringify(PROF);if(j!==route.pj){route.pj=j;profCache.set(PROF)}}const h=location.hash.slice(1)||'home';if(!keep)closeSheet();let v=h.split('-')[0];if(v==='reveal'){location.replace('#advisor');return}if((v==='book'||v==='author')&&MORE.need(h))return;route.cur=v;FACE_N=0;document.documentElement.classList.toggle('ptr-on',v==='home');document.querySelector('.sb-ov')?.remove();document.documentElement.classList.remove('sb-lock');
   const TAB={home:'home',advisor:'advisor',browse:'browse',cat:'browse',author:'browse',scan:'browse',library:'library',import:'library',session:'library',me:'me',cover:'me',settings:'me',edit:'me',inbox:'me',dm:'me',admin:'me',notifs:'me'};
   /* a book or a reader's page belongs to the tab you opened it from (your own page belongs to «حسابي») */
   let tab=TAB[v]||((v==='u'&&PROF&&PROF.username&&h.slice(2).toLowerCase()===PROF.username)||(v==='shelf'&&PROF&&PROF.username&&h.split('-').slice(2).join('-').toLowerCase()===PROF.username)?'me':route.tab||'home');route.tab=tab;
   document.querySelectorAll('.tabbar a[data-v]').forEach(a=>{a.dataset.v===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
-  if(v==='home')home();else if(v==='advisor')advisor();else if(v==='browse')browse();else if(v==='library')library(h.split('-')[1]||'sess');else if(v==='import')importPage();else if(v==='cover')coverPick();else if(v==='session')sessionPage(h.slice(8));
+  if(v==='home')home();else if(v==='advisor')advisor();else if(v==='browse')browse();else if(v==='library')library(h.split('-')[1]||'sess',h.split('-')[2]);else if(v==='import')importPage();else if(v==='cover')coverPick();else if(v==='session')sessionPage(h.slice(8));
   else if(v==='book')bookPage(h.slice(5));else if(v==='u')userPage(decodeURIComponent(h.slice(2)));else if(v==='me')mePage();else if(v==='settings')settingsPage(h.split('-')[1]);else if(v==='edit')editPage();else if(v==='inbox')inboxPage();else if(v==='notifs')notifsPage();else if(v==='admin')adminPage();else if(v==='dm')dmPage(decodeURIComponent(h.slice(3)));else if(v==='shelf'){const kd=h.split('-')[1];shelfPage(kd,decodeURIComponent(h.slice(7+kd.length)))}else if(v==='author')authorPage(h.slice(7));else if(v==='cat'){const[,k,i]=h.split('-');catPage(k,i!=null?+i:null)}else{location.hash='#home';return}
-  if(!keep)scrollTo(0,0);if(v==='home')tourMaybe()}
+  if(!keep)scrollTo(0,0);sideSync();if(v==='home')tourMaybe()}
 function render(keep){const y=scrollY;route(!!keep);if(keep)scrollTo(0,y)}
 const RMQ=matchMedia('(prefers-reduced-motion: reduce)');
 /* Switching tabs is instant: a view transition snapshots the whole page first and blocks taps while it plays, which made
@@ -983,7 +1008,7 @@ if(window.visualViewport){let full=visualViewport.height;visualViewport.addEvent
    (html.ptr-on: overscroll-behavior-y) so only this one runs. It re-syncs the library and profile and checks for a newer
    version (offered with the usual «حدّث» toast), then redraws home in place: no page reload. */
 {const TH=72,MAX=112;let y0=null,d=0,busy=0,el=null;
- const on=()=>matchMedia('(pointer:coarse)').matches&&innerWidth<900&&route.cur==='home'&&!$('sheet').classList.contains('on');   /* a finger inside an open sheet (dragging a cover corner) is not a pull */
+ const on=()=>matchMedia('(pointer:coarse)').matches&&!WIDE.matches&&route.cur==='home'&&!$('sheet').classList.contains('on');   /* a finger inside an open sheet (dragging a cover corner) is not a pull */
  const ring=()=>{if(!el){el=document.createElement('div');el.className='ptr';el.setAttribute('aria-hidden','true');el.innerHTML='<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="11.5" pathLength="1"/></svg>';document.body.appendChild(el)}return el};
  /* the page follows the finger and the circle sits in the gap above the top bar (as in the approved image) */
  const pos=y=>{const V=$('view');V.style.transform=y?`translateY(${y}px)`:'';ring().style.transform=`translate(-50%,${Math.max(0,y/2-20)+(y?0:-60)}px)`};
@@ -995,7 +1020,7 @@ if(window.visualViewport){let full=visualViewport.height;visualViewport.addEvent
    busy=1;const r=ring();r.classList.remove('drag','go');$('view').classList.remove('ptr-drag');r.classList.add('spin');pos(TH);
    try{await Promise.all([new Promise(r=>setTimeout(r,500)),ACC?(ACC.synced=false,syncIn()):null,ACC?loadProfile():null,window.BooksleCheckUpdate?window.BooksleCheckUpdate(false):null])}catch(e){}
    if(route.cur==='home')render(true);hide();busy=0},{passive:true})}
-route();
+sideInit();route();
 authBoot();
 /* a library import left running carries on (see client/import.js) */
 setTimeout(impResume,2500);addEventListener('bookly-auth',()=>setTimeout(impResume,1500));
