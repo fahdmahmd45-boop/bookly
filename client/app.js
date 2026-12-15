@@ -462,13 +462,13 @@ function browse(){const v=$('view');
   v.innerHTML=`<section class="scr">${topbar({title:'تصفّح',ic:'browse'})}
   <label class="search big"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" value="${esc(bq)}" placeholder="عنوان، كاتب، موضوع، تصنيف أو ISBN" aria-label="بحث" autocomplete="off"></label><div id="res"></div></section>`;
   const q=$('q');let t=0;q.oninput=()=>{bq=q.value;clearTimeout(t);t=setTimeout(()=>{if(q.isConnected)results()},bq.trim()?150:0)};   // one search per pause in typing, not per letter
-  if(route.focusSearch){route.focusSearch=false;const p=$('qProxy');if(p){if(p.value)q.value=bq=p.value;p.remove()}q.focus()}
+  if(route.focusSearch){route.focusSearch=false;const p=$('qProxy');if(p&&p.value)q.value=bq=p.value;q.focus();if(p)p.remove()}   // focus first: removing the focused stand-in first closed the iPhone keyboard, and a focus() outside the tap can't open it again
   results()}
 /* Home's search bar opens Browse with the keyboard up. iOS shows the keyboard only for a focus() made inside the tap
    itself, and Browse is drawn a moment later, so the tap focuses a hidden stand-in field first; Browse then moves the
    focus, and anything typed meanwhile, into its real search field. */
 document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('#hs')))return;route.focusSearch=true;let p=$('qProxy');
-  if(!p){p=document.createElement('input');p.id='qProxy';p.className='q-proxy';p.tabIndex=-1;p.setAttribute('aria-hidden','true');p.autocomplete='off';document.body.appendChild(p)}
+  if(!p){p=document.createElement('input');p.id='qProxy';p.className='q-proxy';p.tabIndex=-1;p.autocomplete='off';document.body.appendChild(p)}
   p.value='';p.focus({preventScroll:true})});
 function norm(s){return String(s).toLowerCase().replace(/[ًٌٍَُِّْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')}
 function results(){const r=$('res'),q=norm(bq.trim());
