@@ -882,9 +882,10 @@ function spineNote(w,a){if(a>.55)return 'هذا يبان غلاف أكثر من 
   const pg=+(edOf(w).pages||0);if(!pg)return '';const exp=(pg*.06+3)/220;
   if(a>exp*2.6)return `طالع أعرض من كعب كتاب ${num(pg)} صفحة. تأكد إنك قصّيت الكعب بس، بدون شي من الغلاف.`;
   if(a<exp/2.6)return `طالع أنحف من كعب كتاب ${num(pg)} صفحة. تأكد إن الكعب كامل بالعرض.`;return ''}
-function spineCam(id){const w=W[id];if(!w||!S.lib[id])return;
+/* home=1 when started from the shelf itself: going back closes the camera instead of opening the book options */
+function spineCam(id,home){const w=W[id];if(!w||!S.lib[id])return;
   if(!ACC||!SA()){closeSheet();toast('سجّل دخول عشان تحفظ صورة الكعب');accountSheet('signin');return}
-  const back=msg=>{if(msg)toast(msg);bookOpts(id)};
+  const back=msg=>{if(msg)toast(msg);home?closeSheet():bookOpts(id)};
   const done=async blob=>{let a=0;try{const bm=await createImageBitmap(blob);a=bm.width/bm.height;bm.close&&bm.close()}catch(e){}
     if(!(a>0&&a<1)){toast('ما قدرنا نقرأ الصورة، جرّب ثانية');return back()}
     try{const u=await SA().uploadSpine(id,blob);setL(id,{sp:{u,a:Math.round(a*1000)/1000}});closeSheet();toast('حطّينا الكعب على رفّك');rmRefresh()}

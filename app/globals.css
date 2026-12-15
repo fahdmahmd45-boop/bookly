@@ -1290,6 +1290,14 @@ svg.pro{display:inline-block;width:.75em;height:.75em;min-width:12px;min-height:
 .bk-rm svg,.btn.dng svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 .bk-rm-n{font-size:12px;color:var(--mut);margin:6px 0 0;text-align:center}
 .shf-opt{display:block;margin:10px auto 0;min-height:44px;font-size:14px}
+/* «صوّر كعبه الحقيقي» in the book that comes off the shelf, and the hint under the first shelf */
+.shf-sp{width:100%;margin-top:8px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.shf-sp svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.spt{display:flex;align-items:center;gap:12px;margin:12px 0 4px;padding:10px 6px 10px 14px;padding-inline:14px 6px;border-radius:16px;background:var(--card);border:1px solid var(--line);cursor:pointer}
+.spt-i{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:12px;background:var(--acc2);color:var(--acc-ink)}
+.spt-i svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.spt-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.spt-t b{font-weight:400;font-size:15px}.spt-t small{font-size:12px;color:var(--mut);line-height:1.5}
+.spt-x{width:44px;height:44px;flex:none;border:0;background:none;color:var(--mut);font-size:22px;cursor:pointer}
 .bko-h{display:flex;gap:12px;align-items:center;margin:6px 0 18px}
 .bko-c{width:44px}.bko-c .bk{font-size:6px}
 .bko-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.bko-t b{font-weight:400;font-size:17px;line-height:1.35}.bko-t small{font-size:13px;color:var(--mut)}
