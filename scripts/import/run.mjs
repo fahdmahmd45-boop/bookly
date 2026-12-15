@@ -15,6 +15,8 @@ import { goodreadsFileBooks } from './adapters/goodreadsfile.mjs';
 import { diwanFileBooks } from './adapters/diwanfile.mjs';
 import { aseerFileBooks } from './adapters/aseerfile.mjs';
 import { rawnqFileBooks } from './adapters/rawnqfile.mjs';
+import { adabFileBooks } from './adapters/adabfile.mjs';
+import { amaabFileBooks } from './adapters/amaabfile.mjs';
 import { readFile } from 'node:fs/promises';
 import { sallaApiProducts } from './adapters/salla-api.mjs';
 /* Arabic text from the model must be Arabic: no Cyrillic/Hebrew/CJK letters, no Latin glued to Arabic letters
@@ -34,6 +36,8 @@ const SOURCES = {
   diwan: { kind: 'diwanfile', name: 'ديوان للنشر (من ملف data/diwan)' },
   aseer: { kind: 'aseerfile', name: 'عصير الكتب (من ملفات data/aseer)' },
   rawnq: { kind: 'rawnqfile', name: 'رونق الحياة (من ملفات data/rawnq)' },
+  adab: { kind: 'adabfile', name: 'دار الأدب العربي (من ملف data/adab)' },
+  amaab: { kind: 'amaabfile', name: 'عماباد (من ملف data/amaab)' },
   gb: { kind: 'gbooks', name: 'Google Books' }
 };
 const args = Object.fromEntries(process.argv.slice(3).map((a, i, all) => a.startsWith('--') ? [a.slice(2), all[i + 1] && !all[i + 1].startsWith('--') ? all[i + 1] : true] : null).filter(Boolean));
@@ -43,7 +47,7 @@ const LIMIT = Number(args.limit || 200);
 // a book file can learn ISBNs after its books were crawled (looked up later in library and publisher catalogues):
 // books from it that are still waiting to be imported take the file's ISBN, so promote matches them by ISBN too
 async function refreshIsbns(key) {
-  const files = { goodreadsfile: goodreadsFileBooks, diwanfile: diwanFileBooks, aseerfile: aseerFileBooks, rawnqfile: rawnqFileBooks, jarirfile: jarirFileBooks };
+  const files = { goodreadsfile: goodreadsFileBooks, diwanfile: diwanFileBooks, aseerfile: aseerFileBooks, rawnqfile: rawnqFileBooks, adabfile: adabFileBooks, amaabfile: amaabFileBooks, jarirfile: jarirFileBooks };
   const feed = files[SOURCES[key]?.kind];
   if (!feed) return;
   const waiting = await dbAll(`import_items?select=id,source_id,raw&source=eq.${key}&status=in.(enriched,promoting)&isbn13=is.null&order=id`);
@@ -70,7 +74,7 @@ async function crawl(key) {
   const feeds = {
     sallaapi: () => sallaApiProducts(src.base, { ...opt, first: src.first || [] }), salla: () => sallaProducts(src.base, opt),
     jarirfile: () => jarirFileBooks(opt), goodreadsfile: () => goodreadsFileBooks(opt), diwanfile: () => diwanFileBooks(opt),
-    aseerfile: () => aseerFileBooks(opt), rawnqfile: () => rawnqFileBooks(opt), jarir: () => jarirBooks(opt), gbooks: () => gbBooks(opt)
+    aseerfile: () => aseerFileBooks(opt), rawnqfile: () => rawnqFileBooks(opt), adabfile: () => adabFileBooks(opt), amaabfile: () => amaabFileBooks(opt), jarir: () => jarirBooks(opt), gbooks: () => gbBooks(opt)
   };
   const feed = (feeds[src.kind] || (() => olBooks(opt)))();
   for await (const p of feed) {
