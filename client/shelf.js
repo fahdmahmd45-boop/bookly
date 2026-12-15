@@ -1,0 +1,88 @@
+/* ================= «رفّي» themes: the shelf as a real bookcase (crown, one tile per row, cabinet) =================
+   Images in public/shelves/<theme>/, measurements in public/shelves/shelves.json (pixels at the 605 source width; the
+   build inlines that file here as SHELVES). Every theme shares the same inside of a row, so books are the same size in all
+   five. wood is free and the default; the regional ones come with Pro (checked again in the database). */
+/*@SHELVES@*/
+const SH_T=[['wood','خشبي'],['najdi','نجدي'],['hijazi','حجازي'],['south','جنوبي'],['north','شمالي']],SH_N=Object.fromEntries(SH_T),SH_PER=10;
+let shPrev=null;   /* a Pro theme a non-Pro reader is trying on: shown on their shelf, never saved */
+const shOk=t=>t==='wood'||!!(ACC&&PROF&&PROF.is_pro);
+function shSaved(){let t;if(ACC)t=PROF&&PROF.shelf_theme;else try{t=localStorage.getItem('bookly-shelf')}catch(e){}return SHELVES.themes[t]&&shOk(t)?t:'wood'}
+const shTheme=()=>shPrev||shSaved();
+const shName=()=>{const p=ACC&&PROF,n=p&&(p.display_name||p.username);return n?'مكتبة '+n:'مكتبتي'};
+/* sizes for a bookcase `w` pixels wide; heights are whole pixels so the pieces meet without a hairline */
+function shGeo(t,w){const S=SHELVES,T=S.themes[t],s=w/S.canvasWidth,r=Math.round,bay=S.bayHeight*s,tl=r(T.tileHeight*s);
+  return{t,T,w,s,crH:r(T.crownHeight*s),tlH:tl,bay,lastH:r(bay),btH:r(T.bottomHeight*s),il:S.interiorLeft*s,iw:S.interiorWidth*s,
+    np:{x:T.nameplate.x*s,y:T.nameplate.y*s,w:T.nameplate.w*s,h:T.nameplate.h*s},mpY:bay+(tl-bay)/2}}
+/* months → rows of ten; a month always starts a fresh row. groups: [[label, works]] */
+function shRows(groups,per){const rows=[];groups.forEach(([label,ws])=>{for(let i=0;i<ws.length;i+=per)rows.push({b:ws.slice(i,i+per),end:i+per>=ws.length,label,n:ws.length})});return rows}
+const shPlateT=r=>r.label+' · '+kutub(r.n);
+const shPlateCSS=T=>{const m=T.monthPlate;return`background:${m.background};color:${m.color}${m.border?';border:1px solid '+m.border:''}`};
+const shF=x=>+x.toFixed(1);
+function shVars(g){return`--bw:${g.w}px;--s:${g.s.toFixed(4)};--crh:${g.crH}px;--tlh:${g.tlH}px;--lsh:${g.lastH}px;--bth:${g.btH}px;--il:${shF(g.il)}px;--iw:${shF(g.iw)}px;--rh:${shF(g.bay)}px;--pb:${shF(g.tlH-g.bay-2)}px;--mpy:${shF(g.mpY)}px;--npx:${shF(g.np.x)}px;--npy:${shF(g.np.y)}px;--npw:${shF(g.np.w)}px;--nph:${shF(g.np.h)}px;--tile:url(/shelves/${g.t}/tile.webp)`}
+/* as wide as the content, at most 460, centred */
+const shW=el=>Math.max(200,Math.min(460,Math.floor((el&&el.clientWidth)||358)));
+function shCase(groups,t,w){const g=shGeo(t,w),T=g.T,rows=shRows(groups,SH_PER),mp=shPlateCSS(T);if(!rows.length)rows.push({b:[],end:0});
+  const last=rows[rows.length-1],plate=(r,c)=>`<span class="bc-mp${c||''}" style="${mp}">${esc(shPlateT(r))}</span>`;
+  return`<div class="shf bc" data-th="${t}" style="${shVars(g)}">
+    <div class="bc-cr"><img src="/shelves/${t}/crown.webp" width="605" height="${T.crownHeight}" alt="" decoding="async"><span class="bc-np" style="color:${T.nameplate.color}">${esc(shName())}</span></div>
+    ${rows.map(r=>`<div class="bc-r${r===last?' last':''}"><div class="shf-row">${r.b.map((w,j)=>spineHTML(w,j===r.b.length-1&&r.b.length>1&&r.b.length<SH_PER)).join('')}${r.b.length?'':'<span class="shf-empty">رفّك ينتظر أول كتاب</span>'}</div>${r.end&&r!==last?plate(r):''}</div>`).join('')}
+    <div class="bc-bt"><img src="/shelves/${t}/bottom.webp" width="605" height="${T.bottomHeight}" alt="" loading="lazy" decoding="async">${last.end?plate(last,' bt'):''}</div></div>`}
+/* the page can change width (rotating an iPad, the side panel): keep every size whole-pixel for the new width */
+let shRO=null;
+function shWatch(lb){if(!window.ResizeObserver)return;if(shRO)shRO.disconnect();let lw=lb.clientWidth;
+  shRO=new ResizeObserver(()=>{if(!lb.isConnected){shRO.disconnect();return}if(lb.clientWidth===lw)return;lw=lb.clientWidth;
+    lb.querySelectorAll('.bc').forEach(el=>{el.style.cssText=shVars(shGeo(el.dataset.th,shW(lb)))})});shRO.observe(lb)}
+
+/* «ثيمة الرف: …» → the picker: five themes, try any on your shelf, «شرقي» coming */
+const BRUSH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 14.5 4 20"/><path d="M14 4.5c2-1.5 4.6-1 5.5 1s-.5 4-3 6l-4 3.5-3-3z"/></svg>';
+function shPick(){let sel=shTheme();
+  openSheet(shHead('ثيمة رفّك')+`<p class="th-sub">تقدر تعاين أي ثيمة على رفك</p>
+    <div class="th-g" role="radiogroup" aria-label="ثيمة رفّك">${SH_T.map(([k,n])=>`<button type="button" class="th-o" role="radio" data-th="${k}" aria-checked="${k===sel}"><span class="th-im"><img src="/shelves/${k}/thumb.webp" alt="" decoding="async"></span><span>${n}</span><i class="th-bd${k==='wood'?'':' pro'}">${k==='wood'?'مجاني':'برو'}</i></button>`).join('')}
+      <button type="button" class="th-o soon" disabled aria-disabled="true"><span class="th-im"><span class="th-arch">قريباً</span></span><span>شرقي</span><i class="th-bd">قريباً</i></button></div>
+    <button class="btn pri wide" id="thOk">طبّق على رفّي</button><p class="auth-msg" id="thMsg" role="alert"></p>`);
+  const g=$('sheetIn').querySelector('.th-g');
+  g.onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;sel=b.dataset.th;g.querySelectorAll('[data-th]').forEach(x=>x.setAttribute('aria-checked',x===b))};
+  $('thOk').onclick=async()=>{const ok=$('thOk');
+    if(!shOk(sel)){shPrev=sel;closeSheet();render(true);return}   /* not Pro: try it on, nothing saved */
+    shPrev=null;if(sel===shSaved()){closeSheet();render(true);return}
+    if(!ACC){try{localStorage.setItem('bookly-shelf',sel)}catch(e){}closeSheet();render(true);return}
+    ok.disabled=true;try{PROF=await SA().updateProfile({shelf_theme:sel});profCache.set(PROF);closeSheet();render(true)}
+    catch(e){ok.disabled=false;$('thMsg').textContent='ما قدرنا نحفظ الثيمة. تأكد من النت وجرّب مرة ثانية.'}}}
+/* the card over the tab bar while a non-Pro reader tries a regional theme */
+const shPreviewHTML=()=>shPrev&&!shOk(shPrev)?`<div class="bc-pv" role="status"><div><b>معاينة: الثيمة ${SH_N[shPrev]}</b><span>ثيمات المناطق مع برو</span></div><a class="btn acc" href="#settings-pro">اشترك في برو</a></div>`:'';
+
+/* ---------- «شارك مكتبتك»: the shelf as a story or post picture (drawn by client/share.js) ---------- */
+const SH_KEEP={story:3,post:2};   /* rows that fit the picture; the newest books first */
+const SH_TITLE={read:['قرأتها','قرأته'],reading:['أقرأها الحين','أقرأه الحين'],want:['أبي أقرأها','أبي أقرأه'],fav:['في المفضّلة','في المفضّلة'],own:['في مكتبتي الورقية','في مكتبتي الورقية']};
+const SH_TITLE0={read:'كتب قرأتها',reading:'كتب أقرأها الحين',want:'كتب أبي أقرأها',fav:'كتبي المفضّلة',own:'مكتبتي الورقية'};
+const plusN=n=>'+'+num(n)+(n>=3&&n<=10?' كتب':' كتاب');
+/* the period line: «ديسمبر ٢٠٢٦», «نوفمبر وديسمبر ٢٠٢٦», «٢٠٢٦», «من ٢٠٢٤ إلى ٢٠٢٦» */
+function shPeriodT(per,keys){const ds=keys.filter(Boolean).sort();if(!ds.length)return'';
+  const y=k=>num(+k.slice(0,4)),m=k=>MONTHS[+k.slice(5)-1];
+  if(per==='month')return m(ds[0])+' '+y(ds[0]);
+  if(per==='year')return ds.length===1?m(ds[0])+' '+y(ds[0]):ds.length===2?m(ds[0])+' و'+m(ds[1])+' '+y(ds[1]):y(ds[0]);
+  const y0=ds[0].slice(0,4),y1=ds[ds.length-1].slice(0,4);return y0===y1?num(+y0):'من '+num(+y0)+' إلى '+num(+y1)}
+function libCard(st){const ent=Object.entries(S.lib).filter(([w])=>W[w]),own=st.shelf==='own',now=new Date(),ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+  let groups=libGroups(ent,st.shelf);
+  if(!own&&st.period==='month')groups=groups.filter(g=>g[0]===ym);else if(!own&&st.period==='year')groups=groups.filter(g=>g[0].slice(0,4)===ym.slice(0,4));
+  const n=groups.reduce((a,g)=>a+g[1].length,0),p=ACC&&PROF||{},name=(p.display_name||p.username||'').trim();
+  /* rows that fit, newest first; anything left over is counted on the last plate */
+  const all=shRows(groups.map(([k,ws])=>[monthLabel(k),ws]),SH_PER),keep=all.slice(0,SH_KEEP[st.size]),shown=keep.reduce((a,r)=>a+r.b.length,0);
+  const rows=keep.map((r,i)=>{const last=i===keep.length-1,more=last&&n>shown;
+    return{books:r.b.map((w,j)=>({...spineData(w),lean:j===r.b.length-1&&r.b.length>1&&r.b.length<SH_PER})),
+      plate:more?(st.on.count?plusN(n-shown):null):r.end||last?(st.on.count?shPlateT(r):r.label):null}});
+  const per=!own&&st.on.period?shPeriodT(st.period,groups.map(g=>g[0])):'';
+  const cnt=st.on.count,tt=SH_TITLE[st.shelf];
+  const title=cnt?(n===1?'كتاب واحد '+tt[1]:kutub(n)+' '+tt[0]):SH_TITLE0[st.shelf];
+  const g=shGeo(shTheme(),358);
+  return{theme:g.t,geo:g,plate:g.T.monthPlate,nameplate:{color:g.T.nameplate.color,text:st.on.name&&name?'مكتبة '+name:'مكتبتي'},rows,title,
+    sub:[st.on.name?name:'',per].filter(Boolean).join(' · '),period:per,name:st.on.name?name:'',username:st.on.name?(p.username||''):'',
+    avatar:st.on.name?(p.avatar_url||null):null,initial:((name||'?')[0]||'?').toUpperCase(),host:location.host,
+    link:(st.shelf==='read'||st.shelf==='want')&&p.username&&!p.is_private?location.origin+'/#shelf-'+st.shelf+'-'+p.username:null,
+    own,rtl:document.documentElement.dir!=='ltr',slug:'library-'+st.shelf}}
+async function libShare(){const p=ACC&&PROF||{},now=new Date();
+  const opts={shelves:SIDE_F,shelf:lfilter,size:'story',period:'year',
+    periods:[['month',MONTHS[now.getMonth()]],['year',num(now.getFullYear())],['all','كل المكتبة']],
+    fields:[['name','اسمك',!!(p.display_name||p.username)],['count','عدد الكتب',true],['period','الفترة',true]].filter(f=>f[2]),
+    make:libCard};
+  try{await loadShare();await window.BooklyShare.openLib(opts,{openSheet,shHead,toast,closeSheet})}catch(e){toast('ما قدرنا نفتح المشاركة، جرّب مرة ثانية')}}

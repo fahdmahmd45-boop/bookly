@@ -512,15 +512,15 @@ function sampleSpines(ws){ws.forEach(w=>{const u=edOf(w).img;if(!u||u in SPC)ret
     document.querySelectorAll('.shf-b[data-spu]').forEach(e=>{if(e.dataset.spu===u)e.style.setProperty('--c',v)});
     clearTimeout(spcT);spcT=setTimeout(()=>{try{localStorage.setItem('bookly-spc',JSON.stringify(SPC))}catch(e){}},400)}catch(e){}};
   im.src=u})}
-function spineHTML(w,lean){const ed=edOf(w),hs=hash(w.id),wd=(.84+(hs%9)*.045).toFixed(3),ht=79+(hs>>>4)%19,sty=(hs>>>9)%4,sp=L(w.id).sp;
+/* one spine's look, fixed per book: width (×1/10.7 of the row), height (×(row − 6), the tallest is 1), style s0–s3, colour,
+   or your own photo of it. The shelf (spineHTML) and the shared shelf picture (client/share.js) both draw from this. */
+function spineData(w){const ed=edOf(w),hs=hash(w.id),sp=L(w.id).sp;
+  return{id:w.id,t:ed.t,en:ed.lang==='en',img:ed.img||'',wd:+(.84+(hs%9)*.045).toFixed(3),hf:+((79+(hs>>>4)%19)/97).toFixed(3),sty:(hs>>>9)%4,c:spineCol(w),sp:sp&&sp.u?sp:null}}
+function spineHTML(w,lean){const d=spineData(w);
   /* your own photo of its spine: as wide as the photo says next to its height (its real thickness) */
-  if(sp&&sp.u)return `<button class="shf-b ph${lean?' lean':''}" data-bk="${w.id}" style="--hf:${(ht/100).toFixed(2)};--a:${sp.a}" aria-label="${esc(ed.t)}"><img src="${esc(sp.u)}" alt="" loading="lazy" decoding="async" draggable="false"></button>`;
-  return `<button class="shf-b s${sty}${lean?' lean':''}" data-bk="${w.id}" style="--w:${wd};--h:${ht}%;--c:${spineCol(w)}"${ed.img?` data-spu="${esc(ed.img)}"`:''} aria-label="${esc(ed.t)}"><span${ed.lang==='en'?' dir="ltr"':''}>${esc(ed.t)}</span></button>`}
-/* fit: only as many shelves as the books need (month sections); otherwise one spare shelf for the next books */
-function bookcase(items,fit){const per=10,n=fit?Math.max(1,Math.ceil(items.length/per)):Math.floor(items.length/per)+1;let h='<div class="shf"><div class="shf-top"></div>';
-  for(let s=0;s<n;s++){const row=items.slice(s*per,s*per+per);
-    h+=`<div class="shf-sh"><div class="shf-row">${row.map((w,i)=>spineHTML(w,i===row.length-1&&row.length>1&&row.length<per)).join('')}${row.length?'':`<span class="shf-empty">${items.length?'رف جديد لكتبك الجاية':'رفّك ينتظر أول كتاب'}</span>`}</div><div class="shf-pl"></div></div>`}
-  return h+'<div class="shf-base"></div></div>'}
+  if(d.sp)return `<button class="shf-b ph${lean?' lean':''}" data-bk="${d.id}" style="--hf:${d.hf};--a:${d.sp.a}" aria-label="${esc(d.t)}"><img src="${esc(d.sp.u)}" alt="" loading="lazy" decoding="async" draggable="false"></button>`;
+  return `<button class="shf-b s${d.sty}${lean?' lean':''}" data-bk="${d.id}" style="--w:${d.wd};--hf:${d.hf};--c:${d.c}"${d.img?` data-spu="${esc(d.img)}"`:''} aria-label="${esc(d.t)}"><span${d.en?' dir="ltr"':''}>${esc(d.t)}</span></button>`}
+/*@SHELF@*/
 const ST_L={read:'قرأته',reading:'أقرأه الحين',want:'أبي أقرأه'};
 function pullBook(el){const id=el.dataset.bk,w=W[id];if(!w||document.querySelector('.shf-ov'))return;const ed=edOf(w),l=L(id),r=el.getBoundingClientRect();
   const ov=document.createElement('div');ov.className='shf-ov';
@@ -558,26 +558,34 @@ function library(tab,f){if(tab==='lists')tab='sess';if(tab)ltab=tab;if(SIDE_F.so
   <div class="seg lt-seg" role="group">${[['sess','جلسة قراءة'],['shelf','رفّي']].map(([k,t])=>`<button data-lt="${k}" aria-pressed="${ltab===k}">${t}</button>`).join('')}</div><div id="lb"></div></section>`;
   v.querySelector('.lt-seg').onclick=e=>{const b=e.target.closest('[data-lt]');if(b&&b.dataset.lt!==ltab){ltab=b.dataset.lt;history.replaceState(null,'','#library'+(ltab==='sess'?'':'-'+ltab));library();window.scrollTo(0,0)}};
   const sb=$('saveB');if(sb)sb.onclick=()=>accountSheet();
-  if(ltab==='shelf')libShelf(ent);else libSess()}
+  if(ltab==='shelf')libShelf(ent);else{shPrev=null;libSess()}}
 
 /* «رفّي»: status chips, then the books grouped by month (finished / started / added), newest first */
-function libShelf(ent){const lb=$('lb'),F=SIDE_F;
-  const cnt=k=>ent.filter(([,l])=>k==='fav'?l.fav:k==='own'?l.own:l.st===k).length;
-  const when=l=>lfilter==='read'?l.fin:lfilter==='reading'?(l.start||l.at):lfilter==='want'?l.at:(l.fin||l.start||l.at);
-  const items=ent.filter(([,l])=>lfilter==='fav'?l.fav:lfilter==='own'?l.own:l.st===lfilter).map(([w,l])=>({w:W[w],d:/^\d{4}-\d{2}/.test(when(l)||'')?when(l):''}));
-  const G=new Map();items.sort((a,b)=>b.d.localeCompare(a.d)).forEach(x=>{const k=x.d.slice(0,7);if(!G.has(k))G.set(k,[]);G.get(k).push(x.w)});
-  const groups=[...G.entries()].sort((a,b)=>!a[0]?1:!b[0]?-1:b[0].localeCompare(a[0])),shown=lmore?groups:groups.slice(0,6);
+/* a shelf's books by month, newest first: [['2026-12', works], …, ['', undated]]. Month = finish date for «قرأتها», start
+   for «أقرأها الحين», added for «أبي أقرأها»; the others take whichever they have */
+const shelfHas=(k,l)=>k==='fav'?l.fav:k==='own'?l.own:l.st===k;
+function libGroups(ent,k){const when=l=>k==='read'?l.fin:k==='reading'?(l.start||l.at):k==='want'?l.at:(l.fin||l.start||l.at);
+  const items=ent.filter(([,l])=>shelfHas(k,l)).map(([w,l])=>({w:W[w],d:/^\d{4}-\d{2}/.test(when(l)||'')?when(l):''}));
+  const G=new Map();items.sort((a,b)=>b.d.localeCompare(a.d)).forEach(x=>{const m=x.d.slice(0,7);if(!G.has(m))G.set(m,[]);G.get(m).push(x.w)});
+  return[...G.entries()].sort((a,b)=>!a[0]?1:!b[0]?-1:b[0].localeCompare(a[0]))}
+const monthLabel=k=>k?MONTHS[+k.slice(5)-1]+' '+num(+k.slice(0,4)):'بدون تاريخ';
+function libShelf(ent){const lb=$('lb'),F=SIDE_F,th=shTheme();
+  const cnt=k=>ent.filter(([,l])=>shelfHas(k,l)).length;
+  const groups=libGroups(ent,lfilter),items=groups.flatMap(g=>g[1]),shown=lmore?groups:groups.slice(0,6);
   lb.innerHTML=`<div class="chips scroll">${F.map(([k,t])=>`<button class="chip" data-f="${k}" aria-pressed="${lfilter===k}">${t} <small>${num(cnt(k))}</small></button>`).join('')}</div>
     ${ent.length<15?`<button class="savebar imp-bar" id="impB"><b>عندك مكتبة في تطبيق قراءة ثاني؟</b><span>انقل كتبك وتقييماتك في دقيقة ←</span></button>`:''}
-    ${shown.map(([k,ws],i)=>`<div class="lm"><div class="lm-h"><h3>${k?MONTHS[+k.slice(5)-1]+' '+num(+k.slice(0,4)):'بدون تاريخ'}</h3><span>${kutub(ws.length)}</span></div>${bookcase(ws,1)}</div>${i===0&&spTipOn()?spTip():''}`).join('')}
+    <div class="bc-h"><span>${F.find(x=>x[0]===lfilter)[1]} <small>· ${kutub(items.length)}</small></span><div class="bc-hb"><button class="btn bc-tb" id="shTh">${BRUSH}ثيمة الرف: ${SH_N[th]}</button>${items.length?`<button class="bc-sh" id="shSh" aria-label="شارك مكتبتك">${SHARE}</button>`:''}</div></div>
+    ${shCase(shown.map(([k,ws])=>[monthLabel(k),ws]),th,shW(lb))}
+    ${items.length&&spTipOn()?spTip():''}
     ${groups.length>shown.length?`<button class="btn wide lm-more" id="lmMore">الأشهر الأقدم</button>`:''}
-    ${items.length?'':bookcase([])+`<div class="empty"><b>الرف فاضي</b>${lfilter==='own'?'امسح باركود كتاب عندك، أو افتح أي كتاب واضغط «عندي نسخة ورقية».':'افتح أي كتاب واختر حالته، أو اسأل شريك القراءة.'}</div>`}`;
+    ${items.length?'':`<div class="empty"><b>الرف فاضي</b>${lfilter==='own'?'امسح باركود كتاب عندك، أو افتح أي كتاب واضغط «عندي نسخة ورقية».':'افتح أي كتاب واختر حالته، أو اسأل شريك القراءة.'}</div>`}${shPreviewHTML()}`;
+  lb.classList.toggle('pv-on',!!lb.querySelector('.bc-pv'));shWatch(lb);$('shTh').onclick=shPick;const shb=$('shSh');if(shb)shb.onclick=()=>libShare(items.length);
   lb.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{lfilter=b.dataset.f;lmore=0;if(/^#library-shelf-/.test(location.hash))history.replaceState(null,'','#library-shelf');library()});const ib=$('impB');if(ib)ib.onclick=impStart;
   const mo=$('lmMore');if(mo)mo.onclick=()=>{lmore=1;library()};
   lb.querySelectorAll('.shf [data-bk]').forEach(b=>b.onclick=()=>pullBook(b));sampleSpines(shown.flatMap(g=>g[1]));
   const tp=$('spTip');if(tp){tp.onclick=e=>{if(e.target.closest('#spTipX')){try{localStorage.setItem('bookly-sp-tip','0')}catch(x){}tp.remove();return}
     const b=lb.querySelector('.shf [data-bk]');if(b){b.scrollIntoView({block:'center',behavior:RMQ.matches?'auto':'smooth'});setTimeout(()=>pullBook(b),RMQ.matches?0:350)}}}}
-/* under the first shelf, until there's a spine photo in the library or it's closed: how to put a real spine on it */
+/* under the shelf, until there's a spine photo in the library or it's closed: how to put a real spine on it */
 const spTipOn=()=>{try{if(localStorage.getItem('bookly-sp-tip')==='0')return false}catch(e){}return !Object.values(S.lib).some(l=>l.sp)};
 const spTip=()=>`<div class="spt" id="spTip" role="button" tabindex="0"><span class="spt-i">${CAM}</span><span class="spt-t"><b>حطّ كعوب كتبك الحقيقية على الرف</b><small>اضغط أي كتاب وصوّر كعبه</small></span><button type="button" class="spt-x" id="spTipX" aria-label="إخفاء">×</button></div>`;
 
@@ -1013,7 +1021,7 @@ function sideSync(){const me=document.querySelector('.sd-me');if(!me)return;cons
   if(me.dataset.h!==h){me.innerHTML=h;me.dataset.h=h}
   document.querySelectorAll('.sd-sh a').forEach(a=>{const on=route.cur==='library'&&ltab==='shelf'&&lfilter===a.dataset.sf;on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
 /* ================= ROUTER ================= */
-function route(keep){if(accent()!=='coral'&&(!ACC||(PROF&&PROF.id===ACC.id&&!PROF.is_pro)))setAccent('coral');if(ACC&&PROF&&PROF.id===ACC.id){const j=JSON.stringify(PROF);if(j!==route.pj){route.pj=j;profCache.set(PROF)}}const h=location.hash.slice(1)||'home';if(!keep)closeSheet();let v=h.split('-')[0];if(v==='reveal'){location.replace('#advisor');return}if((v==='book'||v==='author')&&MORE.need(h))return;route.cur=v;FACE_N=0;document.documentElement.classList.toggle('ptr-on',v==='home');document.querySelector('.sb-ov')?.remove();document.documentElement.classList.remove('sb-lock');
+function route(keep){if(accent()!=='coral'&&(!ACC||(PROF&&PROF.id===ACC.id&&!PROF.is_pro)))setAccent('coral');if(ACC&&PROF&&PROF.id===ACC.id){const j=JSON.stringify(PROF);if(j!==route.pj){route.pj=j;profCache.set(PROF)}}const h=location.hash.slice(1)||'home';if(!keep)closeSheet();let v=h.split('-')[0];if(!/^library-shelf/.test(h))shPrev=null;   /* a tried-on theme ends when you leave «رفّي» */if(v==='reveal'){location.replace('#advisor');return}if((v==='book'||v==='author')&&MORE.need(h))return;route.cur=v;FACE_N=0;document.documentElement.classList.toggle('ptr-on',v==='home');document.querySelector('.sb-ov')?.remove();document.documentElement.classList.remove('sb-lock');
   const TAB={home:'home',advisor:'advisor',browse:'browse',cat:'browse',author:'browse',scan:'browse',library:'library',import:'library',session:'library',me:'me',cover:'me',settings:'me',edit:'me',inbox:'me',dm:'me',admin:'me',notifs:'me'};
   /* a book or a reader's page belongs to the tab you opened it from (your own page belongs to «حسابي») */
   let tab=TAB[v]||((v==='u'&&PROF&&PROF.username&&h.slice(2).toLowerCase()===PROF.username)||(v==='shelf'&&PROF&&PROF.username&&h.split('-').slice(2).join('-').toLowerCase()===PROF.username)?'me':route.tab||'home');route.tab=tab;
