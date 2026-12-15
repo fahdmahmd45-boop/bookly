@@ -401,11 +401,11 @@ async function openLib(o,ui){
   try{FONT=getComputedStyle(document.body).fontFamily||FONT;await document.fonts.load(f(24),'مكتبة ريم '+APP+' ٤٧')}catch(e){}
   const st={shelf:o.shelf,size:o.size,period:o.period,on:{name:true,count:true,period:true}};o.fields.forEach(([k])=>st.on[k]=true);if(!o.fields.some(x=>x[0]==='name'))st.on.name=false;
   const radio=(attr,items,cur,cls)=>items.map(([k,l])=>`<button type="button" class="chip${cls||''}" role="radio" data-${attr}="${k}" aria-pressed="${k===cur}" aria-checked="${k===cur}">${l}</button>`).join('');
-  ui.openSheet(ui.shHead('شارك مكتبتك')+`<div class="shc shl">
+  ui.openSheet(ui.shHead('شارك مكتبتك')+`<div class="shc shlib">
     <div class="seg shc-size" role="radiogroup" aria-label="مقاس الصورة">${[['story','ستوري 9:16'],['post','بوست 3:4']].map(([k,l])=>`<button type="button" role="radio" data-size="${k}" aria-pressed="${k===st.size}" aria-checked="${k===st.size}">${l}</button>`).join('')}</div>
     <div class="shc-pv lib"><canvas id="shcC" role="img" aria-label="معاينة الصورة"></canvas></div>
-    <div class="shc-h">الرف</div><div class="chips scroll shl-ch" role="radiogroup" aria-label="الرف">${radio('shelf',o.shelves,st.shelf)}</div>
-    <div class="shl-per"><div class="shc-h">الفترة</div><div class="shl-ch" role="radiogroup" aria-label="الفترة">${radio('per',o.periods,st.period)}</div></div>
+    <div class="shc-h">الرف</div><div class="chips scroll shlib-ch" role="radiogroup" aria-label="الرف">${radio('shelf',o.shelves,st.shelf)}</div>
+    <div class="shlib-per"><div class="shc-h">الفترة</div><div class="shlib-ch" role="radiogroup" aria-label="الفترة">${radio('per',o.periods,st.period)}</div></div>
     ${o.fields.length?`<div class="shc-h">وش يطلع في الصورة</div><div class="shc-tg">${o.fields.map(([k,t])=>`<button type="button" data-tg="${k}" aria-pressed="true">${TICK}<span>${t}</span></button>`).join('')}</div>`:''}
     <button type="button" class="btn pri wide shc-save" id="shcSave">${DL}حفظ الصورة</button>
     <div class="shc-go ic"><button type="button" data-go="ig"><span>${IG}</span><b id="shcIg">ستوري إنستقرام</b></button><button type="button" data-go="tt"><span>${TT}</span><b>تيك توك</b></button><button type="button" id="shlLink"><span>${LINK}</span><b>رابط مكتبتي</b></button><button type="button" data-go="more"><span>${MOREI}</span><b>المزيد</b></button></div></div>`);
@@ -414,7 +414,7 @@ async function openLib(o,ui){
   const photos=async x=>{await Promise.all(x.rows.flatMap(r=>r.books).filter(b=>b.sp&&!(b.sp.u in im.sp)).map(async b=>{im.sp[b.sp.u]=await load(b.sp.u)}))};
   let seq=0;const draw=async()=>{const me=++seq;d=o.make(st);await photos(d);if(me!==seq)return;
     drawLib(cv,d,im,st.size);cv.classList.toggle('post',st.size==='post');
-    box.querySelector('.shl-per').hidden=d.own;const pt=box.querySelector('[data-tg="period"]');if(pt)pt.hidden=d.own;
+    box.querySelector('.shlib-per').hidden=d.own;const pt=box.querySelector('[data-tg="period"]');if(pt)pt.hidden=d.own;
     document.getElementById('shlLink').hidden=!d.link;document.getElementById('shcIg').textContent=st.size==='post'?'إنستقرام':'ستوري إنستقرام'};
   await draw();
   const pick=(attr,key)=>box.querySelectorAll(`[data-${attr}]`).forEach(b=>b.onclick=()=>{st[key]=b.dataset[attr];box.querySelectorAll(`[data-${attr}]`).forEach(x=>{x.setAttribute('aria-pressed',x===b);x.setAttribute('aria-checked',x===b)});draw()});

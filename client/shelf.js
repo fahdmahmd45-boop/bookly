@@ -22,16 +22,16 @@ function shVars(g){return`--bw:${g.w}px;--s:${g.s.toFixed(4)};--crh:${g.crH}px;-
 /* as wide as the content, at most 460, centred */
 const shW=el=>Math.max(200,Math.min(460,Math.floor((el&&el.clientWidth)||358)));
 function shCase(groups,t,w){const g=shGeo(t,w),T=g.T,rows=shRows(groups,SH_PER),mp=shPlateCSS(T);if(!rows.length)rows.push({b:[],end:0});
-  const last=rows[rows.length-1],plate=(r,c)=>`<span class="bc-mp${c||''}" style="${mp}">${esc(shPlateT(r))}</span>`;
-  return`<div class="shf bc" data-th="${t}" style="${shVars(g)}">
-    <div class="bc-cr"><img src="/shelves/${t}/crown.webp" width="605" height="${T.crownHeight}" alt="" decoding="async"><span class="bc-np" style="color:${T.nameplate.color}">${esc(shName())}</span></div>
-    ${rows.map(r=>`<div class="bc-r${r===last?' last':''}"><div class="shf-row">${r.b.map((w,j)=>spineHTML(w,j===r.b.length-1&&r.b.length>1&&r.b.length<SH_PER)).join('')}${r.b.length?'':'<span class="shf-empty">رفّك ينتظر أول كتاب</span>'}</div>${r.end&&r!==last?plate(r):''}</div>`).join('')}
-    <div class="bc-bt"><img src="/shelves/${t}/bottom.webp" width="605" height="${T.bottomHeight}" alt="" loading="lazy" decoding="async">${last.end?plate(last,' bt'):''}</div></div>`}
+  const last=rows[rows.length-1],plate=(r,c)=>`<span class="tsh-mp${c||''}" style="${mp}">${esc(shPlateT(r))}</span>`;
+  return`<div class="shf tsh" data-th="${t}" style="${shVars(g)}">
+    <div class="tsh-cr"><img src="/shelves/${t}/crown.webp" width="605" height="${T.crownHeight}" alt="" decoding="async"><span class="tsh-np" style="color:${T.nameplate.color}">${esc(shName())}</span></div>
+    ${rows.map(r=>`<div class="tsh-r${r===last?' last':''}"><div class="shf-row">${r.b.map((w,j)=>spineHTML(w,j===r.b.length-1&&r.b.length>1&&r.b.length<SH_PER)).join('')}${r.b.length?'':'<span class="shf-empty">رفّك ينتظر أول كتاب</span>'}</div>${r.end&&r!==last?plate(r):''}</div>`).join('')}
+    <div class="tsh-bt"><img src="/shelves/${t}/bottom.webp" width="605" height="${T.bottomHeight}" alt="" loading="lazy" decoding="async">${last.end?plate(last,' bt'):''}</div></div>`}
 /* the page can change width (rotating an iPad, the side panel): keep every size whole-pixel for the new width */
 let shRO=null;
 function shWatch(lb){if(!window.ResizeObserver)return;if(shRO)shRO.disconnect();let lw=lb.clientWidth;
   shRO=new ResizeObserver(()=>{if(!lb.isConnected){shRO.disconnect();return}if(lb.clientWidth===lw)return;lw=lb.clientWidth;
-    lb.querySelectorAll('.bc').forEach(el=>{el.style.cssText=shVars(shGeo(el.dataset.th,shW(lb)))})});shRO.observe(lb)}
+    lb.querySelectorAll('.tsh').forEach(el=>{el.style.cssText=shVars(shGeo(el.dataset.th,shW(lb)))})});shRO.observe(lb)}
 
 /* «ثيمة الرف: …» → the picker: five themes, try any on your shelf, «شرقي» coming */
 const BRUSH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 14.5 4 20"/><path d="M14 4.5c2-1.5 4.6-1 5.5 1s-.5 4-3 6l-4 3.5-3-3z"/></svg>';
@@ -49,7 +49,7 @@ function shPick(){let sel=shTheme();
     ok.disabled=true;try{PROF=await SA().updateProfile({shelf_theme:sel});profCache.set(PROF);closeSheet();render(true)}
     catch(e){ok.disabled=false;$('thMsg').textContent='ما قدرنا نحفظ الثيمة. تأكد من النت وجرّب مرة ثانية.'}}}
 /* the card over the tab bar while a non-Pro reader tries a regional theme */
-const shPreviewHTML=()=>shPrev&&!shOk(shPrev)?`<div class="bc-pv" role="status"><div><b>معاينة: الثيمة ${SH_N[shPrev]}</b><span>ثيمات المناطق مع برو</span></div><a class="btn acc" href="#settings-pro">اشترك في برو</a></div>`:'';
+const shPreviewHTML=()=>shPrev&&!shOk(shPrev)?`<div class="tsh-pv" role="status"><div><b>معاينة: الثيمة ${SH_N[shPrev]}</b><span>ثيمات المناطق مع برو</span></div><a class="btn acc" href="#settings-pro">اشترك في برو</a></div>`:'';
 
 /* ---------- «شارك مكتبتك»: the shelf as a story or post picture (drawn by client/share.js) ---------- */
 const SH_KEEP={story:3,post:2};   /* rows that fit the picture; the newest books first */
