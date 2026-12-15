@@ -157,6 +157,26 @@ function run() {
         if (stale.length) await sb.storage.from('avatars').remove(stale);
         return url;
       },
+      // A photo of a book's spine for the reader's own shelf: one file per book, the old one goes when a new one comes.
+      // Path: <user>/<work id>-<time>.jpg in the 'spines' bucket (only the owner can write; the link is public like covers).
+      async uploadSpine(workId: string, blob: Blob) {
+        const u = await current(); if (!u) throw new Error('auth');
+        const safe = workId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+        const path = `${u.id}/${safe}-${Date.now().toString(36)}.jpg`;
+        const { error } = await sb.storage.from('spines').upload(path, blob, { contentType: 'image/jpeg', upsert: false, cacheControl: '31536000' });
+        if (error) throw error;
+        const { data: old } = await sb.storage.from('spines').list(u.id, { limit: 100, search: `${safe}-` });
+        const stale = (old || []).filter((f) => f.name.startsWith(`${safe}-`)).map((f) => `${u.id}/${f.name}`).filter((p) => p !== path);
+        if (stale.length) await sb.storage.from('spines').remove(stale);
+        return sb.storage.from('spines').getPublicUrl(path).data.publicUrl;
+      },
+      async removeSpine(workId: string) {
+        const u = await current(); if (!u) return;
+        const safe = workId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+        const { data: files } = await sb.storage.from('spines').list(u.id, { limit: 100, search: `${safe}-` });
+        const mine = (files || []).filter((f) => f.name.startsWith(`${safe}-`)).map((f) => `${u.id}/${f.name}`);
+        if (mine.length) await sb.storage.from('spines').remove(mine);
+      },
       async follow(targetId: string) {
         const u = await current(); if (!u) throw new Error('auth');
         const { data, error } = await sb.from('follows').insert({ follower: u.id, following: targetId }).select('status').single();
@@ -246,6 +266,11 @@ function run() {
           if (files && files.length) await sb.storage.from('avatars').remove(files.map((f) => `${u.id}/${f.name}`));
           const { data: rq } = await sb.storage.from('requests').list(u.id, { limit: 100 });
           if (rq && rq.length) await sb.storage.from('requests').remove(rq.map((f) => `${u.id}/${f.name}`));
+          for (let i = 0; i < 20; i++) {   // spine photos: one per book, so there can be more than one page of them
+            const { data: sp } = await sb.storage.from('spines').list(u.id, { limit: 100 });
+            if (!sp || !sp.length) break;
+            await sb.storage.from('spines').remove(sp.map((f) => `${u.id}/${f.name}`));
+          }
         } catch { /* photos are removed best-effort; the account delete below is what matters */ }
         const { error } = await sb.rpc('delete_my_account');
         if (error) throw error;

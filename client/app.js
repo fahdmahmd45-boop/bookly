@@ -123,6 +123,7 @@ const clean=d=>{const o={v:2,lang:['ar','en','both'].includes(d.lang)?d.lang:'bo
   if(d.lib&&typeof d.lib==='object')for(const[k,v]of Object.entries(d.lib))if(v&&typeof v==='object'){const e={};
     if(['read','reading','want'].includes(v.st))e.st=v.st;if(v.fav)e.fav=1;if(v.own)e.own=1;if(v.ed==='ar'||v.ed==='en')e.ed=v.ed;
     if(typeof v.r==='number'&&Number.isInteger(v.r*2)&&v.r>=1&&v.r<=5)e.r=v.r;if(v.rev)e.rev=String(v.rev).slice(0,5000);if(v.notes)e.notes=String(v.notes).slice(0,5000);
+    if(v.sp&&typeof v.sp.u==='string'&&/^https:\/\/[^/]+\/storage\/v1\/object\/public\/spines\/[\w-]+\/[\w-]+\.jpg$/.test(v.sp.u)&&+v.sp.a>0&&+v.sp.a<1)e.sp={u:v.sp.u,a:+v.sp.a};   // a photo of its spine (spineCam)
     if(Number.isInteger(v.pg)&&v.pg>0&&v.pg<=100000)e.pg=v.pg;if(v.ls&&Number.isFinite(+v.ls.at)&&Number.isInteger(v.ls.m)&&v.ls.m>0&&v.ls.m<=1440)e.ls={at:+v.ls.at,m:v.ls.m};   // reading sessions: last page, last session
     if(/^\d{4}-\d{2}-\d{2}$/.test(v.fin||''))e.fin=v.fin;if(/^\d{4}-\d{2}-\d{2}$/.test(v.start||''))e.start=v.start;if(e.st==='want'&&/^\d{4}-\d{2}-\d{2}$/.test(v.at||''))e.at=v.at;o.lib[k]=e}
   o.nope=(d.nope||[]).filter(x=>typeof x==='string');o.seen=(d.seen||[]).filter(x=>typeof x==='string').slice(-400);
@@ -511,7 +512,9 @@ function sampleSpines(ws){ws.forEach(w=>{const u=edOf(w).img;if(!u||u in SPC)ret
     document.querySelectorAll('.shf-b[data-spu]').forEach(e=>{if(e.dataset.spu===u)e.style.setProperty('--c',v)});
     clearTimeout(spcT);spcT=setTimeout(()=>{try{localStorage.setItem('bookly-spc',JSON.stringify(SPC))}catch(e){}},400)}catch(e){}};
   im.src=u})}
-function spineHTML(w,lean){const ed=edOf(w),hs=hash(w.id),wd=(.84+(hs%9)*.045).toFixed(3),ht=79+(hs>>>4)%19,sty=(hs>>>9)%4;
+function spineHTML(w,lean){const ed=edOf(w),hs=hash(w.id),wd=(.84+(hs%9)*.045).toFixed(3),ht=79+(hs>>>4)%19,sty=(hs>>>9)%4,sp=L(w.id).sp;
+  /* your own photo of its spine: as wide as the photo says next to its height (its real thickness) */
+  if(sp&&sp.u)return `<button class="shf-b ph${lean?' lean':''}" data-bk="${w.id}" style="--hf:${(ht/100).toFixed(2)};--a:${sp.a}" aria-label="${esc(ed.t)}"><img src="${esc(sp.u)}" alt="" loading="lazy" decoding="async" draggable="false"></button>`;
   return `<button class="shf-b s${sty}${lean?' lean':''}" data-bk="${w.id}" style="--w:${wd};--h:${ht}%;--c:${spineCol(w)}"${ed.img?` data-spu="${esc(ed.img)}"`:''} aria-label="${esc(ed.t)}"><span${ed.lang==='en'?' dir="ltr"':''}>${esc(ed.t)}</span></button>`}
 /* fit: only as many shelves as the books need (month sections); otherwise one spare shelf for the next books */
 function bookcase(items,fit){const per=10,n=fit?Math.max(1,Math.ceil(items.length/per)):Math.floor(items.length/per)+1;let h='<div class="shf"><div class="shf-top"></div>';

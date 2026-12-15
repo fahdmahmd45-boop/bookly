@@ -216,10 +216,12 @@ function bookOpts(id){const w=W[id];if(!w)return;const ov=document.querySelector
     <div class="status" role="group" aria-label="حالة القراءة">${[['reading','أقرأه الحين'],['read','قرأته'],['want','أبي أقرأه']].map(([k,t])=>`<button type="button" data-ost="${k}" aria-pressed="${l.st===k}">${t}</button>`).join('')}</div>
     <div class="bko-sep"></div>
     ${inT4?`<button type="button" class="row" id="bkoT4"><span class="row-i">${ST_I}</span><span class="row-t">شيله من «أفضل ٤»<small>يبقى في مكتبتك</small></span></button>`:''}
+    ${S.lib[id]?`<button type="button" class="row" id="bkoSp"><span class="row-i">${CAM}</span><span class="row-t">${l.sp?'غيّر صورة الكعب':'صوّر كعب الكتاب'}<small>${l.sp?'تطلع مكان الكعب الحالي على رفّك':'يطلع كعبه الحقيقي على رفّك'}</small></span></button>${l.sp?`<button type="button" class="row" id="bkoSpX"><span class="row-i">${X_I}</span><span class="row-t">شيل صورة الكعب<small>يرجع الكعب المرسوم</small></span></button>`:''}`:''}
     ${S.lib[id]?`<button type="button" class="row danger" id="bkoRm"><span class="row-i">${TRASH}</span><span class="row-t">شيله من مكتبتي<small>ينشال من كل الرفوف</small></span></button>`:''}`);
   $('sheetIn').querySelectorAll('[data-ost]').forEach(b=>b.onclick=()=>{const k=b.dataset.ost;closeSheet();if(L(id).st!==k){setSt(id,k);rmRefresh()}});
   const t4=$('bkoT4');if(t4)t4.onclick=async()=>{t4.disabled=true;try{PROF=await SA().updateProfile({top4:(PROF.top4||[]).filter(x=>x!==id)});profCache.set(PROF);closeSheet();toast('شلناه من «أفضل ٤»');rmRefresh()}catch(e){t4.disabled=false;toast('ما قدرنا نشيله. تأكد من النت وجرّب مرة ثانية.')}};
-  const rm=$('bkoRm');if(rm)rm.onclick=()=>bookRemove(id,rvP,rm)}
+  const rm=$('bkoRm');if(rm)rm.onclick=()=>bookRemove(id,rvP,rm);
+  const sp=$('bkoSp');if(sp)sp.onclick=()=>spineCam(id);const spx=$('bkoSpX');if(spx)spx.onclick=()=>spineDrop(id)}
 
 /* from «…», the book page button or ✕ in edit mode: ask first only when there's a rating or a review to lose */
 function bookRemove(id,rvP,btn){if(!W[id]||!S.lib[id])return;const s=ssGet();if(s&&s.w===id){toast('عندك جلسة شغّالة لهذا الكتاب. خلّصها أول');return}
@@ -257,7 +259,8 @@ const rmToastOff=()=>{const t=$('toast');if(t.classList.contains('rm'))t.classLi
 function rmUndo(){clearTimeout(RM.t);const b=RM.b;RM.b=[];rmQSet(rmQ().filter(x=>!b.some(y=>rmSame(y.item,x))));
   b.forEach(({item,snap})=>{if(Object.keys(snap).length){S.lib[item.id]=snap;if(S.gone)delete S.gone[item.id];save(item.id)}});
   rmToastOff();toast(b.length===1?'رجّعناه':'رجّعناهم');rmRefresh()}
-function rmCommit(){clearTimeout(RM.t);const b=RM.b;RM.b=[];rmToastOff();if(b.length)rmFlush(b.map(x=>x.item))}
+function rmCommit(){clearTimeout(RM.t);const b=RM.b;RM.b=[];rmToastOff();if(b.length)rmFlush(b.map(x=>x.item));
+  b.forEach(({item,snap})=>{if(snap.sp&&ACC&&SA()&&!S.lib[item.id])SA().removeSpine(item.id).catch(()=>{})})}   // its spine photo, once «تراجع» has passed
 /* runs the waiting server part: the given items now, or (on opening the app) anything left over from before */
 async function rmFlush(only){if(!ACC||!SA())return;const me=ACC.id;
   const due=rmQ().filter(x=>x.u===me&&(only?only.some(y=>rmSame(x,y)):Date.now()-x.at>5000&&!RM.b.some(y=>rmSame(y.item,x))));
@@ -676,57 +679,126 @@ const ccPick=then=>{const i=document.createElement('input');i.type='file';i.acce
   i.onchange=()=>{const f=i.files&&i.files[0];i.remove();if(f)then(f)};i.click()};
 
 /* the live camera: the frame follows the cover; still for about a second (or the shutter) takes the picture */
-async function coverCam(done,back){
-  const gallery=()=>{stopScan();ccPick(f=>coverCropSheet(f,done,back))};
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){back('المتصفح ما يدعم الكاميرا المباشرة. اختر صورة الغلاف من الصور.');return}
+/* opt.spine: a book's spine instead of its cover (spineCam): its own words, a tall frame to aim at, and only a long
+   thin outline counts as found (a spine is 3 or more times longer than it is wide) */
+const ccLong=q=>{const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),h=(d(q.topLeft,q.bottomLeft)+d(q.topRight,q.bottomRight))/2,w=(d(q.topLeft,q.topRight)+d(q.bottomLeft,q.bottomRight))/2;return Math.max(h,w)/Math.max(1,Math.min(h,w))};
+const ccFit=(q,opt)=>q&&(!opt||!opt.spine||ccLong(q)>=3)?q:null;
+const CCT=opt=>opt&&opt.spine?{title:'صوّر كعب الكتاب',hint:'خلّ كعب الكتاب داخل الإطار، من أوله لآخره',found:'لقينا الكعب، ثبّت الجوال شوي',lost:'صوّر الكعب، وبعدها تضبط الحدود',pick:'اختر صورة الكعب من الصور.',edge:'حدود الكعب',corner:'زاوية الكعب',cut:'قص الكعب',cutting:'نقص الكعب…',sure:'تأكد إن الزوايا على حواف الكعب، وحرّكها لو تحتاج',look:'ندوّر على حواف الكعب…',none:'ما لقينا الحواف، حرّك الزوايا على حواف الكعب'}
+  :{title:'صوّر غلاف الكتاب',hint:'خلّ الكتاب كامل في الصورة، على سطح لونه غير لون الغلاف',found:'لقينا الغلاف، ثبّت الجوال شوي',lost:'صوّر الغلاف، وبعدها تضبط الحدود',pick:'اختر صورة الغلاف من الصور.',edge:'حدود الغلاف',corner:'زاوية الغلاف',cut:'قص الغلاف',cutting:'نقص الغلاف…',sure:'تأكد إن الزوايا على حواف الغلاف، وحرّكها لو تحتاج',look:'ندوّر على حواف الغلاف…',none:'ما لقينا الحواف، حرّك الزوايا على حواف الغلاف'};
+async function coverCam(done,back,opt){const T=CCT(opt);
+  const gallery=()=>{stopScan();ccPick(f=>coverCropSheet(f,done,back,null,opt))};
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){back('المتصفح ما يدعم الكاميرا المباشرة. '+T.pick);return}
   stopScan();closeSheet();
-  const o=document.createElement('div');o.className='scanx ccam';o.id='scanx';o.setAttribute('role','dialog');o.setAttribute('aria-label','صوّر غلاف الكتاب');
-  o.innerHTML=`<video id="ccv" playsinline muted></video><svg class="ccam-f" id="ccF" aria-hidden="true"><path id="ccFp"/></svg>
-   <div class="scanx-top"><button class="scanx-b" id="ccX" aria-label="إغلاق">×</button><span>صوّر غلاف الكتاب</span><button class="scanx-b" id="lt" hidden aria-label="الفلاش">⚡</button></div>
+  const o=document.createElement('div');o.className='scanx ccam';o.id='scanx';o.setAttribute('role','dialog');o.setAttribute('aria-label',T.title);
+  o.innerHTML=`<video id="ccv" playsinline muted></video>${opt&&opt.spine?'<div class="ccam-g" id="ccGd" aria-hidden="true"></div>':''}<svg class="ccam-f" id="ccF" aria-hidden="true"><path id="ccFp"/></svg>
+   <div class="scanx-top"><button class="scanx-b" id="ccX" aria-label="إغلاق">×</button><span>${T.title}</span><button class="scanx-b" id="lt" hidden aria-label="الفلاش">⚡</button></div>
    <div class="scanx-bot"><p id="ccT">نفتح الكاميرا…</p><div class="ccam-acts"><button type="button" id="ccG">من الصور</button><button type="button" class="ccam-sh" id="ccShot" aria-label="صوّر"></button><span></span></div></div>`;
   document.body.appendChild(o);requestAnimationFrame(()=>o.classList.add('in'));
   const c=SC={stop:false},v=$('ccv'),st=$('ccT'),path=$('ccFp'),svg=$('ccF');
   $('ccX').onclick=()=>{stopScan();back()};$('ccG').onclick=gallery;
   try{c.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}}})}
-  catch(e){if(c.stop)return;stopScan();back(e&&e.name==='NotAllowedError'?'ما سمحت للكاميرا. من إعدادات Safari ← الكاميرا ← اسمح، أو اختر صورة من الصور.':'ما قدرنا نفتح الكاميرا. اختر صورة الغلاف من الصور.');return}
+  catch(e){if(c.stop)return;stopScan();back(e&&e.name==='NotAllowedError'?'ما سمحت للكاميرا. من إعدادات Safari ← الكاميرا ← اسمح، أو اختر صورة من الصور.':'ما قدرنا نفتح الكاميرا. '+T.pick);return}
   if(c.stop){c.stream.getTracks().forEach(t=>t.stop());return}
   v.srcObject=c.stream;try{await v.play()}catch(e){}torch(c);
   try{const tr=c.stream.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};if(cap.focusMode&&cap.focusMode.includes('continuous'))await tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
-  const hint0='خلّ الكتاب كامل في الصورة، على سطح لونه غير لون الغلاف';st.textContent=hint0;
+  const hint0=T.hint;st.textContent=hint0;
   let cur=null,still=0,last=0,misses=0;
   /* video pixels → screen pixels (the video fills the screen like object-fit:cover) */
   const toScreen=q=>{const W=o.clientWidth,H=o.clientHeight,vw=v.videoWidth,vh=v.videoHeight,s=Math.max(W/vw,H/vh),ox=(W-vw*s)/2,oy=(H-vh*s)/2;return ccMap(q,p=>({x:p.x*s+ox,y:p.y*s+oy}))};
   const draw=()=>{if(!cur){path.setAttribute('d','');return}const P=toScreen(cur);svg.setAttribute('viewBox',`0 0 ${o.clientWidth} ${o.clientHeight}`);path.setAttribute('d','M'+CC_K.map(k=>P[k].x.toFixed(1)+' '+P[k].y.toFixed(1)).join('L')+'Z')};
-  const shoot=()=>{if(c.stop||!v.videoWidth)return;c.stop=true;const vw=v.videoWidth,vh=v.videoHeight,k=Math.min(1,2000/Math.max(vw,vh)),full=document.createElement('canvas');
+  /* the aiming frame (spine) in video pixels: when no outline was found, the corners start on it */
+  const guide=()=>{const g=$('ccGd');if(!g||!v.videoWidth)return null;const r=g.getBoundingClientRect(),b=o.getBoundingClientRect(),W0=o.clientWidth,H0=o.clientHeight,vw=v.videoWidth,vh=v.videoHeight,s=Math.max(W0/vw,H0/vh),ox=(W0-vw*s)/2,oy=(H0-vh*s)/2;
+    const P=(x,y)=>({x:Math.min(vw,Math.max(0,(x-b.left-ox)/s)),y:Math.min(vh,Math.max(0,(y-b.top-oy)/s))});
+    return {topLeft:P(r.left,r.top),topRight:P(r.right,r.top),bottomRight:P(r.right,r.bottom),bottomLeft:P(r.left,r.bottom)}};
+  const shoot=()=>{if(c.stop||!v.videoWidth)return;const g0=!cur&&guide();c.stop=true;const vw=v.videoWidth,vh=v.videoHeight,k=Math.min(1,2000/Math.max(vw,vh)),full=document.createElement('canvas');
     full.width=Math.round(vw*k);full.height=Math.round(vh*k);full.getContext('2d').drawImage(v,0,0,full.width,full.height);
-    try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}const init=cur&&ccMap(cur,p=>({x:p.x*k,y:p.y*k}));stopScan();coverCropSheet(full,done,back,init)};
+    try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}const f0=cur||g0,init=f0&&ccMap(f0,p=>({x:p.x*k,y:p.y*k}));stopScan();coverCropSheet(full,done,back,init,opt,!cur&&!!g0)};
   $('ccShot').onclick=shoot;
   const loop=async()=>{if(c.stop)return;
-    try{if(v.readyState>=2&&v.videoWidth){const vw=v.videoWidth,vh=v.videoHeight,r=await ccFind(v,true);if(c.stop)return;const q=r.corners;
+    try{if(v.readyState>=2&&v.videoWidth){const vw=v.videoWidth,vh=v.videoHeight,r=await ccFind(v,true);if(c.stop)return;const q=ccFit(r.corners,opt);
       if(q){misses=0;const diag=Math.hypot(vw,vh),move=cur?Math.max(...CC_K.map(k2=>Math.hypot(q[k2].x-cur[k2].x,q[k2].y-cur[k2].y)))/diag:1;
         cur=cur?Object.fromEntries(CC_K.map(k2=>[k2,{x:cur[k2].x*.4+q[k2].x*.6,y:cur[k2].y*.4+q[k2].y*.6}])):q;   /* a little smoothing so the frame doesn't shake */
         still=move<.02?still+1:0;last=Date.now();
-        o.classList.toggle('lock',still>=3);st.textContent=still>=3?'ثبّت الجوال…':'لقينا الغلاف، ثبّت الجوال شوي';
+        o.classList.toggle('lock',still>=3);st.textContent=still>=3?'ثبّت الجوال…':T.found;
         if(still>=6){shoot();return}}
       else if(Date.now()-last>700){cur=null;still=0;o.classList.remove('lock');
         /* a dark room: say so (and point at the flash when the phone has one); nothing found for long: the shutter still works */
-        st.textContent=r.dark?($('lt')&&!$('lt').hidden?'المكان معتم، شغّل الفلاش ⚡ أو قرّب من الإضاءة':'المكان معتم، قرّب من الإضاءة'):++misses>40?'صوّر الغلاف، وبعدها تضبط الحواف بيدك':hint0}
+        st.textContent=r.dark?($('lt')&&!$('lt').hidden?'المكان معتم، شغّل الفلاش ⚡ أو قرّب من الإضاءة':'المكان معتم، قرّب من الإضاءة'):++misses>40?T.lost:hint0}
       draw()}}catch(e){}
     c.t=setTimeout(loop,120)};loop()}
 
 /* the corners, dragged by hand; img is a photo (File/Blob) or the camera's canvas, init the corners in its pixels */
-async function coverCropSheet(img,done,back,init){
+/* Finding a spine. The cover finder looks for a document-like shape and rarely takes a thin strip, so a spine gets
+   its own: the region it should be in (the aiming frame, a bit wider, or the whole photo) is turned through small
+   angles (±12°, and a quarter turn more for a book lying down); at each, edges running down the picture are added up
+   column by column, and the angle whose two strongest edges around the middle stand out most wins: those are the
+   spine's sides. Its top and bottom are then the strongest edges across, between those sides. Returns the corners in
+   src pixels, or null when no clear pair of sides stands out. All on the page, ~360px tall work canvas, a few ms. */
+function spineFind(src,region){const W0=src.width,H0=src.height;let R=region;
+  if(R){const xs=CC_K.map(k=>R[k].x),ys=CC_K.map(k=>R[k].y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),dx=(x1-x0)*.35,dy=(y1-y0)*.06;
+    R={x:Math.max(0,x0-dx),y:Math.max(0,y0-dy),w:Math.min(W0,x1+dx)-Math.max(0,x0-dx),h:Math.min(H0,y1+dy)-Math.max(0,y0-dy)}}
+  else R={x:0,y:0,w:W0,h:H0};
+  if(R.w<8||R.h<8)return null;
+  let best=null;
+  for(const t of region?[0]:[0,90]){const k=360/(t?R.w:R.h),w=Math.max(8,Math.round((t?R.h:R.w)*k)),h=360,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});
+    for(let a=-12;a<=12;a+=1.5){const ang=(t+a)*Math.PI/180;
+      /* the region, scaled by k and turned by ang about its middle (a spine tilted the other way now stands straight);
+         where the turned photo doesn't reach, the canvas stays empty and no edge is counted there */
+      x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,h);x.translate(w/2,h/2);x.rotate(ang);x.scale(k,k);x.drawImage(src,R.x,R.y,R.w,R.h,-R.w/2,-R.h/2,R.w,R.h);
+      const d=x.getImageData(0,0,w,h).data,col=new Float32Array(w),cov=new Float32Array(w),cr=new Float32Array(w),cg=new Float32Array(w),cb=new Float32Array(w),cn=new Float32Array(w),y0=Math.round(h*.15),y1=Math.round(h*.85);
+      for(let y=y0;y<y1;y++){const r=y*w*4;for(let i=1;i<w-1;i++){const p=r+i*4;if(d[p+3]<255)continue;cr[i]+=d[p];cg[i]+=d[p+1];cb[i]+=d[p+2];cn[i]++;
+        if(d[p+7]<255||d[p-1]<255)continue;const g=Math.abs(d[p+4]-d[p-4])+Math.abs(d[p+5]-d[p-3])+Math.abs(d[p+6]-d[p-2]);col[i]+=g;if(g>60)cov[i]++}}
+      const sm=new Float32Array(w);for(let i=2;i<w-2;i++)sm[i]=(col[i-2]+col[i-1]+col[i]+col[i+1]+col[i+2])/5;
+      const med=Array.from(sm).sort((p,q)=>p-q)[Math.floor(w/2)]||1,mid=w/2,minW=Math.max(3,w*.03);
+      /* colours by column, summed, so any band's average colour is two lookups */
+      const P=[new Float64Array(w+1),new Float64Array(w+1),new Float64Array(w+1),new Float64Array(w+1)];
+      for(let i=0;i<w;i++){P[0][i+1]=P[0][i]+cr[i];P[1][i+1]=P[1][i]+cg[i];P[2][i+1]=P[2][i]+cb[i];P[3][i+1]=P[3][i]+cn[i]}
+      const avg=(i,j)=>{i=Math.max(0,i);j=Math.min(w,j);const n=P[3][j]-P[3][i];return n>0?[(P[0][j]-P[0][i])/n,(P[1][j]-P[1][i])/n,(P[2][j]-P[2][i])/n]:null};
+      const dist=(u,v)=>u&&v?(Math.abs(u[0]-v[0])+Math.abs(u[1]-v[1])+Math.abs(u[2]-v[2]))/3:0;
+      /* its sides: the band (two strong edges, at least 3% of the width apart) whose inside differs most in colour from
+         just outside it on both sides; words printed on a spine are strong edges too, but a band ending at them has the
+         spine's own colour right outside it. The band must cover the middle (where the reader aims; on a shelf the
+         neighbours are spines too), and the closer its own middle is, the better. */
+      const pk=[];for(let i=2;i<w-2;i++)if(sm[i]>=med*1.6&&sm[i]>=sm[i-1]&&sm[i]>=sm[i+1])pk.push(i);
+      /* how much of its length each column is an edge: a book's side runs the whole way, printed words have gaps */
+      const rows=Math.max(1,y1-y0),cv=new Float32Array(w);for(let i=1;i<w-1;i++)cv[i]=Math.max(cov[i-1],cov[i],cov[i+1])/rows;
+      const fl=Math.max(4,Math.round(w*.04));let L=-1,Rr=-1,score=0;
+      for(const i of pk)for(const j of pk){if(j-i<minW||j-i>w*.7||i>mid+w*.06||j<mid-w*.06)continue;   /* the spine aimed at covers the middle */
+        const cin=avg(i+2,j-1),con=Math.min(dist(cin,avg(i-fl,i-1)),dist(cin,avg(j+2,j+fl)));
+        let inner=0;for(let q=i+3;q<j-2;q++)inner=Math.max(inner,cv[q]);   /* another book's side inside: it's more than one book */
+        const near=1-.5*Math.min(1,Math.abs((i+j)/2-mid)/mid),sc=(sm[i]+sm[j])/(2*med)*(cv[i]+cv[j])*(.25+con/40)*(1-.7*inner)*near;if(sc>score){score=sc;L=i;Rr=j}}
+      if(L<0||score<1||(best&&score<=best.score))continue;
+      /* its ends: the outermost strong edge across, between the sides, at each end (bands printed near a spine's ends
+         are strong edges too, inside it); no clear end inside the aiming frame: the spine runs past it, keep the edge */
+      const row=new Float32Array(h),i0=L+Math.round((Rr-L)*.15),i1=Rr-Math.round((Rr-L)*.15);
+      for(let y=1;y<h-1;y++)for(let i=Math.max(0,i0);i<=Math.min(w-1,i1);i++){const p=(y*w+i)*4,u=p-w*4,v=p+w*4;if(d[u+3]<255||d[v+3]<255)continue;row[y]+=Math.abs(d[v]-d[u])+Math.abs(d[v+1]-d[u+1])+Math.abs(d[v+2]-d[u+2])}
+      const rmed=Array.from(row).sort((p,q)=>p-q)[Math.floor(h/2)]||1;let tv=0,bv=0;for(let y=2;y<h*.4;y++)tv=Math.max(tv,row[y]);for(let y=Math.ceil(h*.6);y<h-2;y++)bv=Math.max(bv,row[y]);
+      const clearT=tv>=rmed*2.5,clearB=bv>=rmed*2.5;if(!region&&!(clearT&&clearB))continue;   /* a whole photo: both ends must show */
+      let T=0,B=h-1;if(clearT)for(let y=2;y<h*.4;y++)if(row[y]>=tv*.6){T=y;break}
+      if(clearB)for(let y=h-3;y>=h*.6;y--)if(row[y]>=bv*.6){B=y;break}
+      /* a spine is long and thin: two strong edges that make a wide box are something else (a quarter turn too many) */
+      if(B-T<2.5*(Rr-L))continue;
+      best={score,ang,k,w,h,L,R:Rr,T,B}}}
+  if(!best)return null;
+  /* back to src pixels: undo the turn about the middle, the scale, and the region's place */
+  const {w,h,ang,k,L,T,B}=best,Rr=best.R;
+  const back=(px,py)=>{const ux=px-w/2,uy=py-h/2,cs=Math.cos(-ang),sn=Math.sin(-ang),rx=(ux*cs-uy*sn)/k,ry=(ux*sn+uy*cs)/k;return {x:Math.min(W0,Math.max(0,R.x+R.w/2+rx)),y:Math.min(H0,Math.max(0,R.y+R.h/2+ry))}};
+  return {topLeft:back(L,T),topRight:back(Rr,T),bottomRight:back(Rr,B),bottomLeft:back(L,B)}}
+/* fromGuide: the corners came from the spine's aiming frame, not from a found outline: still look in the full picture */
+async function coverCropSheet(img,done,back,init,opt,fromGuide){const T=CCT(opt),spine=!!(opt&&opt.spine);
   let src,k=1;try{const bm=await createImageBitmap(img,img instanceof Blob?{imageOrientation:'from-image'}:{});k=Math.min(1,1600/Math.max(bm.width,bm.height));
     src=document.createElement('canvas');src.width=Math.round(bm.width*k);src.height=Math.round(bm.height*k);src.getContext('2d').drawImage(bm,0,0,src.width,src.height);bm.close&&bm.close()}
   catch(e){toast('ما قدرنا نقرأ الصورة، جرّب ثانية');back();return}
   const w=src.width,h=src.height,inset=f=>({topLeft:{x:w*f,y:h*f},topRight:{x:w*(1-f),y:h*f},bottomRight:{x:w*(1-f),y:h*(1-f)},bottomLeft:{x:w*f,y:h*(1-f)}});
-  const given=!!init;let q=given?ccMap(init,p=>({x:p.x*k,y:p.y*k})):inset(.1),touched=false;
-  openSheet(shHead('حدود الغلاف')+`<p class="sub cc-s" id="ccS">${given?'تأكد إن الزوايا على حواف الغلاف، وحرّكها لو تحتاج':'ندوّر على حواف الغلاف…'}</p>
+  /* a spine with nothing found yet: a thin strip down the middle (across, when the photo is wider than tall) */
+  const strip=()=>w>=h?{topLeft:{x:w*.05,y:h*.4},topRight:{x:w*.95,y:h*.4},bottomRight:{x:w*.95,y:h*.6},bottomLeft:{x:w*.05,y:h*.6}}:{topLeft:{x:w*.4,y:h*.05},topRight:{x:w*.6,y:h*.05},bottomRight:{x:w*.6,y:h*.95},bottomLeft:{x:w*.4,y:h*.95}};
+  const given=!!init&&!fromGuide;let q=init?ccMap(init,p=>({x:p.x*k,y:p.y*k})):spine?strip():inset(.1),touched=false;
+  openSheet(shHead(T.edge)+`<p class="sub cc-s" id="ccS">${given?T.sure:T.look}</p>
     <div class="cc" id="cc" style="max-width:min(100%,calc(52dvh*${(w/h).toFixed(4)}))"><img src="${src.toDataURL('image/jpeg',.85)}" alt="صورة الكتاب" draggable="false">
       <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path class="cc-sh" id="ccSh"/><path class="cc-ln" id="ccLn"/></svg>
-      ${CC_K.map(k2=>`<button type="button" class="cc-h" data-k="${k2}" aria-label="زاوية الغلاف"></button>`).join('')}</div>
-    <button class="btn acc wide" id="ccOk" ${given?'':'disabled'}>قص الغلاف</button>
-    <div class="cc-alt"><button type="button" class="req-l" id="ccAll">استخدم الصورة كاملة</button><button type="button" class="req-l" id="ccBack">رجوع</button></div>`);
+      ${CC_K.map(k2=>`<button type="button" class="cc-h" data-k="${k2}" aria-label="${T.corner}"></button>`).join('')}</div>
+    <button class="btn acc wide" id="ccOk" ${given?'':'disabled'}>${T.cut}</button>
+    <div class="cc-alt">${spine?'':'<button type="button" class="req-l" id="ccAll">استخدم الصورة كاملة</button>'}<button type="button" class="req-l" id="ccBack">رجوع</button></div>`);
   const box=$('cc'),put=()=>{const P=CC_K.map(k2=>q[k2]),d='M'+P.map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join('L')+'Z';
     $('ccLn').setAttribute('d',d);$('ccSh').setAttribute('d',`M0 0H${w}V${h}H0Z`+d);
     box.querySelectorAll('.cc-h').forEach(b=>{const p=q[b.dataset.k];b.style.left=p.x/w*100+'%';b.style.top=p.y/h*100+'%'})};
@@ -735,35 +807,43 @@ async function coverCropSheet(img,done,back,init){
     touched=true;const mv=ev=>{const r=box.getBoundingClientRect();q[b.dataset.k]={x:Math.min(w,Math.max(0,(ev.clientX-r.left)/r.width*w)),y:Math.min(h,Math.max(0,(ev.clientY-r.top)/r.height*h))};put()};
     const up=()=>{b.classList.remove('on');b.removeEventListener('pointermove',mv);b.removeEventListener('pointerup',up);b.removeEventListener('pointercancel',up)};
     b.addEventListener('pointermove',mv);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up)}});
-  $('ccAll').onclick=()=>img instanceof Blob?done(img):src.toBlob(b=>b&&done(b),'image/jpeg',.92);$('ccBack').onclick=()=>back();
+  if($('ccAll'))$('ccAll').onclick=()=>img instanceof Blob?done(img):src.toBlob(b=>b&&done(b),'image/jpeg',.92);$('ccBack').onclick=()=>back();
   const ok=$('ccOk');
-  ok.onclick=async()=>{busyBtn('ccOk','نقص الغلاف…');let out=null;
+  ok.onclick=async()=>{busyBtn('ccOk',T.cutting);let out=null;
     try{const r=await (await scanic()).extractDocument(src,q,{output:'canvas'});out=r&&r.output}catch(e){}
     if(!out){/* no library (offline): the frame's bounding box, straight */const xs=CC_K.map(k2=>q[k2].x),ys=CC_K.map(k2=>q[k2].y),x0=Math.min(...xs),y0=Math.min(...ys);
       out=document.createElement('canvas');out.width=Math.max(1,Math.round(Math.max(...xs)-x0));out.height=Math.max(1,Math.round(Math.max(...ys)-y0));out.getContext('2d').drawImage(src,-x0,-y0)}
-    const again=ccMap(q,p=>({x:p.x/k,y:p.y/k}));coverResultSheet(out,done,()=>coverCropSheet(img,done,back,again))};
+    const again=ccMap(q,p=>({x:p.x/k,y:p.y/k}));coverResultSheet(out,done,()=>coverCropSheet(img,done,back,again,opt),opt)};
   /* the full picture is looked at again, also after the camera: the live frame is small, so the full-size
      result replaces it (unless the reader already moved a corner) */
-  let msg=given?'':'ما لقينا الحواف، حرّك الزوايا على حواف الغلاف';
-  const d=(await ccFind(src,false)).corners;
-  if(d&&!touched){q=d;msg='تأكد إن الزوايا على حواف الغلاف، وحرّكها لو تحتاج'}
+  let msg=given?'':fromGuide?T.sure:T.none;
+  let d=ccFit((await ccFind(src,false)).corners,opt);
+  if(!d&&spine)try{d=spineFind(src,init?q:null)}catch(e){d=null}   /* a spine: our own finder, around the aiming frame when there is one */
+  if(d&&!touched){q=d;msg=T.sure}
   if($('cc')!==box)return;   /* the reader left the sheet meanwhile */
   put();if(msg)$('ccS').textContent=msg;ok.disabled=false}
 
 /* the flattened cover, with or without the fix; the choice is remembered on this device */
-function coverResultSheet(out,done,edit){
+/* opt.spine: stood upright (a spine photographed lying down comes out wider than tall), «اقلبه» turns it round, at
+   most 900px tall, and opt.note(width÷height) can add a line about how it matches the book */
+const ccTurn=(c,deg)=>{const o=document.createElement('canvas'),q=deg%180!==0;o.width=q?c.height:c.width;o.height=q?c.width:c.height;const x=o.getContext('2d');x.translate(o.width/2,o.height/2);x.rotate(deg*Math.PI/180);x.drawImage(c,-c.width/2,-c.height/2);return o};
+const ccFitH=(c,H)=>{if(c.height<=H)return c;const o=document.createElement('canvas');o.height=H;o.width=Math.max(1,Math.round(c.width*H/c.height));o.getContext('2d').drawImage(c,0,0,o.width,o.height);return o};
+function coverResultSheet(out,done,edit,opt){const spine=!!(opt&&opt.spine);
+  if(spine)out=ccFitH(out.width>out.height?ccTurn(out,90):out,900);
   let on=true;try{on=localStorage.getItem('bookly-cover-fix')!=='0'}catch(e){}
-  let fixed=null;const pic=()=>on?(fixed||(fixed=enhanceCover(out))):out;
+  let fixed=null,flip=false,flipped=null;const base=()=>flip?(flipped||(flipped=ccTurn(out,180))):out;
+  const pic=()=>{const b=base();if(!on)return b;fixed=fixed&&fixed.src===b?fixed:{src:b,c:enhanceCover(b)};return fixed.c};
   const paint=()=>{$('crI').src=pic().toDataURL('image/jpeg',.9)};
-  openSheet(shHead('الغلاف')+`<p class="sub cc-s">تأكد إن الغلاف واضح وكامل.</p>
-    <div class="cr"><img id="crI" alt="الغلاف بعد القص"></div>
+  const note=spine&&opt.note?opt.note(out.width/out.height):'';
+  openSheet(shHead(spine?'الكعب':'الغلاف')+`<p class="sub cc-s">${spine?'تأكد إن الكعب واضح وكامل، والكتابة مو مقلوبة.':'تأكد إن الغلاف واضح وكامل.'}</p>${note?`<p class="cr-n">${note}</p>`:''}
+    <div class="cr${spine?' sp':''}"><img id="crI" alt="${spine?'الكعب بعد القص':'الغلاف بعد القص'}"></div>
     <label class="row solo sw-row cr-t"><span class="row-t">تحسين الإضاءة والوضوح<small>يوضّح الصورة ويعدّل الإضاءة بدون ما يغيّر ألوان الغلاف</small></span><input type="checkbox" class="sw" id="crT" aria-label="تحسين الإضاءة والوضوح" ${on?'checked':''}></label>
-    <button class="btn acc wide" id="crOk">استخدمه</button>
-    <div class="cc-alt"><button type="button" class="req-l" id="crE">عدّل الحدود</button></div>`);
-  paint();
+    <button class="btn acc wide" id="crOk">${spine?'حطّه على رفّي':'استخدمه'}</button>
+    <div class="cc-alt">${spine?'<button type="button" class="req-l" id="crF">اقلبه</button>':''}<button type="button" class="req-l" id="crE">عدّل الحدود</button></div>`);
+  paint();if($('crF'))$('crF').onclick=()=>{flip=!flip;paint()};
   $('crT').onchange=e=>{on=e.target.checked;try{localStorage.setItem('bookly-cover-fix',on?'1':'0')}catch(x){}paint()};
   $('crE').onclick=edit;
-  $('crOk').onclick=()=>{busyBtn('crOk','نجهّز الغلاف…');pic().toBlob(b=>{if(b)done(b);else{toast('ما قدرنا نجهّز الصورة، جرّب ثانية');edit()}},'image/jpeg',.92)}}
+  $('crOk').onclick=()=>{busyBtn('crOk',spine?'نحطّه على رفّك…':'نجهّز الغلاف…');pic().toBlob(b=>{if(b)done(b);else{toast('ما قدرنا نجهّز الصورة، جرّب ثانية');edit()}},'image/jpeg',.92)}}
 
 /* a light fix: white balance from the photo's own near-white, near-grey pixels (the paper, white print; at most
    ±10%, and none when there are too few of them: a mean-based balance turned white on green covers pink),
@@ -792,6 +872,25 @@ function enhanceCover(c){
   for(let y=1;y<h-1;y++)for(let x0=1;x0<w-1;x0++){const j=y*W4+x0*4;
     for(let ch=0;ch<3;ch++){const q=j+ch,avg=(s[q-W4-4]+s[q-W4]+s[q-W4+4]+s[q-4]+s[q]+s[q+4]+s[q+W4-4]+s[q+W4]+s[q+W4+4])/9;d[q]=s[q]+a*(s[q]-avg)}}
   x.putImageData(im,0,0);return o}
+/* ---------- a photo of a book's spine, for your own shelf ----------
+   The cover's tools with opt.spine (aim frame, long thin outlines only, stood upright, «اقلبه»). Then it's checked
+   against the book: from its page count, about how thick it should be next to its height (≈0.06 mm a page + 3 mm of
+   board, on a ~220 mm tall book), and a spine far wider or thinner than that is pointed out before saving; the reader
+   decides. Saved in the reader's own library (S.lib[id].sp: the photo's link and its width÷height), so it shows on
+   their shelf only, at the book's real thickness. */
+function spineNote(w,a){if(a>.55)return 'هذا يبان غلاف أكثر من كعب. الكعب هو الجزء الضيّق اللي يطلع لما الكتاب واقف على الرف.';
+  const pg=+(edOf(w).pages||0);if(!pg)return '';const exp=(pg*.06+3)/220;
+  if(a>exp*2.6)return `طالع أعرض من كعب كتاب ${num(pg)} صفحة. تأكد إنك قصّيت الكعب بس، بدون شي من الغلاف.`;
+  if(a<exp/2.6)return `طالع أنحف من كعب كتاب ${num(pg)} صفحة. تأكد إن الكعب كامل بالعرض.`;return ''}
+function spineCam(id){const w=W[id];if(!w||!S.lib[id])return;
+  if(!ACC||!SA()){closeSheet();toast('سجّل دخول عشان تحفظ صورة الكعب');accountSheet('signin');return}
+  const back=msg=>{if(msg)toast(msg);bookOpts(id)};
+  const done=async blob=>{let a=0;try{const bm=await createImageBitmap(blob);a=bm.width/bm.height;bm.close&&bm.close()}catch(e){}
+    if(!(a>0&&a<1)){toast('ما قدرنا نقرأ الصورة، جرّب ثانية');return back()}
+    try{const u=await SA().uploadSpine(id,blob);setL(id,{sp:{u,a:Math.round(a*1000)/1000}});closeSheet();toast('حطّينا الكعب على رفّك');rmRefresh()}
+    catch(e){toast('ما قدرنا نحفظ الصورة. تأكد من النت وجرّب مرة ثانية.');const b=$('crOk');if(b){b.disabled=false;b.textContent='حطّه على رفّي'}}};
+  coverCam(done,back,{spine:1,note:a=>spineNote(w,a)})}
+function spineDrop(id){if(!L(id).sp)return;setL(id,{sp:null});closeSheet();toast('شلنا صورة الكعب');rmRefresh();if(ACC&&SA())SA().removeSpine(id).catch(()=>{})}
 function requestSheet(title,msg,draft){if(!ACC){toast('سجّل دخول عشان تطلب كتاب');accountSheet('signin');return}if(!needUser(()=>requestSheet(title)))return;
   const d=draft||{title:title||'',author:'',isbn:'',note:'',cover:null};
   if(requestSheet.url){URL.revokeObjectURL(requestSheet.url);requestSheet.url=null}const cu=d.cover?(requestSheet.url=URL.createObjectURL(d.cover)):'';
