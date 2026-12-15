@@ -368,7 +368,10 @@ function drawWall(c){const o=WALLS[c.dataset.wall],box=c.parentNode;if(!o||!box)
     x.restore()});
   x.restore()}
 addEventListener('resize',()=>{if(!wallQ)wallQ=requestAnimationFrame(paintWalls)})
-function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0;
+/* Home searches in place: the field is a real search field, results show under it and the rest of home steps aside
+   while there's a query (it used to be a link to Browse). Its own query (hq), so Browse keeps its own. */
+let hq='';
+function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0,had=document.activeElement&&document.activeElement.id==='q'&&!!$('hmain');   // typing in home's own field (not Browse's)
   const reading=catalog().concat(WORKS.filter(w=>w.custom)).filter(w=>L(w.id).st==='reading');
   const fy=forYou(10),recent=catalog().slice(-10).reverse(),feat=weekPicks();
   const rated=WORKS.filter(w=>L(w.id).r).sort((a,b)=>L(b.id).r-L(a.id).r).slice(0,10);
@@ -376,7 +379,8 @@ function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0
   v.innerHTML=`<section class="scr">
   ${topbar({brand:1,title:'الرئيسية',scan:1,bell:1})}
   <h1 class="hero-t">وش ودّك تقرأ؟</h1>
-  <a class="search big" href="#browse" id="hs" style="text-decoration:none"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>ابحث بالعنوان، الكاتب، الموضوع أو ISBN</a>
+  <label class="search big"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" value="${esc(hq)}" placeholder="ابحث بالعنوان، الكاتب، الموضوع أو ISBN" aria-label="بحث" autocomplete="off"></label>
+  <div id="res"${hq.trim()?'':' hidden'}></div><div id="hmain"${hq.trim()?' hidden':''}>
   <div class="adv">${advWall()}<h2>شريك القراءة</h2><p>قل له وش في بالك، يسألك كم سؤال لين يفهمك، وبعدها يحط لك ٣ كتب ملفوفة على رف، وتقشّرها بنفسك.</p>
    <div class="chips"><button class="chip pri" data-ask="${ABOUT_Q}">${ABOUT_Q}</button>${['أبي كتاب عن السياسة','أبي أقرأ شعر','مبتدئ في الذكاء الاصطناعي','رواية غامضة وقصيرة'].map(q=>`<button class="chip" data-ask="${esc(q)}">${q}</button>`).join('')}</div></div>
   <div class="sec"><h2>${PICKS&&PICKS.community?'مختارات القرّاء':'مختارات الأسبوع'}</h2><span class="sec-n">${PICKS&&PICKS.community?'من تفاعلكم · ':''}تتجدد كل أحد</span></div><div class="hrow">${feat.map(wide).join('')}</div>
@@ -387,7 +391,12 @@ function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0
   ${goal?`<div class="sec"><h2>هدف ${MONTHS[+m.slice(5)-1]}</h2><a href="#library">مكتبتي</a></div><div class="goal"><b>${num(readM)} من ${num(goal)} كتب</b><div class="bar"><i style="width:${Math.min(100,readM/goal*100)}%"></i></div></div>`:''}
   ${rated.length?`<div class="sec"><h2>الأعلى في تقييمك</h2></div><div class="hrow">${rated.map(card).join('')}</div>`:''}
   <div class="sec"><h2>أُضيفت حديثًا</h2></div><div class="hrow">${recent.map(card).join('')}</div>
-  </section>`;
+  </div></section>`;
+  {const q=$('q');let t=0;const show=()=>{const on=!!hq.trim(),r=$('res'),m=$('hmain');if(!r||!m)return;r.hidden=!on;m.hidden=on;if(on)results(hq);else r.innerHTML=''};
+   q.oninput=()=>{hq=q.value;clearTimeout(t);t=setTimeout(()=>{if(q.isConnected)show()},hq.trim()?150:0)};
+   if(hq.trim())results(hq);
+   /* the page redraws a few times on launch (sign-in, library sync): keep typing where it was */
+   if(had){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
   v.querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>{location.hash='#advisor';setTimeout(()=>send(b.dataset.ask),50)})}
 
 /* ================= BOOK PAGE ================= */
@@ -462,16 +471,9 @@ function browse(){const v=$('view');
   v.innerHTML=`<section class="scr">${topbar({title:'تصفّح',ic:'browse'})}
   <label class="search big"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" value="${esc(bq)}" placeholder="عنوان، كاتب، موضوع، تصنيف أو ISBN" aria-label="بحث" autocomplete="off"></label><div id="res"></div></section>`;
   const q=$('q');let t=0;q.oninput=()=>{bq=q.value;clearTimeout(t);t=setTimeout(()=>{if(q.isConnected)results()},bq.trim()?150:0)};   // one search per pause in typing, not per letter
-  if(route.focusSearch){route.focusSearch=false;const p=$('qProxy');if(p){if(p.value)q.value=bq=p.value;p.remove()}q.focus()}
   results()}
-/* Home's search bar opens Browse with the keyboard up. iOS shows the keyboard only for a focus() made inside the tap
-   itself, and Browse is drawn a moment later, so the tap focuses a hidden stand-in field first; Browse then moves the
-   focus, and anything typed meanwhile, into its real search field. */
-document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('#hs')))return;route.focusSearch=true;let p=$('qProxy');
-  if(!p){p=document.createElement('input');p.id='qProxy';p.className='q-proxy';p.tabIndex=-1;p.setAttribute('aria-hidden','true');p.autocomplete='off';document.body.appendChild(p)}
-  p.value='';p.focus({preventScroll:true})});
 function norm(s){return String(s).toLowerCase().replace(/[ًٌٍَُِّْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')}
-function results(){const r=$('res'),q=norm(bq.trim());
+function results(qs){const r=$('res'),raw=qs??bq,q=norm(raw.trim());
   if(!q){r.innerHTML=`<div class="sec" style="margin-top:8px"><h2>التصنيفات</h2></div><div class="tiles">${CATS.map(([k,n,subs],i)=>`<a class="tile" href="#cat-${k}" style="background:${PAL[i*3%PAL.length]}">${catIcon(k)}<span>${n}<small style="display:block">${subs.slice(0,3).join('، ')}</small></span></a>`).join('')}</div>
    <div class="sec"><h2>الكتّاب</h2><span class="sub">${num(Object.keys(AU).length)}</span></div><div id="auL">${authorsTop().slice(0,30).map(authorRow).join('')}</div>${authorsTop().length>30?'<button type="button" class="btn wide grid-more" id="auMore">عرض كتّاب أكثر</button>':''}`;
    const am=$('auMore');if(am){let n=30;am.onclick=()=>{const all=authorsTop();$('auL').insertAdjacentHTML('beforeend',all.slice(n,n+60).map(authorRow).join(''));n+=60;if(n>=all.length)am.remove()}}return}
@@ -483,7 +485,7 @@ function results(){const r=$('res'),q=norm(bq.trim());
   r.innerHTML=(auth.length?`<div class="sec"><h2>كتّاب</h2></div>${auth.map(authorRow).join('')}`:'')+
    (subs.length?`<div class="sec"><h2>تصنيفات</h2></div><div class="chips">${subs.map(([k,i,n])=>`<a class="chip" href="#cat-${k}${i!=null?'-'+i:''}">${esc(n)}</a>`).join('')}</div>`:'')+
    (books.length?`<div class="sec"><h2>${EN?'Books':'كتب'}</h2><span class="sub">${num(books.length)}</span></div>${gridHTML(books)}`:'')+
-   (!books.length&&!auth.length&&!subs.length?`<div class="empty"><b>ما لقينا شي</b>${is?'هذا الـ ISBN مو موجود في Booksle للحين. <button class="btn sm" data-scan style="margin-top:10px">أضفه لمكتبتك</button>':'جرّب كلمة أقصر، أو اسأل شريك القراءة.'}${is||!bq.trim()?`<button class="btn sm acc" data-req style="margin-top:12px">ما لقيته؟ اطلب نضيفه</button>`:`<button class="btn sm acc" data-req="${esc(bq.trim())}" style="margin-top:12px">اطلب إضافة «${esc(bq.trim().slice(0,40))}»</button>`}</div>`:`<button class="req-l" data-req>ما لقيت الكتاب اللي تدوره؟ <b>اطلب نضيفه</b></button>`);wireGrid(r)}
+   (!books.length&&!auth.length&&!subs.length?`<div class="empty"><b>ما لقينا شي</b>${is?'هذا الـ ISBN مو موجود في Booksle للحين. <button class="btn sm" data-scan style="margin-top:10px">أضفه لمكتبتك</button>':'جرّب كلمة أقصر، أو اسأل شريك القراءة.'}${is||!raw.trim()?`<button class="btn sm acc" data-req style="margin-top:12px">ما لقيته؟ اطلب نضيفه</button>`:`<button class="btn sm acc" data-req="${esc(raw.trim())}" style="margin-top:12px">اطلب إضافة «${esc(raw.trim().slice(0,40))}»</button>`}</div>`:`<button class="req-l" data-req>ما لقيت الكتاب اللي تدوره؟ <b>اطلب نضيفه</b></button>`);wireGrid(r)}
 const authorsTop=()=>{const m=AUC();if(authorsTop.m!==m){authorsTop.m=m;authorsTop.l=Object.keys(AU).sort((a,b)=>(m[b]||0)-(m[a]||0))}return authorsTop.l};
 const authorRow=k=>{const c=AUC()[k]||0;return `<a class="arow" href="#author-${k}"><span class="av" style="background:${PAL[hash(k)%PAL.length]}">${esc(AU[k][0].replace(/^ال/,'')[0])}</span><span><b>${esc(AU[k][0])}</b><small><span dir="ltr">${esc(AU[k][1])}</span> · ${esc(DL('country',AU[k][2]))}</small></span><span class="c">${num(c)}</span></a>`};
 function catPage(k,si){const c=CATBY[k],v=$('view');if(!c){location.hash='#browse';return}
@@ -735,7 +737,7 @@ function settingsOld(){openSheet(shHead('الإعدادات')+`<div class="sub" 
 /* ================= SCANNER ================= */
 document.addEventListener('click',e=>{if(e.target.closest('[data-scan]')){e.preventDefault();liveScan()}
   const wq=e.target.closest('[data-wq]');if(wq){e.preventDefault();e.stopPropagation();toggleWant(wq.dataset.wq);return}
-  const rq=e.target.closest('[data-req]');if(rq){e.preventDefault();requestSheet(rq.dataset.req||(route.cur==='browse'?bq.trim():''))}});
+  const rq=e.target.closest('[data-req]');if(rq){e.preventDefault();requestSheet(rq.dataset.req||(route.cur==='browse'?bq.trim():route.cur==='home'?hq.trim():''))}});
 function scanSheet(msg){openSheet(shHead('أضف كتابًا عندك')+`<p class="sub" style="margin:0 0 14px">صوّر الباركود اللي ورا الكتاب، ونطلع لك بياناته.</p>
   <div class="acts5"><button class="btn acc" id="cam">${IC.scan}صوّر الباركود</button><button class="btn" id="pic">اختر صورة</button></div>
   ${msg?`<p class="sub" style="color:var(--acc);margin-top:12px">${esc(msg)}</p>`:''}
