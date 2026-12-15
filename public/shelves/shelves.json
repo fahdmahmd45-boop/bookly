@@ -1,0 +1,94 @@
+{
+ "canvasWidth": 605,
+ "interiorLeft": 76,
+ "interiorWidth": 452,
+ "bayHeight": 175,
+ "booksPerRow": 10,
+ "themes": {
+  "wood": {
+   "crownHeight": 280,
+   "tileHeight": 200,
+   "bottomHeight": 455,
+   "nameplate": {
+    "x": 250,
+    "y": 230,
+    "w": 107,
+    "h": 28,
+    "color": "#3d2a0c"
+   },
+   "monthPlate": {
+    "color": "#3d2a0c",
+    "background": "linear-gradient(180deg,#f2d896,#c79a45 55%,#a87a2c)",
+    "border": null
+   }
+  },
+  "najdi": {
+   "crownHeight": 298,
+   "tileHeight": 205,
+   "bottomHeight": 487,
+   "nameplate": {
+    "x": 240,
+    "y": 228,
+    "w": 126,
+    "h": 52,
+    "color": "#4a3220"
+   },
+   "monthPlate": {
+    "color": "#4a3220",
+    "background": "#efe2c8",
+    "border": "#b99a72"
+   }
+  },
+  "hijazi": {
+   "crownHeight": 298,
+   "tileHeight": 211,
+   "bottomHeight": 465,
+   "nameplate": {
+    "x": 243,
+    "y": 246,
+    "w": 116,
+    "h": 35,
+    "color": "#1f4d41"
+   },
+   "monthPlate": {
+    "color": "#1f4d41",
+    "background": "#f1e9d6",
+    "border": "#c9a24a"
+   }
+  },
+  "south": {
+   "crownHeight": 366,
+   "tileHeight": 200,
+   "bottomHeight": 526,
+   "nameplate": {
+    "x": 220,
+    "y": 286,
+    "w": 167,
+    "h": 52,
+    "color": "#1b1b1b"
+   },
+   "monthPlate": {
+    "color": "#1b1b1b",
+    "background": "#f8f5ee",
+    "border": "#1b1b1b"
+   }
+  },
+  "north": {
+   "crownHeight": 309,
+   "tileHeight": 207,
+   "bottomHeight": 464,
+   "nameplate": {
+    "x": 242,
+    "y": 259,
+    "w": 127,
+    "h": 37,
+    "color": "#5a1712"
+   },
+   "monthPlate": {
+    "color": "#5a1712",
+    "background": "#efe6d6",
+    "border": "#b8312a"
+   }
+  }
+ }
+}

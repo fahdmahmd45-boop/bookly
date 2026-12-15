@@ -298,10 +298,14 @@ async function open(data,ui){
   box.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{look=b.dataset.look;box.querySelectorAll('[data-look]').forEach(x=>{x.setAttribute('aria-pressed',x===b);x.setAttribute('aria-checked',x===b)});draw()});
   box.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const k=b.dataset.tg;on[k]=!on[k];b.setAttribute('aria-pressed',on[k]);draw()});
   const file=()=>new Promise(ok=>{const c=document.createElement('canvas');render(c,look,card(),im,size);c.toBlob(b=>ok(b?new File([b],`booksle-${data.slug||'review'}-${size}.png`,{type:'image/png'}):null),'image/png')});
+  outlets(box,ui,file,()=>size,data.title)}
+
+/* the picture's ways out, for every share sheet: «حفظ الصورة», and Instagram / TikTok / more through the share menu */
+function outlets(box,ui,file,sizeOf,title){
   const canFile=fl=>{try{return!!(fl&&navigator.canShare&&navigator.canShare({files:[fl]}))}catch(e){return false}};
   const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const download=fl=>{const u=URL.createObjectURL(fl),a=document.createElement('a');a.href=u;a.download=fl.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
-  const share=async fl=>{try{await navigator.share({files:[fl],title:data.title});return true}catch(e){if(e&&e.name==='AbortError')return true;return false}};
+  const share=async fl=>{try{await navigator.share({files:[fl],title});return true}catch(e){if(e&&e.name==='AbortError')return true;return false}};
   const busy=async(btn,fn)=>{if(btn.disabled)return;btn.disabled=true;try{await fn()}finally{btn.disabled=false}};
   const save=document.getElementById('shcSave');
   save.onclick=()=>busy(save,async()=>{const fl=await file();if(!fl){ui.toast('ما قدرنا نجهّز الصورة');return}
@@ -310,8 +314,117 @@ async function open(data,ui){
     download(fl);ui.toast('حفظنا الصورة')});
   box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>busy(b,async()=>{const fl=await file();if(!fl){ui.toast('ما قدرنا نجهّز الصورة');return}const g=b.dataset.go;
     const app=g==='ig'?'إنستقرام':g==='tt'?'تيك توك':'';
-    if(canFile(fl)){if(app)ui.toast(`اختار ${app} من القائمة، وبعدها ${size==='post'?'بوست':'ستوري'}`);if(await share(fl))return}
-    download(fl);ui.toast(app?`حفظنا الصورة. افتح ${app} وارفعها ${size==='post'?'بوست':'ستوري'}`:'حفظنا الصورة')}))}
+    const kind=sizeOf()==='post'?'بوست':'ستوري';
+    if(canFile(fl)){if(app)ui.toast(`اختار ${app} من القائمة، وبعدها ${kind}`);if(await share(fl))return}
+    download(fl);ui.toast(app?`حفظنا الصورة. افتح ${app} وارفعها ${kind}`:'حفظنا الصورة')}))}
 
-window.BooklyShare={open,render,LOOKS,POSTS};
+
+/* ================= «شارك مكتبتك»: your shelf, in its theme, as a story (540×960) or a post (540×720), ×2 =================
+   The app (client/shelf.js) hands over everything already worked out (rows, spines, plates, words); this draws it the
+   way «رفّي» shows it: crown, tile rows, cabinet, then the month plates on top. */
+const DK={bg:'#111113',ink:'#f7f6f2',sub:'#c9c4bc',mut:'#a19d96'};
+function glowBg(ctx){ctx.fillStyle=DK.bg;ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(W,0);ctx.scale(1,390/430);
+  const g=ctx.createRadialGradient(0,0,0,0,0,430);g.addColorStop(0,'rgba(204,61,28,.62)');g.addColorStop(.48,'rgba(204,61,28,.24)');g.addColorStop(1,'rgba(204,61,28,0)');
+  ctx.fillStyle=g;ctx.fillRect(-W,0,W*2,H*430/390);ctx.restore()}
+/* a CSS background as a canvas fill: a colour, or linear-gradient(180deg, …) between y0 and y1 */
+function cssFill(ctx,bg,y0,y1){const m=/^linear-gradient\(180deg,(.*)\)$/.exec(String(bg).replace(/\s+/g,' ').trim());if(!m)return bg;
+  const parts=m[1].split(/,(?![^(]*\))/).map(x=>x.trim()),g=ctx.createLinearGradient(0,y0,0,y1);
+  parts.forEach((p,i)=>{const pm=/^(.*?)\s+([\d.]+)%$/.exec(p);g.addColorStop(pm?+pm[2]/100:i/(parts.length-1),pm?pm[1]:p)});return g}
+const ell=(ctx,t,max)=>{if(ctx.measureText(t).width<=max)return t;while(t.length>1&&ctx.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'};
+function plate(ctx,p,t,cx,y,fs,maxW,centre){ctx.font=f(fs);const tw=Math.min(ctx.measureText(t).width,maxW-24),w=tw+24,h=fs*1.5+3,top=centre?y-h/2:y,x=cx-w/2;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=2;ctx.shadowOffsetY=1;rr(ctx,x,top,w,h,2);ctx.fillStyle=cssFill(ctx,p.background,top,top+h);ctx.fill();ctx.restore();
+  ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(x+1,top+.5,w-2,1);
+  if(p.border){rr(ctx,x+.5,top+.5,w-1,h-1,2);ctx.strokeStyle=p.border;ctx.lineWidth=1;ctx.stroke()}
+  ctx.fillStyle=p.color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction='rtl';ctx.fillText(ell(ctx,t,maxW-24),cx,top+1+fs*.75)}
+/* one spine at 0,0 (w×h), as .shf-b draws it: colour + the light across it, and its style s0–s3, or your photo of it */
+function spine(ctx,b,w,h,photo){ctx.save();rr(ctx,0,0,w,h,[2,2,1,1]);ctx.clip();
+  if(photo){ctx.fillStyle='#2a1d12';ctx.fillRect(0,0,w,h);const s=Math.max(w/photo.width,h/photo.height);ctx.drawImage(photo,(w-photo.width*s)/2,(h-photo.height*s)/2,photo.width*s,photo.height*s);
+    const g=ctx.createLinearGradient(0,0,w,0);g.addColorStop(0,'rgba(0,0,0,.32)');g.addColorStop(.45,'rgba(255,255,255,.07)');g.addColorStop(.6,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.3)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.restore();return}
+  ctx.fillStyle=b.c;ctx.fillRect(0,0,w,h);
+  const g=ctx.createLinearGradient(0,0,w,0);[[0,'rgba(0,0,0,.38)'],[.2,'rgba(255,255,255,.16)'],[.42,'rgba(255,255,255,.05)'],[.72,'rgba(0,0,0,.08)'],[1,'rgba(0,0,0,.42)']].forEach(([o,c])=>g.addColorStop(o,c));ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  const band=(y,hh,c)=>{ctx.fillStyle=c;ctx.fillRect(0,y,w,hh)};
+  if(b.sty===0){band(9,2,'rgba(240,205,140,.55)');band(13,2,'rgba(240,205,140,.35)');band(h-12,2,'rgba(240,205,140,.55)');band(h-16,2,'rgba(240,205,140,.35)')}
+  if(b.sty===2){ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.arc(w/2,h-16.5,4.5,0,Math.PI*2);ctx.fill()}
+  if(b.sty===3){band(0,13,'rgba(0,0,0,.28)');band(h-16,16,'rgba(0,0,0,.28)')}
+  /* the title, turned like writing-mode:vertical-rl */
+  ctx.font=f(12);ctx.direction=b.en?'ltr':'rtl';const lab=b.sty===1,max=lab?h-42:h-38,t=ell(ctx,b.t||'',Math.max(10,max)),tw=ctx.measureText(t).width;
+  ctx.translate(w/2,h/2);ctx.rotate(Math.PI/2);ctx.textAlign='center';ctx.textBaseline='middle';
+  if(lab){ctx.fillStyle='rgba(250,244,232,.9)';ctx.fillRect(-tw/2-6,-7,tw+12,14);ctx.fillStyle='#2a1d12'}
+  else{ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=1;ctx.shadowOffsetX=1;ctx.fillStyle='rgba(255,255,255,.92)'}
+  ctx.fillText(t,0,1);ctx.restore();
+  ctx.save();rr(ctx,0,0,w,h,[2,2,1,1]);ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=.5;ctx.stroke();ctx.restore()}
+/* a row of books standing on `base`: ten across the inside, wider ones giving way like flex-shrink */
+function bookRow(ctx,books,g,base,rtl,im){const avail=g.iw-12,maxH=g.bay-6,unit=avail/10.7;
+  const ws=books.map(b=>{const ph=b.sp&&im.sp[b.sp.u];return ph?{fix:1,w:Math.max(9,Math.min(72,maxH*b.hf*b.sp.a))}:{w:unit*b.wd}});
+  const over=ws.reduce((a,x)=>a+x.w,0)+Math.max(0,ws.length-1)-avail,flex=ws.filter(x=>!x.fix).reduce((a,x)=>a+x.w,0);
+  if(over>0&&flex)ws.forEach(x=>{if(!x.fix)x.w=Math.max(0,x.w-over*x.w/flex)});
+  let x=rtl?g.il+g.iw-6:g.il+6;
+  books.forEach((b,i)=>{const w=ws[i].w,h=maxH*b.hf,left=rtl?x-w:x;ctx.save();
+    if(b.lean){ctx.translate(left+w,base-h+h*.012);ctx.rotate(7*Math.PI/180);ctx.translate(-w,0)}else ctx.translate(left,base-h);
+    spine(ctx,b,w,h,b.sp&&im.sp[b.sp.u]);ctx.restore();x=rtl?left-1:left+w+1})}
+/* the bookcase, `k` times the size it has on a 390 phone, its top-left at x0,y0 */
+function bookcase(ctx,d,im,x0,y0,k){const g=d.geo,rtl=d.rtl!==false,plates=[];ctx.save();ctx.translate(x0,y0);ctx.scale(k,k);
+  if(im.crown)ctx.drawImage(im.crown,0,0,g.w,g.crH);
+  ctx.font=f(g.s*17.75);ctx.fillStyle=d.nameplate.color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction='rtl';
+  ctx.save();ctx.shadowColor='rgba(255,255,255,.35)';ctx.shadowOffsetY=1;ctx.fillText(ell(ctx,d.nameplate.text,g.np.w-8),g.np.x+g.np.w/2,g.np.y+g.np.h/2+1);ctx.restore();
+  let y=g.crH-1;const rows=d.rows.length?d.rows:[{books:[],plate:null}];
+  rows.forEach((r,i)=>{const last=i===rows.length-1,h=last?g.lastH:g.tlH;
+    if(im.tile){const sh=Math.min(im.tile.height,h/g.s);ctx.drawImage(im.tile,0,0,im.tile.width,sh,0,y,g.w,sh*g.s)}
+    bookRow(ctx,r.books,g,last?y+h+3:y+g.bay+2,rtl,im);
+    if(r.plate)plates.push(last?{t:r.plate,bt:1}:{t:r.plate,y:y+g.mpY});y+=h-1});
+  if(im.bottom)ctx.drawImage(im.bottom,0,y,g.w,g.btH);
+  plates.forEach(p=>plate(ctx,d.plate,p.t,g.w/2,p.bt?y+g.s*6.8:p.y,g.s*19.4,g.iw-8,!p.bt));
+  ctx.restore()}
+function drawLib(canvas,d,im,size){FONT=getComputedStyle(document.body).fontFamily||FONT;const post=size==='post';H=post?720:960;
+  canvas.width=W*X;canvas.height=H*X;const ctx=canvas.getContext('2d');canvas.dir='rtl';ctx.setTransform(X,0,0,X,0,0);ctx.direction='rtl';glowBg(ctx);
+  const mid=(t,size,y,{x=W/2,align='center',color=DK.ink,dir='rtl',max=W}={})=>{ctx.font=f(size);ctx.fillStyle=color;ctx.textAlign=align;ctx.direction=dir;ctx.textBaseline='middle';ctx.fillText(ell(ctx,t,max),x,y)};
+  if(!post){/* story: words from 128 down, the shelf from 262; nothing written in the top or bottom 125 */
+    let y=128;brand(ctx,W/2-brandW(ctx,20,15)/2,y+10,20,DK.ink,C.acc,15);y+=20+8+6;
+    const hs=d.title.length>18?30:36,tl=clip(ctx,wrap(ctx,d.title,hs,W-80),2,hs,W-80);tl.forEach(l=>{mid(l,hs,y+hs*1.15/2);y+=hs*1.15});
+    if(d.sub){y+=8;mid(clip(ctx,wrap(ctx,d.sub,15,W-80),1,15,W-80)[0],15,y+10.5,{color:DK.sub})}
+    bookcase(ctx,d,im,W/2-d.geo.w*.9/2,262,.9);return}
+  /* post: words on the right, the shelf on the left from the top */
+  const R=W-36,cw=190;let y=44;brand(ctx,R-brandW(ctx,18,13),y+9,18,DK.ink,C.acc,13);y+=18+10+18;
+  const tl=clip(ctx,wrap(ctx,d.title,34,cw),3,34,cw);tl.forEach(l=>{mid(l,34,y+34*1.15/2,{x:R,align:'right'});y+=34*1.15});
+  if(d.period){y+=10;clip(ctx,wrap(ctx,d.period,15,cw),2,15,cw).forEach(l=>{mid(l,15,y+10.5,{x:R,align:'right',color:DK.sub});y+=21})}
+  if(d.name){y+=10+22;avatar(ctx,im.avatar,d.initial,R-20,y+20,40,'#3a1e17','#ff9a80');const nx=R-50;
+    if(d.username){mid(d.name,15,y+10.5,{x:nx,align:'right',max:cw-50});mid('@'+d.username,13,y+30,{x:nx,align:'right',color:DK.mut,dir:'ltr',max:cw-50})}
+    else mid(d.name,15,y+20,{x:nx,align:'right',max:cw-50});y+=40}
+  y+=10;mid(d.host,12,y+8.4,{x:R,align:'right',color:DK.mut,dir:'ltr'});
+  bookcase(ctx,d,im,174-d.geo.w*.8/2,34,.8)}
+
+const LINK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
+const IG='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".9" fill="currentColor" stroke="none"/></svg>';
+const TT='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.5 2.6 2.3 4.2 5 4.5"/></svg>';
+const MOREI='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>';
+async function openLib(o,ui){
+  try{FONT=getComputedStyle(document.body).fontFamily||FONT;await document.fonts.load(f(24),'مكتبة ريم '+APP+' ٤٧')}catch(e){}
+  const st={shelf:o.shelf,size:o.size,period:o.period,on:{name:true,count:true,period:true}};o.fields.forEach(([k])=>st.on[k]=true);if(!o.fields.some(x=>x[0]==='name'))st.on.name=false;
+  const radio=(attr,items,cur,cls)=>items.map(([k,l])=>`<button type="button" class="chip${cls||''}" role="radio" data-${attr}="${k}" aria-pressed="${k===cur}" aria-checked="${k===cur}">${l}</button>`).join('');
+  ui.openSheet(ui.shHead('شارك مكتبتك')+`<div class="shc shl">
+    <div class="seg shc-size" role="radiogroup" aria-label="مقاس الصورة">${[['story','ستوري 9:16'],['post','بوست 3:4']].map(([k,l])=>`<button type="button" role="radio" data-size="${k}" aria-pressed="${k===st.size}" aria-checked="${k===st.size}">${l}</button>`).join('')}</div>
+    <div class="shc-pv lib"><canvas id="shcC" role="img" aria-label="معاينة الصورة"></canvas></div>
+    <div class="shc-h">الرف</div><div class="chips scroll shl-ch" role="radiogroup" aria-label="الرف">${radio('shelf',o.shelves,st.shelf)}</div>
+    <div class="shl-per"><div class="shc-h">الفترة</div><div class="shl-ch" role="radiogroup" aria-label="الفترة">${radio('per',o.periods,st.period)}</div></div>
+    ${o.fields.length?`<div class="shc-h">وش يطلع في الصورة</div><div class="shc-tg">${o.fields.map(([k,t])=>`<button type="button" data-tg="${k}" aria-pressed="true">${TICK}<span>${t}</span></button>`).join('')}</div>`:''}
+    <button type="button" class="btn pri wide shc-save" id="shcSave">${DL}حفظ الصورة</button>
+    <div class="shc-go ic"><button type="button" data-go="ig"><span>${IG}</span><b id="shcIg">ستوري إنستقرام</b></button><button type="button" data-go="tt"><span>${TT}</span><b>تيك توك</b></button><button type="button" id="shlLink"><span>${LINK}</span><b>رابط مكتبتي</b></button><button type="button" data-go="more"><span>${MOREI}</span><b>المزيد</b></button></div></div>`);
+  const cv=document.getElementById('shcC'),box=document.getElementById('sheetIn');let d=o.make(st);
+  const t0=d.theme,im={sp:{}};[im.crown,im.tile,im.bottom,im.avatar]=await Promise.all(['crown','tile','bottom'].map(p=>load(`/shelves/${t0}/${p}.webp`)).concat(load(d.avatar)));
+  const photos=async x=>{await Promise.all(x.rows.flatMap(r=>r.books).filter(b=>b.sp&&!(b.sp.u in im.sp)).map(async b=>{im.sp[b.sp.u]=await load(b.sp.u)}))};
+  let seq=0;const draw=async()=>{const me=++seq;d=o.make(st);await photos(d);if(me!==seq)return;
+    drawLib(cv,d,im,st.size);cv.classList.toggle('post',st.size==='post');
+    box.querySelector('.shl-per').hidden=d.own;const pt=box.querySelector('[data-tg="period"]');if(pt)pt.hidden=d.own;
+    document.getElementById('shlLink').hidden=!d.link;document.getElementById('shcIg').textContent=st.size==='post'?'إنستقرام':'ستوري إنستقرام'};
+  await draw();
+  const pick=(attr,key)=>box.querySelectorAll(`[data-${attr}]`).forEach(b=>b.onclick=()=>{st[key]=b.dataset[attr];box.querySelectorAll(`[data-${attr}]`).forEach(x=>{x.setAttribute('aria-pressed',x===b);x.setAttribute('aria-checked',x===b)});draw()});
+  pick('size','size');pick('shelf','shelf');pick('per','period');
+  box.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const k=b.dataset.tg;st.on[k]=!st.on[k];b.setAttribute('aria-pressed',st.on[k]);draw()});
+  document.getElementById('shlLink').onclick=async()=>{const u=d.link;if(!u)return;let ok=false;
+    try{await navigator.clipboard.writeText(u);ok=true}catch(e){try{const t=document.createElement('textarea');t.value=u;t.setAttribute('readonly','');t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch(x){}}
+    ui.toast(ok?'نسخت الرابط':u)};
+  const file=()=>new Promise(ok=>{const c=document.createElement('canvas');drawLib(c,d,im,st.size);c.toBlob(b=>ok(b?new File([b],`booksle-${d.slug}-${st.size}.png`,{type:'image/png'}):null),'image/png')});
+  outlets(box,ui,file,()=>st.size,d.title)}
+
+window.BooklyShare={open,openLib,render,drawLib,LOOKS,POSTS};
 })();
