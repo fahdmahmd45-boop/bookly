@@ -53,7 +53,8 @@ const shPreviewHTML=()=>shPrev&&!shOk(shPrev)?`<div class="tsh-pv" role="status"
 
 /* ---------- «شارك مكتبتك»: the shelf as a story or post picture (drawn by client/share.js) ---------- */
 const SH_KEEP={story:3,post:2};   /* rows that fit the picture; the newest books first */
-const SH_TITLE={read:['قرأتها','قرأته'],reading:['أقرأها الحين','أقرأه الحين'],want:['أبي أقرأها','أبي أقرأه'],fav:['في المفضّلة','في المفضّلة'],own:['في مكتبتي الورقية','في مكتبتي الورقية']};
+/* the title's verb for many / one / two books */
+const SH_TITLE={read:['قرأتها','قرأته','قرأتهم'],reading:['أقرأها الحين','أقرأه الحين','أقرأهم الحين'],want:['أبي أقرأها','أبي أقرأه','أبي أقرأهم'],fav:['في المفضّلة','في المفضّلة','في المفضّلة'],own:['في مكتبتي الورقية','في مكتبتي الورقية','في مكتبتي الورقية']};
 const SH_TITLE0={read:'كتب قرأتها',reading:'كتب أقرأها الحين',want:'كتب أبي أقرأها',fav:'كتبي المفضّلة',own:'مكتبتي الورقية'};
 const plusN=n=>'+'+num(n)+(n>=3&&n<=10?' كتب':' كتاب');
 /* the period line: «ديسمبر ٢٠٢٦», «نوفمبر وديسمبر ٢٠٢٦», «٢٠٢٦», «من ٢٠٢٤ إلى ٢٠٢٦» */
@@ -63,19 +64,23 @@ function shPeriodT(per,keys){const ds=keys.filter(Boolean).sort();if(!ds.length)
   if(per==='year')return ds.length===1?m(ds[0])+' '+y(ds[0]):ds.length===2?m(ds[0])+' و'+m(ds[1])+' '+y(ds[1]):y(ds[0]);
   const y0=ds[0].slice(0,4),y1=ds[ds.length-1].slice(0,4);return y0===y1?num(+y0):'من '+num(+y0)+' إلى '+num(+y1)}
 function libCard(st){const ent=Object.entries(S.lib).filter(([w])=>W[w]),own=st.shelf==='own',now=new Date(),ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
-  let groups=libGroups(ent,st.shelf);
+  /* the paper library is one group: its dates are when you added the book, not when you read it */
+  let groups=own?[['',libGroups(ent,'own').flatMap(g=>g[1])]].filter(g=>g[1].length):libGroups(ent,st.shelf);
   if(!own&&st.period==='month')groups=groups.filter(g=>g[0]===ym);else if(!own&&st.period==='year')groups=groups.filter(g=>g[0].slice(0,4)===ym.slice(0,4));
   const n=groups.reduce((a,g)=>a+g[1].length,0),p=ACC&&PROF||{},name=(p.display_name||p.username||'').trim();
   /* rows that fit, newest first; anything left over is counted on the last plate */
   const all=shRows(groups.map(([k,ws])=>[monthLabel(k),ws]),SH_PER),keep=all.slice(0,SH_KEEP[st.size]),shown=keep.reduce((a,r)=>a+r.b.length,0);
   const rows=keep.map((r,i)=>{const last=i===keep.length-1,more=last&&n>shown;
     return{books:r.b.map((w,j)=>({...spineData(w),lean:j===r.b.length-1&&r.b.length>1&&r.b.length<SH_PER})),
-      plate:more?(st.on.count?plusN(n-shown):null):r.end||last?(st.on.count?shPlateT(r):r.label):null}});
+      plate:more?(st.on.count?plusN(n-shown):null):own?(last&&st.on.count?kutub(n):null):r.end||last?(st.on.count?shPlateT(r):r.label):null}});
   const per=!own&&st.on.period?shPeriodT(st.period,groups.map(g=>g[0])):'';
   const cnt=st.on.count,tt=SH_TITLE[st.shelf];
-  const title=cnt?(n===1?'كتاب واحد '+tt[1]:kutub(n)+' '+tt[0]):SH_TITLE0[st.shelf];
+  const title=cnt?(n===1?'كتاب واحد '+tt[1]:kutub(n)+' '+(n===2?tt[2]:tt[0])):SH_TITLE0[st.shelf];
+  /* «أفضل ٣»: your highest-rated books in the picture, the newest finish first among equals */
+  const tops=groups.flatMap(g=>g[1]).map(w=>({w,l:L(w.id)})).filter(x=>x.l.r>0).sort((a,b)=>b.l.r-a.l.r||String(b.l.fin||'').localeCompare(String(a.l.fin||''))).slice(0,3)
+    .map(({w,l})=>{const ed=edOf(w);return{t:ed.t,img:shareCover(w.id,ed),r:+l.r}});
   const g=shGeo(shTheme(),358);
-  return{theme:g.t,geo:g,plate:g.T.monthPlate,nameplate:{color:g.T.nameplate.color,text:st.on.name&&name?'مكتبة '+name:'مكتبتي'},rows,title,
+  return{theme:g.t,geo:g,plate:g.T.monthPlate,nameplate:{color:g.T.nameplate.color,text:st.on.name&&name?'مكتبة '+name:'مكتبتي'},rows,title,tops,
     sub:[st.on.name?name:'',per].filter(Boolean).join(' · '),period:per,name:st.on.name?name:'',username:st.on.name?(p.username||''):'',
     avatar:st.on.name?(p.avatar_url||null):null,initial:((name||'?')[0]||'?').toUpperCase(),host:location.host,
     link:(st.shelf==='read'||st.shelf==='want')&&p.username&&!p.is_private?location.origin+'/#shelf-'+st.shelf+'-'+p.username:null,
