@@ -574,12 +574,12 @@ function libShelf(ent){const lb=$('lb'),F=SIDE_F,th=shTheme();
   const groups=libGroups(ent,lfilter),items=groups.flatMap(g=>g[1]),shown=lmore?groups:groups.slice(0,6);
   lb.innerHTML=`<div class="chips scroll">${F.map(([k,t])=>`<button class="chip" data-f="${k}" aria-pressed="${lfilter===k}">${t} <small>${num(cnt(k))}</small></button>`).join('')}</div>
     ${ent.length<15?`<button class="savebar imp-bar" id="impB"><b>عندك مكتبة في تطبيق قراءة ثاني؟</b><span>انقل كتبك وتقييماتك في دقيقة ←</span></button>`:''}
-    <div class="bc-h"><span>${F.find(x=>x[0]===lfilter)[1]} <small>· ${kutub(items.length)}</small></span><div class="bc-hb"><button class="btn bc-tb" id="shTh">${BRUSH}ثيمة الرف: ${SH_N[th]}</button>${items.length?`<button class="bc-sh" id="shSh" aria-label="شارك مكتبتك">${SHARE}</button>`:''}</div></div>
+    <div class="tsh-h"><span>${F.find(x=>x[0]===lfilter)[1]} <small>· ${kutub(items.length)}</small></span><div class="tsh-hb"><button class="btn tsh-tb" id="shTh">${BRUSH}ثيمة الرف: ${SH_N[th]}</button>${items.length?`<button class="tsh-sh" id="shSh" aria-label="شارك مكتبتك">${SHARE}</button>`:''}</div></div>
     ${shCase(shown.map(([k,ws])=>[monthLabel(k),ws]),th,shW(lb))}
     ${items.length&&spTipOn()?spTip():''}
     ${groups.length>shown.length?`<button class="btn wide lm-more" id="lmMore">الأشهر الأقدم</button>`:''}
     ${items.length?'':`<div class="empty"><b>الرف فاضي</b>${lfilter==='own'?'امسح باركود كتاب عندك، أو افتح أي كتاب واضغط «عندي نسخة ورقية».':'افتح أي كتاب واختر حالته، أو اسأل شريك القراءة.'}</div>`}${shPreviewHTML()}`;
-  lb.classList.toggle('pv-on',!!lb.querySelector('.bc-pv'));shWatch(lb);$('shTh').onclick=shPick;const shb=$('shSh');if(shb)shb.onclick=()=>libShare(items.length);
+  lb.classList.toggle('pv-on',!!lb.querySelector('.tsh-pv'));shWatch(lb);$('shTh').onclick=shPick;const shb=$('shSh');if(shb)shb.onclick=()=>libShare(items.length);
   lb.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{lfilter=b.dataset.f;lmore=0;if(/^#library-shelf-/.test(location.hash))history.replaceState(null,'','#library-shelf');library()});const ib=$('impB');if(ib)ib.onclick=impStart;
   const mo=$('lmMore');if(mo)mo.onclick=()=>{lmore=1;library()};
   lb.querySelectorAll('.shf [data-bk]').forEach(b=>b.onclick=()=>pullBook(b));sampleSpines(shown.flatMap(g=>g[1]));
