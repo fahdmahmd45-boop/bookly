@@ -1670,3 +1670,9 @@ svg.pro{display:inline-block;width:.75em;height:.75em;min-width:12px;min-height:
 .shc-go.ic span{width:48px;height:48px;border-radius:50%;background:var(--soft);display:grid;place-items:center}
 .shc-go.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .shc-go.ic b{font-weight:400}
+/* admin: a shared spine next to the book's cover and the spine readers see now */
+.adm-spc{display:flex;gap:16px;align-items:flex-end;margin:12px 0 4px;overflow-x:auto}
+.adm-spc figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+.adm-spc img{height:220px;width:auto;max-width:90px;object-fit:contain;border-radius:2px;box-shadow:0 8px 16px -8px rgba(0,0,0,.45)}
+.adm-spc img.cv{width:146px;max-width:none;height:220px;object-fit:cover;border-radius:3px 8px 8px 3px}
+.adm-spc figcaption{font-size:12px;color:var(--mut)}

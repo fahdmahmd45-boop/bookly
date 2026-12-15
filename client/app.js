@@ -123,7 +123,7 @@ const clean=d=>{const o={v:2,lang:['ar','en','both'].includes(d.lang)?d.lang:'bo
   if(d.lib&&typeof d.lib==='object')for(const[k,v]of Object.entries(d.lib))if(v&&typeof v==='object'){const e={};
     if(['read','reading','want'].includes(v.st))e.st=v.st;if(v.fav)e.fav=1;if(v.own)e.own=1;if(v.ed==='ar'||v.ed==='en')e.ed=v.ed;
     if(typeof v.r==='number'&&Number.isInteger(v.r*2)&&v.r>=1&&v.r<=5)e.r=v.r;if(v.rev)e.rev=String(v.rev).slice(0,5000);if(v.notes)e.notes=String(v.notes).slice(0,5000);
-    if(v.sp&&typeof v.sp.u==='string'&&/^https:\/\/[^/]+\/storage\/v1\/object\/public\/spines\/[\w-]+\/[\w-]+\.jpg$/.test(v.sp.u)&&+v.sp.a>0&&+v.sp.a<1)e.sp={u:v.sp.u,a:+v.sp.a};   // a photo of its spine (spineCam)
+    if(v.sp&&typeof v.sp.u==='string'&&/^https:\/\/[^/]+\/storage\/v1\/object\/public\/spines\/[\w-]+\/[\w-]+\.jpg$/.test(v.sp.u)&&+v.sp.a>0&&+v.sp.a<1)e.sp={u:v.sp.u,a:+v.sp.a,...(v.sp.sh?{sh:1}:{})};   // a photo of its spine (spineCam); sh: also shared with every reader
     if(Number.isInteger(v.pg)&&v.pg>0&&v.pg<=100000)e.pg=v.pg;if(v.ls&&Number.isFinite(+v.ls.at)&&Number.isInteger(v.ls.m)&&v.ls.m>0&&v.ls.m<=1440)e.ls={at:+v.ls.at,m:v.ls.m};   // reading sessions: last page, last session
     if(/^\d{4}-\d{2}-\d{2}$/.test(v.fin||''))e.fin=v.fin;if(/^\d{4}-\d{2}-\d{2}$/.test(v.start||''))e.start=v.start;if(e.st==='want'&&/^\d{4}-\d{2}-\d{2}$/.test(v.at||''))e.at=v.at;o.lib[k]=e}
   o.nope=(d.nope||[]).filter(x=>typeof x==='string');o.seen=(d.seen||[]).filter(x=>typeof x==='string').slice(-400);
@@ -514,7 +514,7 @@ function sampleSpines(ws){ws.forEach(w=>{const u=edOf(w).img;if(!u||u in SPC)ret
   im.src=u})}
 /* one spine's look, fixed per book: width (×1/10.7 of the row), height (×(row − 6), the tallest is 1), style s0–s3, colour,
    or your own photo of it. The shelf (spineHTML) and the shared shelf picture (client/share.js) both draw from this. */
-function spineData(w){const ed=edOf(w),hs=hash(w.id),sp=L(w.id).sp;
+function spineData(w){const ed=edOf(w),hs=hash(w.id),sp=L(w.id).sp||PUBSP[w.id];   /* your own photo, else the one readers shared and we approved */
   return{id:w.id,t:ed.t,en:ed.lang==='en',img:ed.img||'',wd:+(.84+(hs%9)*.045).toFixed(3),hf:+((79+(hs>>>4)%19)/97).toFixed(3),sty:(hs>>>9)%4,c:spineCol(w),sp:sp&&sp.u?sp:null}}
 function spineHTML(w,lean){const d=spineData(w);
   /* your own photo of its spine: as wide as the photo says next to its height (its real thickness) */
@@ -582,7 +582,7 @@ function libShelf(ent){const lb=$('lb'),F=SIDE_F,th=shTheme();
   lb.classList.toggle('pv-on',!!lb.querySelector('.tsh-pv'));shWatch(lb);$('shTh').onclick=shPick;const shb=$('shSh');if(shb)shb.onclick=()=>libShare(items.length);
   lb.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{lfilter=b.dataset.f;lmore=0;if(/^#library-shelf-/.test(location.hash))history.replaceState(null,'','#library-shelf');library()});const ib=$('impB');if(ib)ib.onclick=impStart;
   const mo=$('lmMore');if(mo)mo.onclick=()=>{lmore=1;library()};
-  lb.querySelectorAll('.shf [data-bk]').forEach(b=>b.onclick=()=>pullBook(b));sampleSpines(shown.flatMap(g=>g[1]));
+  lb.querySelectorAll('.shf [data-bk]').forEach(b=>b.onclick=()=>pullBook(b));sampleSpines(shown.flatMap(g=>g[1]));pubSpines(shown.flatMap(g=>g[1]),lb);
   const tp=$('spTip');if(tp){tp.onclick=e=>{if(e.target.closest('#spTipX')){try{localStorage.setItem('bookly-sp-tip','0')}catch(x){}tp.remove();return}
     const b=lb.querySelector('.shf [data-bk]');if(b){b.scrollIntoView({block:'center',behavior:RMQ.matches?'auto':'smooth'});setTimeout(()=>pullBook(b),RMQ.matches?0:350)}}}}
 /* under the shelf, until there's a spine photo in the library or it's closed: how to put a real spine on it */

@@ -8,6 +8,20 @@ let shPrev=null;   /* a Pro theme a non-Pro reader is trying on: shown on their 
 const shOk=t=>t==='wood'||!!(ACC&&PROF&&PROF.is_pro);
 function shSaved(){let t;if(ACC)t=PROF&&PROF.shelf_theme;else try{t=localStorage.getItem('bookly-shelf')}catch(e){}return SHELVES.themes[t]&&shOk(t)?t:'wood'}
 const shTheme=()=>shPrev||shSaved();
+/* spines readers shared with everyone and an admin approved: work id → {u,a}, drawn on every shelf that has the book
+   (your own photo still wins). Kept a day in localStorage so the shelf draws them straight away. */
+let PUBSP={};try{const c=JSON.parse(localStorage.getItem('bookly-pubsp')||'null');if(c&&Date.now()-c.t<864e5&&c.m)PUBSP=c.m}catch(e){}
+const pubAsked=new Set();
+async function pubSpines(ws,root){const ids=ws.map(w=>w.id).filter(id=>!pubAsked.has(id));if(!ids.length||!SA()||!SA().sharedSpines)return;ids.forEach(id=>pubAsked.add(id));
+  let rows;try{rows=await SA().sharedSpines(ids)}catch(e){ids.forEach(id=>pubAsked.delete(id));return}
+  const got=new Map(rows.map(r=>[r.id,{u:r.u,a:+(+r.a).toFixed(3)}])),ch=new Set();
+  ids.forEach(id=>{const n=got.get(id),o=PUBSP[id];if(n&&(!o||o.u!==n.u||o.a!==n.a)){PUBSP[id]=n;ch.add(id)}else if(!n&&o){delete PUBSP[id];ch.add(id)}});
+  if(!ch.size)return;try{localStorage.setItem('bookly-pubsp',JSON.stringify({t:Date.now(),m:PUBSP}))}catch(e){}
+  if(!root||!root.isConnected)return;   /* redraw only the spines that changed, where they stand */
+  root.querySelectorAll('.shf-b[data-bk]').forEach(b=>{const id=b.dataset.bk;if(!ch.has(id)||L(id).sp||!W[id])return;
+    const t=document.createElement('div');t.innerHTML=spineHTML(W[id],b.classList.contains('lean'));const nb=t.firstElementChild;b.replaceWith(nb);nb.onclick=()=>pullBook(nb)});
+  sampleSpines([...ch].filter(id=>!PUBSP[id]&&W[id]).map(id=>W[id]))}
+
 const shName=()=>{const p=ACC&&PROF,n=p&&(p.display_name||p.username);return n?'مكتبة '+n:'مكتبتي'};
 /* sizes for a bookcase `w` pixels wide; heights are whole pixels so the pieces meet without a hairline */
 function shGeo(t,w){const S=SHELVES,T=S.themes[t],s=w/S.canvasWidth,r=Math.round,bay=S.bayHeight*s,tl=r(T.tileHeight*s);

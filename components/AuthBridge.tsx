@@ -170,6 +170,37 @@ function run() {
         if (stale.length) await sb.storage.from('spines').remove(stale);
         return sb.storage.from('spines').getPublicUrl(path).data.publicUrl;
       },
+      // A spine photo shared with every reader: a copy under <user>/shared/, so the photo on the reader's own shelf can
+      // change or go without touching it. It waits for an admin (share_spine); unshare takes the row and the file away.
+      async shareSpine(workId: string, blob: Blob, aspect: number) {
+        const u = await current(); if (!u) throw new Error('auth');
+        const safe = workId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80), dir = `${u.id}/shared`;
+        const path = `${dir}/${safe}-${Date.now().toString(36)}.jpg`;
+        const { error } = await sb.storage.from('spines').upload(path, blob, { contentType: 'image/jpeg', upsert: false, cacheControl: '31536000' });
+        if (error) throw error;
+        const { error: e2 } = await sb.rpc('share_spine', { p_work: workId, p_path: path, p_aspect: aspect });
+        if (e2) { await sb.storage.from('spines').remove([path]); throw e2; }
+        const { data: old } = await sb.storage.from('spines').list(dir, { limit: 100, search: `${safe}-` });
+        const stale = (old || []).filter((f) => f.id && f.name.startsWith(`${safe}-`)).map((f) => `${dir}/${f.name}`).filter((p) => p !== path);
+        if (stale.length) await sb.storage.from('spines').remove(stale);
+      },
+      async unshareSpine(workId: string) {
+        const u = await current(); if (!u) return;
+        const { error } = await sb.rpc('unshare_spine', { p_work: workId });
+        if (error) throw error;
+        const safe = workId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80), dir = `${u.id}/shared`;
+        const { data: files } = await sb.storage.from('spines').list(dir, { limit: 100, search: `${safe}-` });
+        const mine = (files || []).filter((f) => f.id && f.name.startsWith(`${safe}-`)).map((f) => `${dir}/${f.name}`);
+        if (mine.length) await sb.storage.from('spines').remove(mine);
+      },
+      // the approved spines of these books, for every reader's shelf
+      async sharedSpines(ids: string[]) {
+        if (!ids.length) return [];
+        const { data, error } = await sb.from('shared_spines').select('work_id,path,aspect').eq('status', 'approved').in('work_id', ids.slice(0, 300));
+        if (error) throw error;
+        return (data || []).map((r) => ({ id: r.work_id as string, u: sb.storage.from('spines').getPublicUrl(r.path as string).data.publicUrl, a: r.aspect as number }));
+      },
+      spineUrl(path: string) { return sb.storage.from('spines').getPublicUrl(path).data.publicUrl; },
       async removeSpine(workId: string) {
         const u = await current(); if (!u) return;
         const safe = workId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
@@ -266,10 +297,12 @@ function run() {
           if (files && files.length) await sb.storage.from('avatars').remove(files.map((f) => `${u.id}/${f.name}`));
           const { data: rq } = await sb.storage.from('requests').list(u.id, { limit: 100 });
           if (rq && rq.length) await sb.storage.from('requests').remove(rq.map((f) => `${u.id}/${f.name}`));
-          for (let i = 0; i < 20; i++) {   // spine photos: one per book, so there can be more than one page of them
-            const { data: sp } = await sb.storage.from('spines').list(u.id, { limit: 100 });
-            if (!sp || !sp.length) break;
-            await sb.storage.from('spines').remove(sp.map((f) => `${u.id}/${f.name}`));
+          // spine photos (one per book, so there can be more than one page), then the copies shared with everyone
+          for (const dir of [u.id, `${u.id}/shared`]) for (let i = 0; i < 20; i++) {
+            const { data: sp } = await sb.storage.from('spines').list(dir, { limit: 100 });
+            const files = (sp || []).filter((f) => f.id);   // the shared/ folder itself is listed too, without an id
+            if (!files.length) break;
+            await sb.storage.from('spines').remove(files.map((f) => `${dir}/${f.name}`));
           }
         } catch { /* photos are removed best-effort; the account delete below is what matters */ }
         const { error } = await sb.rpc('delete_my_account');

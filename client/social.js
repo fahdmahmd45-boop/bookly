@@ -216,12 +216,14 @@ function bookOpts(id){const w=W[id];if(!w)return;const ov=document.querySelector
     <div class="status" role="group" aria-label="حالة القراءة">${[['reading','أقرأه الحين'],['read','قرأته'],['want','أبي أقرأه']].map(([k,t])=>`<button type="button" data-ost="${k}" aria-pressed="${l.st===k}">${t}</button>`).join('')}</div>
     <div class="bko-sep"></div>
     ${inT4?`<button type="button" class="row" id="bkoT4"><span class="row-i">${ST_I}</span><span class="row-t">شيله من «أفضل ٤»<small>يبقى في مكتبتك</small></span></button>`:''}
-    ${S.lib[id]?`<button type="button" class="row" id="bkoSp"><span class="row-i">${CAM}</span><span class="row-t">${l.sp?'غيّر صورة الكعب':'صوّر كعب الكتاب'}<small>${l.sp?'تطلع مكان الكعب الحالي على رفّك':'يطلع كعبه الحقيقي على رفّك'}</small></span></button>${l.sp?`<button type="button" class="row" id="bkoSpX"><span class="row-i">${X_I}</span><span class="row-t">شيل صورة الكعب<small>يرجع الكعب المرسوم</small></span></button>`:''}`:''}
+    ${S.lib[id]?`<button type="button" class="row" id="bkoSp"><span class="row-i">${CAM}</span><span class="row-t">${l.sp?'غيّر صورة الكعب':'صوّر كعب الكتاب'}<small>${l.sp?'تطلع مكان الكعب الحالي على رفّك':'يطلع كعبه الحقيقي على رفّك'}</small></span></button>${l.sp&&ACC?(l.sp.sh?`<button type="button" class="row" id="bkoSpU"><span class="row-i">${X_I}</span><span class="row-t">اسحب مشاركة الكعب<small>شاركته مع القرّاء، وينشال من رفوفهم لو سحبته</small></span></button>`
+      :`<button type="button" class="row" id="bkoSpS"><span class="row-i">${SHARE}</span><span class="row-t">شارك الكعب مع كل القرّاء<small>نراجعه أول، وبعدها يطلع على رفوف كل اللي عندهم الكتاب</small></span></button>`):''}${l.sp?`<button type="button" class="row" id="bkoSpX"><span class="row-i">${X_I}</span><span class="row-t">شيل صورة الكعب<small>${l.sp.sh?'يرجع الكعب المرسوم، وتنسحب مشاركته':'يرجع الكعب المرسوم'}</small></span></button>`:''}`:''}
     ${S.lib[id]?`<button type="button" class="row danger" id="bkoRm"><span class="row-i">${TRASH}</span><span class="row-t">شيله من مكتبتي<small>ينشال من كل الرفوف</small></span></button>`:''}`);
   $('sheetIn').querySelectorAll('[data-ost]').forEach(b=>b.onclick=()=>{const k=b.dataset.ost;closeSheet();if(L(id).st!==k){setSt(id,k);rmRefresh()}});
   const t4=$('bkoT4');if(t4)t4.onclick=async()=>{t4.disabled=true;try{PROF=await SA().updateProfile({top4:(PROF.top4||[]).filter(x=>x!==id)});profCache.set(PROF);closeSheet();toast('شلناه من «أفضل ٤»');rmRefresh()}catch(e){t4.disabled=false;toast('ما قدرنا نشيله. تأكد من النت وجرّب مرة ثانية.')}};
   const rm=$('bkoRm');if(rm)rm.onclick=()=>bookRemove(id,rvP,rm);
-  const sp=$('bkoSp');if(sp)sp.onclick=()=>spineCam(id);const spx=$('bkoSpX');if(spx)spx.onclick=()=>spineDrop(id)}
+  const sp=$('bkoSp');if(sp)sp.onclick=()=>spineCam(id);const spx=$('bkoSpX');if(spx)spx.onclick=()=>spineDrop(id);
+  const sps=$('bkoSpS');if(sps)sps.onclick=()=>spineShare(id,sps);const spu=$('bkoSpU');if(spu)spu.onclick=()=>spineUnshare(id,spu)}
 
 /* from «…», the book page button or ✕ in edit mode: ask first only when there's a rating or a review to lose */
 function bookRemove(id,rvP,btn){if(!W[id]||!S.lib[id])return;const s=ssGet();if(s&&s.w===id){toast('عندك جلسة شغّالة لهذا الكتاب. خلّصها أول');return}
@@ -260,7 +262,7 @@ function rmUndo(){clearTimeout(RM.t);const b=RM.b;RM.b=[];rmQSet(rmQ().filter(x=
   b.forEach(({item,snap})=>{if(Object.keys(snap).length){S.lib[item.id]=snap;if(S.gone)delete S.gone[item.id];save(item.id)}});
   rmToastOff();toast(b.length===1?'رجّعناه':'رجّعناهم');rmRefresh()}
 function rmCommit(){clearTimeout(RM.t);const b=RM.b;RM.b=[];rmToastOff();if(b.length)rmFlush(b.map(x=>x.item));
-  b.forEach(({item,snap})=>{if(snap.sp&&ACC&&SA()&&!S.lib[item.id])SA().removeSpine(item.id).catch(()=>{})})}   // its spine photo, once «تراجع» has passed
+  b.forEach(({item,snap})=>{if(snap.sp&&ACC&&SA()&&!S.lib[item.id]){SA().removeSpine(item.id).catch(()=>{});if(snap.sp.sh)SA().unshareSpine(item.id).catch(()=>{})}})}   // its spine photo and any copy shared with readers, once «تراجع» has passed
 /* runs the waiting server part: the given items now, or (on opening the app) anything left over from before */
 async function rmFlush(only){if(!ACC||!SA())return;const me=ACC.id;
   const due=rmQ().filter(x=>x.u===me&&(only?only.some(y=>rmSame(x,y)):Date.now()-x.at>5000&&!RM.b.some(y=>rmSame(y.item,x))));
@@ -840,12 +842,13 @@ function coverResultSheet(out,done,edit,opt){const spine=!!(opt&&opt.spine);
   openSheet(shHead(spine?'الكعب':'الغلاف')+`<p class="sub cc-s">${spine?'تأكد إن الكعب واضح وكامل، والكتابة مو مقلوبة.':'تأكد إن الغلاف واضح وكامل.'}</p>${note?`<p class="cr-n">${note}</p>`:''}
     <div class="cr${spine?' sp':''}"><img id="crI" alt="${spine?'الكعب بعد القص':'الغلاف بعد القص'}"></div>
     <label class="row solo sw-row cr-t"><span class="row-t">تحسين الإضاءة والوضوح<small>يوضّح الصورة ويعدّل الإضاءة بدون ما يغيّر ألوان الغلاف</small></span><input type="checkbox" class="sw" id="crT" aria-label="تحسين الإضاءة والوضوح" ${on?'checked':''}></label>
+    ${spine&&opt.share?`<label class="row solo sw-row cr-t"><span class="row-t">شاركه مع كل القرّاء<small>نراجعه أول، وبعدها يطلع على رفوف كل اللي عندهم الكتاب. تقدر تسحبه متى ما بغيت.</small></span><input type="checkbox" class="sw" id="crSh" aria-label="شاركه مع كل القرّاء"></label>`:''}
     <button class="btn acc wide" id="crOk">${spine?'حطّه على رفّي':'استخدمه'}</button>
     <div class="cc-alt">${spine?'<button type="button" class="req-l" id="crF">اقلبه</button>':''}<button type="button" class="req-l" id="crE">عدّل الحدود</button></div>`);
   paint();if($('crF'))$('crF').onclick=()=>{flip=!flip;paint()};
   $('crT').onchange=e=>{on=e.target.checked;try{localStorage.setItem('bookly-cover-fix',on?'1':'0')}catch(x){}paint()};
   $('crE').onclick=edit;
-  $('crOk').onclick=()=>{busyBtn('crOk',spine?'نحطّه على رفّك…':'نجهّز الغلاف…');pic().toBlob(b=>{if(b)done(b);else{toast('ما قدرنا نجهّز الصورة، جرّب ثانية');edit()}},'image/jpeg',.92)}}
+  $('crOk').onclick=()=>{busyBtn('crOk',spine?'نحطّه على رفّك…':'نجهّز الغلاف…');pic().toBlob(b=>{if(b)done(b,{share:!!($('crSh')&&$('crSh').checked)});else{toast('ما قدرنا نجهّز الصورة، جرّب ثانية');edit()}},'image/jpeg',.92)}}
 
 /* a light fix: white balance from the photo's own near-white, near-grey pixels (the paper, white print; at most
    ±10%, and none when there are too few of them: a mean-based balance turned white on green covers pink),
@@ -888,12 +891,24 @@ function spineNote(w,a){if(a>.55)return 'هذا يبان غلاف أكثر من 
 function spineCam(id,home){const w=W[id];if(!w||!S.lib[id])return;
   if(!ACC||!SA()){closeSheet();toast('سجّل دخول عشان تحفظ صورة الكعب');accountSheet('signin');return}
   const back=msg=>{if(msg)toast(msg);home?closeSheet():bookOpts(id)};
-  const done=async blob=>{let a=0;try{const bm=await createImageBitmap(blob);a=bm.width/bm.height;bm.close&&bm.close()}catch(e){}
+  const done=async(blob,o)=>{let a=0;try{const bm=await createImageBitmap(blob);a=bm.width/bm.height;bm.close&&bm.close()}catch(e){}
     if(!(a>0&&a<1)){toast('ما قدرنا نقرأ الصورة، جرّب ثانية');return back()}
-    try{const u=await SA().uploadSpine(id,blob);setL(id,{sp:{u,a:Math.round(a*1000)/1000}});closeSheet();toast('حطّينا الكعب على رفّك');rmRefresh()}
-    catch(e){toast('ما قدرنا نحفظ الصورة. تأكد من النت وجرّب مرة ثانية.');const b=$('crOk');if(b){b.disabled=false;b.textContent='حطّه على رفّي'}}};
-  coverCam(done,back,{spine:1,note:a=>spineNote(w,a)})}
-function spineDrop(id){if(!L(id).sp)return;setL(id,{sp:null});closeSheet();toast('شلنا صورة الكعب');rmRefresh();if(ACC&&SA())SA().removeSpine(id).catch(()=>{})}
+    a=Math.round(a*1000)/1000;const was=L(id).sp;let u;
+    try{u=await SA().uploadSpine(id,blob)}catch(e){toast('ما قدرنا نحفظ الصورة. تأكد من النت وجرّب مرة ثانية.');const b=$('crOk');if(b){b.disabled=false;b.textContent='حطّه على رفّي'}return}
+    /* a photo shared before stays shared (its own copy) unless this one replaces it */
+    let sh=!!(was&&was.sh),msg='حطّينا الكعب على رفّك';
+    if(o&&o.share){try{await SA().shareSpine(id,blob,a);sh=true;msg='حطّينا الكعب على رفّك، ووصلنا للمراجعة'}catch(e){msg='حطّينا الكعب على رفّك، بس ما قدرنا نرسله للمراجعة. جرّب من خيارات الكتاب.'}}
+    setL(id,{sp:{u,a,...(sh?{sh:1}:{})}});closeSheet();toast(msg);rmRefresh()};
+  coverCam(done,back,{spine:1,share:1,note:a=>spineNote(w,a)})}
+/* share the spine already on your shelf with every reader, or take it back */
+async function spineShare(id,row){const sp=L(id).sp;if(!sp||!ACC||!SA())return;row.disabled=true;
+  try{const r=await fetch(sp.u);if(!r.ok)throw 0;await SA().shareSpine(id,await r.blob(),sp.a);setL(id,{sp:{...sp,sh:1}});closeSheet();toast('وصلنا كعبك للمراجعة. لو اعتمدناه يطلع على رفوف القرّاء')}
+  catch(e){row.disabled=false;toast('ما قدرنا نرسله. تأكد من النت وجرّب مرة ثانية.')}}
+async function spineUnshare(id,row){const sp=L(id).sp;if(row)row.disabled=true;
+  try{await SA().unshareSpine(id);if(sp){const{sh,...rest}=sp;setL(id,{sp:rest})}closeSheet();toast('سحبنا مشاركة الكعب')}
+  catch(e){if(row)row.disabled=false;toast('ما قدرنا نسحبها. تأكد من النت وجرّب مرة ثانية.')}}
+/* removing your photo also takes back the copy you shared: the photo was yours to give, and to take back */
+function spineDrop(id){const sp=L(id).sp;if(!sp)return;setL(id,{sp:null});closeSheet();toast('شلنا صورة الكعب');rmRefresh();if(ACC&&SA()){SA().removeSpine(id).catch(()=>{});if(sp.sh)SA().unshareSpine(id).catch(()=>{})}}
 function requestSheet(title,msg,draft){if(!ACC){toast('سجّل دخول عشان تطلب كتاب');accountSheet('signin');return}if(!needUser(()=>requestSheet(title)))return;
   const d=draft||{title:title||'',author:'',isbn:'',note:'',cover:null};
   if(requestSheet.url){URL.revokeObjectURL(requestSheet.url);requestSheet.url=null}const cu=d.cover?(requestSheet.url=URL.createObjectURL(d.cover)):'';
@@ -1082,10 +1097,15 @@ async function admReload(){let q=null;try{q=await SA().rpc('admin_queue')}catch(
 /* Switching tabs used to rebuild the whole page and ask the server again: the page went blank for 0.2 s and jumped.
    The queue from opening the page is kept; a tab switch only redraws the tabs and the list under them. */
 function admDraw(){const tab=adminPage.tab,q=adminPage.q,tt=$('admT'),v=$('admB');if(!q||!tt||!v)return;
-  const rq=q.requests||[],rv=q.reviews||[],dm=q.messages||[];
+  const rq=q.requests||[],rv=q.reviews||[],dm=q.messages||[],spq=q.spines||[];
   const catOpts=CATS.map(([k,n,ss])=>`<optgroup label="${esc(n)}">${ss.map(x=>`<option value="${k}:${esc(x)}">${esc(x)}</option>`).join('')}</optgroup>`).join('');
-  tt.innerHTML=`<button data-at="req" aria-pressed="${tab==='req'}">طلبات الكتب ${rq.length?'('+num(rq.length)+')':''}</button><button data-at="rv" aria-pressed="${tab==='rv'}">المراجعات ${rv.length?'('+num(rv.length)+')':''}</button><button data-at="dm" aria-pressed="${tab==='dm'}">الرسائل ${dm.length?'('+num(dm.length)+')':''}</button><button data-at="ai" aria-pressed="${tab==='ai'}">استهلاك الذكاء</button>`;
-  v.innerHTML=`${tab==='ai'?'<div id="aiRep"><div class="up-load"><i></i></div></div>':tab==='dm'?(dm.length?dm.map(m=>`<div class="adm-c" data-mr="${m.id}"><div class="adm-h"><b>رسالة من <bdi dir="ltr">@${esc(m.sender||'—')}</bdi></b><small>بلّغ عنها <bdi dir="ltr">@${esc(m.reporter||'—')}</bdi> · ${dShort(m.created_at)}${m.report_count>1?' · '+num(m.report_count)+' بلاغ':''}${m.still_there?'':' · صاحبها حذفها'}</small></div>
+  tt.innerHTML=`<button data-at="req" aria-pressed="${tab==='req'}">طلبات الكتب ${rq.length?'('+num(rq.length)+')':''}</button><button data-at="rv" aria-pressed="${tab==='rv'}">المراجعات ${rv.length?'('+num(rv.length)+')':''}</button><button data-at="dm" aria-pressed="${tab==='dm'}">الرسائل ${dm.length?'('+num(dm.length)+')':''}</button><button data-at="sp" aria-pressed="${tab==='sp'}">الكعوب ${spq.length?'('+num(spq.length)+')':''}</button><button data-at="ai" aria-pressed="${tab==='ai'}">استهلاك الذكاء</button>`;
+  v.innerHTML=`${tab==='ai'?'<div id="aiRep"><div class="up-load"><i></i></div></div>':tab==='sp'?(spq.length?spq.map(x=>{const w=W[x.work_id],ed=w?edOf(w):null;
+      /* a spine a reader shared: the new photo, the book's cover, and the spine readers see now if there is one */
+      return `<div class="adm-c" data-sp="${x.id}"><div class="adm-h"><b>${ed?esc(ed.t):esc(x.work_id)}</b><small>${ed?esc(aName(w,ed.lang))+' · ':''}شاركه <bdi dir="ltr">@${esc(x.username)}</bdi> · ${dShort(x.created_at)}</small></div>
+        <div class="adm-spc"><figure><img src="${esc(SA().spineUrl(x.path))}" alt="الكعب اللي شاركه القارئ" loading="lazy"><figcaption>الجديد</figcaption></figure>${ed&&ed.img?`<figure><img class="cv" src="${esc(ed.img)}" alt="غلاف الكتاب" loading="lazy"><figcaption>الغلاف</figcaption></figure>`:''}${x.current_path?`<figure><img src="${esc(SA().spineUrl(x.current_path))}" alt="الكعب الحالي" loading="lazy"><figcaption>الحالي</figcaption></figure>`:''}</div>
+        <p class="sub">تأكد إنه كعب نفس الكتاب، وواضح وكامل، وما فيه شي ثاني غير الكعب.${x.current_path?' لو اعتمدته ياخذ مكان الكعب الحالي.':''}</p>
+        <div class="adm-b"><button class="btn acc sm" data-a="approve">اعتمده</button><button class="btn sm" data-a="reject">ارفضه</button></div></div>`}).join(''):'<div class="empty"><b>ما فيه كعوب تنتظر</b></div>'):tab==='dm'?(dm.length?dm.map(m=>`<div class="adm-c" data-mr="${m.id}"><div class="adm-h"><b>رسالة من <bdi dir="ltr">@${esc(m.sender||'—')}</bdi></b><small>بلّغ عنها <bdi dir="ltr">@${esc(m.reporter||'—')}</bdi> · ${dShort(m.created_at)}${m.report_count>1?' · '+num(m.report_count)+' بلاغ':''}${m.still_there?'':' · صاحبها حذفها'}</small></div>
         <p class="dm-pv" dir="auto">${bookMsg(m.body)?'كتاب مرسل':esc(m.body)}</p>
         <div class="adm-b">${m.still_there?'<button class="btn sm ghost-danger" data-a="remove">احذف الرسالة</button>':''}<button class="btn sm" data-a="dismiss">سكّر البلاغ</button></div></div>`).join(''):'<div class="empty"><b>ما فيه بلاغات</b></div>'):tab==='req'?(rq.length?rq.map(r=>`<form class="adm-c" data-rq="${r.id}">
         ${r.cover_path&&SA().requestCoverUrl?`<a class="adm-cv" href="${esc(SA().requestCoverUrl(r.cover_path))}" target="_blank" rel="noopener"><img src="${esc(SA().requestCoverUrl(r.cover_path))}" alt="الغلاف اللي صوّره القارئ" loading="lazy"></a>`:''}<div class="adm-h"><b>${esc(r.title)}</b><small>${esc(r.author||'بدون كاتب')} · طلبه <bdi dir="ltr">@${esc(r.username)}</bdi> · ${dShort(r.created_at)}</small>${r.isbn?`<small dir="ltr">ISBN ${esc(r.isbn)}</small>`:''}${r.auto_note?`<small class="adm-why">${esc(r.auto_note)}</small>`:''}${r.note?`<p>${esc(r.note)}</p>`:''}</div>
@@ -1109,5 +1129,7 @@ function admDraw(){const tab=adminPage.tab,q=adminPage.q,tt=$('admT'),v=$('admB'
     f.querySelector('[data-no]').onclick=async()=>{const note=prompt('سبب الرفض (يشوفه صاحب الطلب، اختياري)')||'';try{await SA().rpc('admin_reject_request',{p_id:id,p_note:note});toast('رفضناه');admReload()}catch(x){toast('ما قدرنا')}}});
   v.querySelectorAll('[data-mr]').forEach(c=>c.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;if(a==='remove'&&!confirm('تحذف الرسالة عند الطرفين؟'))return;
     try{await SA().rpc('admin_message_report',{p_id:+c.dataset.mr,p_action:a});toast(a==='remove'?'حذفناها':'سكّرنا البلاغ');c.remove()}catch(x){toast('ما قدرنا')}}));
+  v.querySelectorAll('[data-sp]').forEach(c=>c.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;b.disabled=true;
+    try{await SA().rpc('admin_spine',{p_id:c.dataset.sp,p_action:a});toast(a==='approve'?'اعتمدناه. يطلع على رفوف القرّاء':'رفضناه');q.spines=(q.spines||[]).filter(x=>x.id!==c.dataset.sp);admDraw()}catch(x){b.disabled=false;toast('ما قدرنا')}}));
   v.querySelectorAll('[data-rv]').forEach(c=>c.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;if(a==='delete'&&!confirm('تحذف المراجعة نهائيًا؟'))return;
     try{await SA().rpc('admin_review',{p_id:c.dataset.rv,p_action:a});toast({publish:'نشرناها',hide:'أخفيناها',delete:'حذفناها'}[a]);c.remove()}catch(x){toast('ما قدرنا')}}))}
