@@ -230,7 +230,7 @@ body.immersive .app{padding:0;background:#100d0b}
 .tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar .brand{display:none}
 /* the iPad side panel's extras (sideInit in client/app.js): shown only in that layout, see the iPad section at the end */
-.sd-top{display:contents}.sd-tog,.sd-sh,.sd-me,.sd-grip,.tb-i.tb-nt{display:none}
+.sd-top{display:contents}.sd-tog,.sd-sh,.sd-me,.sd-grip,.tb-i.tb-nt,.tb-t.tb-pg{display:none}
 .scrim{position:fixed;inset:0;background:#0007;z-index:30;opacity:0;pointer-events:none;transition:opacity .25s}
 .scrim.on{opacity:1;pointer-events:auto}
 .sheet{position:fixed;bottom:0;left:50%;width:min(100%,480px);max-height:90vh;overflow-y:auto;background:var(--bg);border-radius:24px 24px 0 0;z-index:31;transform:translate(-50%,105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);padding:10px 18px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}
@@ -1429,12 +1429,15 @@ svg.pro{display:inline-block;width:.75em;height:.75em;min-width:12px;min-height:
    is added or removed. */
 @media (min-width:700px) and (max-width:899px),(min-width:700px) and (max-width:1023px) and (pointer:coarse),(min-width:1024px) and (any-pointer:coarse){
  .app{max-width:none;box-shadow:none}
- .hero-t{font-size:28px}
+ /* one scale for headings on the iPad: book title 28, «وش ودّك تقرأ؟» 24, page names and card titles 22, sections 20 */
+ .hero-t{font-size:24px}
  /* rows of covers are grids instead of sideways scrolling */
- .hrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px 16px;overflow:visible;margin:0;padding:0}
+ /* rows of covers scroll sideways, a fixed number of covers in view (5 upright, 6 or 7 in landscape) */
+ .hrow{--hn:5;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - (var(--hn) - 1) * 16px) / var(--hn));gap:16px;margin:0 -32px;padding:2px 32px 6px;scroll-padding-inline:32px;scroll-snap-type:x mandatory}
+ .hrow>*{scroll-snap-align:start}
  .hrow>.bc,.hrow>.bcw{flex:none;min-width:0}
  /* the week's picks: three cards in a row, cover 72 + title, author and tags */
- .hrow:has(>.bw){grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+ .hrow:has(>.bw){grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;overflow:visible;margin:0;padding:0}
  .bw{grid-template-columns:72px minmax(0,1fr);gap:12px;border-radius:18px}
  .bw p{display:none}
  .tiles{grid-template-columns:repeat(4,1fr)}
@@ -1443,7 +1446,7 @@ svg.pro{display:inline-block;width:.75em;height:.75em;min-width:12px;min-height:
  .bp{display:grid;column-gap:24px;row-gap:0;align-items:start}
  .bp>div:not(.cov),.bp .panel:has(>.status){display:contents}
  .bp>.cov{grid-area:cov;width:100%;margin:0;position:static}
- .bp>div>h1{grid-area:h1;font-size:34px;line-height:1.15}
+ .bp>div>h1{grid-area:h1;font-size:28px;line-height:1.2}
  .bp .au{grid-area:au}.bp .badges{grid-area:bdg}.bp .desc{grid-area:desc}.bp .ask-b{grid-area:ask;justify-self:start}.bp .ed-switch{grid-area:eds}
  .bp .status{grid-area:st;margin-top:24px}.bp .bk-rm{grid-area:rm}.bp .bk-rm-n{grid-area:rmn}.bp .ss-go{grid-area:ss}.bp .ss-last{grid-area:ssl}
  .bp .panel>.stars{grid-area:str}.bp .panel>.field{grid-area:fin}
@@ -1532,29 +1535,35 @@ svg.pro{display:inline-block;width:.75em;height:.75em;min-width:12px;min-height:
  :root[data-side=c] .sd-me{border-top:0;padding-top:0}
  :root[data-side=c] .tabbar .sd-u{flex:none;padding:0;min-height:44px}
  /* each page's header: title 28, then the search or the tabs, the buttons (44) on the other end; the logo is in the panel */
- .tb{position:static;margin:0 0 16px;padding:0;background:none}
- .tb-in{height:48px;gap:12px;padding:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);overflow:visible;isolation:auto;-webkit-mask-image:none;mask-image:none}
+ /* each page's header: one bar (card, 64 high) across the whole content width, title 22,
+    the page's own buttons (44) at the other end; the logo is in the panel. The search and the tabs stay under it. Pages whose content is a 720 column (settings, profile,
+    messages, reading partner) stretch the bar back out to the page edges so it sits in the same place on every page. */
+ #view{container-type:inline-size}
+ .tb{position:static;height:64px;margin:0 0 24px;margin-inline:min(0px,calc((100% - 100cqi + 64px) / 2));padding:0;padding-inline:16px 10px;
+   background:var(--card);border:1px solid var(--line);border-radius:20px}
+ /* a header with no title (the book page: back and share only) keeps its buttons floating, an empty bar would look odd */
+ .tb:not(:has(.tb-t)){height:auto;margin-inline:0;padding:0;background:none;border:0}
+ .tb:not(:has(.tb-t)) .tb-in{height:44px}
+ .tb:not(:has(.tb-t)) .tb-i{background:var(--card);border:1px solid var(--line)}
+ .tb-in{height:62px;gap:12px;padding:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);overflow:visible;isolation:auto;-webkit-mask-image:none;mask-image:none}
  .tb-in .brand,.tb-p,.tb-mk{display:none}
- .tb-t,.tb-t.mk{font-size:28px;line-height:48px;height:48px;padding:0;margin:0}
- .tb-in .tb-i{width:44px;height:44px;background:var(--card);border:1px solid var(--line);box-shadow:none;color:var(--ink)}
+ .tb-t,.tb-t.mk{font-size:22px;line-height:44px;height:44px;padding:0;margin:0}
+ .tb-in .tb-i{width:44px;height:44px;background:var(--soft);border:0;box-shadow:none;color:var(--ink)}
  .tb-in .tb-i svg{width:20px;height:20px}
- .tb-in>.tb-i[data-back]{margin:0}
+ .tb-in>.tb-i[data-back]{margin:0;margin-inline-start:-6px}
  .tb-in .tb-i.tb-nt{display:grid}
- /* home and my library: the search or the tabs sit in the header row */
- .scr:has(>.hero-t),.scr:has(>.lt-seg){display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;align-content:start}
- .scr:has(>.hero-t)>*,.scr:has(>.lt-seg)>*{grid-column:1/-1}
- .scr:has(>.hero-t)>.tb,.scr:has(>.hero-t)>.tb>.tb-in,.scr:has(>.lt-seg)>.tb,.scr:has(>.lt-seg)>.tb>.tb-in{display:contents}
- .scr:has(>.hero-t)>.hero-t,.scr:has(>.lt-seg) .tb-t{grid-row:1;grid-column:1;margin:0;margin-inline-end:16px;font-size:28px;line-height:48px}
- .scr:has(>.hero-t)>.search{grid-row:1;grid-column:2;margin:0}
- .scr:has(>.lt-seg)>.lt-seg{grid-row:1;grid-column:2;justify-self:start;width:240px;margin:0}
- .lt-seg button{min-height:34px}
- .scr:has(>.hero-t) .tb-a,.scr:has(>.lt-seg) .tb-a{grid-row:1;grid-column:3;margin-inline-start:16px}
- .scr:has(>.hero-t)>.adv{margin-top:24px}
- .scr:has(>.lt-seg)>#lb{margin-top:24px}
- /* home: the reading partner's five suggestions on one line */
- .adv .chips{flex-wrap:nowrap}
- /* rows of covers: as many 124+ columns as fit (6 with the panel open, 7 with it closed) */
- .hrow{grid-template-columns:repeat(auto-fill,minmax(124px,1fr))}
+ /* home's header shows the page's name like the other pages (the logo is in the panel); «وش ودّك تقرأ؟» stays under it */
+ .tb-in .tb-t.tb-pg{display:block}
+ /* home: the reading partner card a little bigger, its five suggestions on one line */
+ .adv{padding:32px}
+ .adv h2{font-size:22px}
+ .adv p{font-size:16px;margin:8px 0 24px}
+ .adv .chips{flex-wrap:nowrap;gap:10px;overflow-x:auto;scrollbar-width:none;margin:-2px -32px;padding:2px 32px}
+ .adv .chips::-webkit-scrollbar{display:none}
+ .adv .chips button{flex:none;min-height:48px;padding:0 18px;white-space:nowrap}
+ /* rows of covers: 6 in view with the panel open, 7 with it closed */
+ .hrow{--hn:6}
+ :root[data-side=c] .hrow{--hn:7}
  /* book page: cover 240; under the description the status switch, three buttons and «ask», ending level with the cover;
     then «readers' ratings» (7 of 12 columns) beside the details (5 of 12), both the same height */
  .bp{grid-template-columns:240px calc((100% - 24px) * 7 / 12 - 264px) minmax(0,1fr);grid-template-rows:repeat(5,auto) 1fr;isolation:isolate;
@@ -1579,7 +1588,7 @@ svg.pro{display:inline-block;width:.75em;height:.75em;min-width:12px;min-height:
  .lt-week{display:flex;flex-direction:column}
  .lt-days{flex:1;min-height:110px}
  .lt-sum{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
- #ltRail .hrow{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+ #ltRail .hrow{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;overflow:visible;margin:0;padding:0}
  #ltRail .bcw{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px}
  #ltRail .bc{display:grid;grid-template-columns:72px minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:12px;padding-inline-end:44px}
  #ltRail .bc>.fc{grid-row:1/-1}
