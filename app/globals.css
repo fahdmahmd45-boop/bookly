@@ -651,7 +651,10 @@ img.av{object-fit:cover;background:var(--soft);padding:0}
 /* «رفّي» (client/shelf.js): one bookcase of theme pictures. The crown and cabinet are images; each row is the tile picture
    repeated, cut at the shelf line for the last one. Sizes come from shelves.json, scaled to the width (--bw) in whole pixels;
    every piece overlaps the one above by 1px so no hairline shows between them. */
-.tsh{width:var(--bw);margin:16px auto 0;position:relative;filter:drop-shadow(0 26px 26px rgba(0,0,0,.5))}
+.tsh{width:var(--bw);margin:16px auto 0;position:relative;isolation:isolate}
+/* one soft shadow on the floor under the cabinet. (A drop-shadow filter on the whole case drew a grey band down both
+   straight sides on the light theme, and made the iPad repaint a tall layer while scrolling.) */
+.tsh::after{content:"";position:absolute;z-index:-1;left:12%;right:12%;bottom:-10px;height:26px;border-radius:50%;background:radial-gradient(closest-side,light-dark(rgba(20,20,20,.28),rgba(0,0,0,.65)),transparent);pointer-events:none}
 .tsh img{display:block;width:100%;user-select:none;-webkit-user-drag:none}
 .tsh-cr{position:relative;height:var(--crh)}.tsh-cr img{height:var(--crh)}
 .tsh-np{position:absolute;left:var(--npx);top:var(--npy);width:var(--npw);height:var(--nph);line-height:var(--nph);text-align:center;font-size:calc(var(--s) * 17.75px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px;text-shadow:0 1px 0 rgba(255,255,255,.35)}
