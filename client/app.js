@@ -526,7 +526,8 @@ function pullBook(el){const id=el.dataset.bk,w=W[id];if(!w||document.querySelect
   const ov=document.createElement('div');ov.className='shf-ov';
   ov.innerHTML=`<div class="shf-dim"></div><div class="shf-pop" role="dialog" aria-label="${esc(ed.t)}"><div class="shf-cov">${face(w,ed,1)}</div>
     <div class="shf-info"><b>${esc(ed.t)}</b><span>${esc(aName(w,ed.lang))}</span>${l.r?starsHTML(l.r):''}<small>${[ST_L[l.st],l.fav?'من المفضّلة':'',l.own?'عندك نسخة ورقية':''].filter(Boolean).join(' · ')}</small>
-    <div class="shf-btns">${l.st==='reading'?`<button class="btn acc" data-sess="${id}">${PLAY}${(ssGet()||{}).w===id?'ارجع للجلسة':'ابدأ جلسة'}</button><a class="btn" href="#book-${id}">صفحة الكتاب</a>`:`<a class="btn acc" href="#book-${id}">صفحة الكتاب</a><button class="btn" data-bcx>رجّعه للرف</button>`}</div>${ACC||Object.keys(l).length?`<button type="button" class="linkb shf-opt" data-bko="${id}">خيارات الكتاب</button>`:''}</div></div>`;
+    <div class="shf-btns">${l.st==='reading'?`<button class="btn acc" data-sess="${id}">${PLAY}${(ssGet()||{}).w===id?'ارجع للجلسة':'ابدأ جلسة'}</button><a class="btn" href="#book-${id}">صفحة الكتاب</a>`:`<a class="btn acc" href="#book-${id}">صفحة الكتاب</a><button class="btn" data-bcx>رجّعه للرف</button>`}</div>
+    ${S.lib[id]?`<button type="button" class="btn shf-sp" data-spc>${CAM}${l.sp?'غيّر صورة الكعب':'صوّر كعبه الحقيقي'}</button>`:''}${ACC||Object.keys(l).length?`<button type="button" class="linkb shf-opt" data-bko="${id}">خيارات الكتاب</button>`:''}</div></div>`;
   document.body.appendChild(ov);el.classList.add('out');
   const cov=ov.querySelector('.shf-cov'),cr=cov.getBoundingClientRect(),dx=r.left+r.width/2-(cr.left+cr.width/2),dy=r.top+r.height/2-(cr.top+cr.height/2),k=r.height/cr.height;
   const from=`translate(${dx}px,${dy}px) scale(${k}) rotateY(${ed.lang==='en'?-84:84}deg)`;
@@ -534,7 +535,8 @@ function pullBook(el){const id=el.dataset.bk,w=W[id];if(!w||document.querySelect
   const close=go=>{if(ov._c)return;ov._c=1;ov.classList.remove('on');if(go||RMQ.matches){ov.remove();el.classList.remove('out');return}
     const r2=el.getBoundingClientRect(),c2=cov.getBoundingClientRect();cov.style.transform=`translate(${r2.left+r2.width/2-(c2.left+c2.width/2)}px,${r2.top+r2.height/2-(c2.top+c2.height/2)}px) scale(${r2.height/c2.height}) rotateY(${ed.lang==='en'?-84:84}deg)`;
     setTimeout(()=>{ov.remove();el.classList.remove('out')},430)};
-  ov.querySelector('.shf-dim').onclick=()=>close();const bx=ov.querySelector('[data-bcx]');if(bx)bx.onclick=()=>close();ov.querySelector('a').onclick=()=>close(1);
+  ov.querySelector('.shf-dim').onclick=()=>close();const bx=ov.querySelector('[data-bcx]');if(bx)bx.onclick=()=>close();
+  const sc=ov.querySelector('[data-spc]');if(sc)sc.onclick=()=>{close(1);spineCam(id,1)};   /* the spine photo, right from the shelf */ov.querySelector('a').onclick=()=>close(1);
   addEventListener('hashchange',()=>close(1),{once:true})}
 /* my library (design §4G): «جلسة قراءة» first, then «رفّي» with one shelf per month; full stats at #library-stats */
 function library(tab,f){if(tab==='lists')tab='sess';if(tab)ltab=tab;if(SIDE_F.some(x=>x[0]===f)){lfilter=f;lmore=0}const v=$('view');const ent=Object.entries(S.lib).filter(([w])=>W[w]);
@@ -567,12 +569,17 @@ function libShelf(ent){const lb=$('lb'),F=SIDE_F;
   const groups=[...G.entries()].sort((a,b)=>!a[0]?1:!b[0]?-1:b[0].localeCompare(a[0])),shown=lmore?groups:groups.slice(0,6);
   lb.innerHTML=`<div class="chips scroll">${F.map(([k,t])=>`<button class="chip" data-f="${k}" aria-pressed="${lfilter===k}">${t} <small>${num(cnt(k))}</small></button>`).join('')}</div>
     ${ent.length<15?`<button class="savebar imp-bar" id="impB"><b>عندك مكتبة في تطبيق قراءة ثاني؟</b><span>انقل كتبك وتقييماتك في دقيقة ←</span></button>`:''}
-    ${shown.map(([k,ws])=>`<div class="lm"><div class="lm-h"><h3>${k?MONTHS[+k.slice(5)-1]+' '+num(+k.slice(0,4)):'بدون تاريخ'}</h3><span>${kutub(ws.length)}</span></div>${bookcase(ws,1)}</div>`).join('')}
+    ${shown.map(([k,ws],i)=>`<div class="lm"><div class="lm-h"><h3>${k?MONTHS[+k.slice(5)-1]+' '+num(+k.slice(0,4)):'بدون تاريخ'}</h3><span>${kutub(ws.length)}</span></div>${bookcase(ws,1)}</div>${i===0&&spTipOn()?spTip():''}`).join('')}
     ${groups.length>shown.length?`<button class="btn wide lm-more" id="lmMore">الأشهر الأقدم</button>`:''}
     ${items.length?'':bookcase([])+`<div class="empty"><b>الرف فاضي</b>${lfilter==='own'?'امسح باركود كتاب عندك، أو افتح أي كتاب واضغط «عندي نسخة ورقية».':'افتح أي كتاب واختر حالته، أو اسأل شريك القراءة.'}</div>`}`;
   lb.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{lfilter=b.dataset.f;lmore=0;if(/^#library-shelf-/.test(location.hash))history.replaceState(null,'','#library-shelf');library()});const ib=$('impB');if(ib)ib.onclick=impStart;
   const mo=$('lmMore');if(mo)mo.onclick=()=>{lmore=1;library()};
-  lb.querySelectorAll('.shf [data-bk]').forEach(b=>b.onclick=()=>pullBook(b));sampleSpines(shown.flatMap(g=>g[1]))}
+  lb.querySelectorAll('.shf [data-bk]').forEach(b=>b.onclick=()=>pullBook(b));sampleSpines(shown.flatMap(g=>g[1]));
+  const tp=$('spTip');if(tp){tp.onclick=e=>{if(e.target.closest('#spTipX')){try{localStorage.setItem('bookly-sp-tip','0')}catch(x){}tp.remove();return}
+    const b=lb.querySelector('.shf [data-bk]');if(b){b.scrollIntoView({block:'center',behavior:RMQ.matches?'auto':'smooth'});setTimeout(()=>pullBook(b),RMQ.matches?0:350)}}}}
+/* under the first shelf, until there's a spine photo in the library or it's closed: how to put a real spine on it */
+const spTipOn=()=>{try{if(localStorage.getItem('bookly-sp-tip')==='0')return false}catch(e){}return !Object.values(S.lib).some(l=>l.sp)};
+const spTip=()=>`<div class="spt" id="spTip" role="button" tabindex="0"><span class="spt-i">${CAM}</span><span class="spt-t"><b>حطّ كعوب كتبك الحقيقية على الرف</b><small>اضغط أي كتاب وصوّر كعبه</small></span><button type="button" class="spt-x" id="spTipX" aria-label="إخفاء">×</button></div>`;
 
 /* «جلسة قراءة»: today, days in a row, the month's goal, start; the books I'm reading; this week */
 const SUM={d:null,at:0,p:null,err:0};RESETS.push(()=>{SUM.d=null;SUM.at=0;SUM.err=0});
