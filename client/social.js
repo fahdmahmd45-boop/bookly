@@ -33,7 +33,9 @@ function rvParts(r,full){const cut=t=>{t=String(t);return esc(full||t.length<=20
   return (r.body?`<p class="rv-p">${cut(r.body)}</p>`:'')+(r.liked?`<p class="rv-q"><b>عجبني</b> ${cut(r.liked)}</p>`:'')+(r.disliked?`<p class="rv-q"><b>ما عجبني</b> ${cut(r.disliked)}</p>`:'')+(r.for_whom?`<p class="rv-q"><b>أنصح فيه</b> ${cut(r.for_whom)}</p>`:'')}
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 
-async function loadProfile(){if(!ACC||!SA())return;try{const was=JSON.stringify(PROF);PROF=await SA().me();if(PROF){profCache.set(PROF);if(ACC)ACC.pl=true;rmFlush()}if(route.cur!=='u'&&JSON.stringify(PROF)!==was)render(true)}catch(e){}}
+/* callers that ask while a load is on its way share it (launch used to fetch the profile 3 times) */
+function loadProfile(){if(!ACC||!SA())return Promise.resolve();return loadProfile.p||(loadProfile.p=loadProfile1().finally(()=>{loadProfile.p=null}))}
+async function loadProfile1(){if(!ACC||!SA())return;try{const was=JSON.stringify(PROF);PROF=await SA().me();if(PROF){profCache.set(PROF);if(ACC)ACC.pl=true;rmFlush()}if(route.cur!=='u'&&JSON.stringify(PROF)!==was)render(true)}catch(e){}}
 // Pro mark (spec 4E): one shared mark after a reader's name, wherever a name is shown. is_pro is set by an admin only.
 const PRO='<svg viewBox="0 0 16 16" class="pro" role="img" aria-label="Pro"><circle cx="8" cy="8" r="8"/><path d="M4 3h8v10l-4-2.8L4 13z"/></svg>';
 const BUGI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2"/><circle cx="12" cy="16.8" r=".6" style="fill:currentColor"/></svg>';
@@ -543,15 +545,20 @@ async function bookSocial(id){const box=$('rvBox');if(!box||!SA())return;
   $('wr').onclick=()=>reviewSheet(id,null,mine);
   /* tapping your own review (or «شارك») opens the share card */
   const mb=box.querySelector('.rv-mine.can-sh');if(mb)mb.onclick=()=>shareReview(id,mine);const shb=$('rvSh');if(shb)shb.onclick=()=>shareReview(id,mine);
-  const sb=$('showRv');if(sb)sb.onclick=()=>{sb.remove();reviewList(id,0)}}
-async function reviewList(id,off){const el=$('rvList');if(!el)return;el.insertAdjacentHTML('beforeend','<div class="up-load" id="rvLd"><i></i></div>');
-  let list=[];try{list=await SA().rpc('book_reviews',{p_work:id,p_limit:15,p_offset:off})}catch(e){}$('rvLd')&&$('rvLd').remove();
+  /* «شوف المراجعات» stays where it is: while they load it shows it's busy, then the list opens under it in one go
+     (it used to vanish, a spinner came, then the list: the page grew twice). After that it hides and shows them. */
+  const sb=$('showRv');if(sb)sb.onclick=async()=>{const l=$('rvList');if(!l)return;
+    if(sb.dataset.open){const o=l.hidden;l.hidden=!o;sb.textContent=o?'اخفِ المراجعات':sb.dataset.lbl;return}
+    if(sb.getAttribute('aria-busy'))return;sb.dataset.lbl=sb.textContent;sb.setAttribute('aria-busy','true');
+    await reviewList(id,0);if(!sb.isConnected)return;sb.removeAttribute('aria-busy');sb.dataset.open=1;sb.textContent='اخفِ المراجعات'}}
+async function reviewList(id,off){const el=$('rvList');if(!el)return;
+  let list=[];try{list=await SA().rpc('book_reviews',{p_work:id,p_limit:15,p_offset:off})}catch(e){}if(!el.isConnected)return;{const m=$('rvMore');if(m)m.remove()}   // the old «المزيد» goes in the same frame the new reviews come
   el.insertAdjacentHTML('beforeend',list.map(r=>`<article class="rvw" data-id="${r.id}">
     <header><a href="#u-${esc(r.username)}">${avatarHTML(r)}<span><b>${nameHTML(r)}</b><small dir="ltr">@${esc(r.username)}</small></span></a>${r.rating?starsHTML(r.rating):''}</header>
     ${r.spoiler?`<button class="rvw-sp">فيه حرق للأحداث. اضغط عشان تقرأه</button><div class="rvw-b" hidden>${rvParts(r,1)}</div>`:`<div class="rvw-b">${rvParts(r,1)}</div>`}
     <footer><button class="rvw-like" aria-pressed="${!!r.liked_by_me}" ${r.mine?'disabled':''}>${HEART}<span>${r.likes?num(r.likes):''}</span></button><small>${dShort(r.read_on||r.created_at)}</small>${r.mine?'':`<button class="rvw-more" aria-label="بلّغ">${DOTS}</button>`}</footer></article>`).join(''));
   if(list.length===15)el.insertAdjacentHTML('beforeend',`<button class="btn wide" id="rvMore">المزيد</button>`);
-  const more=$('rvMore');if(more)more.onclick=()=>{more.remove();reviewList(id,off+15)};
+  const more=$('rvMore');if(more)more.onclick=async()=>{if(more.getAttribute('aria-busy'))return;more.setAttribute('aria-busy','true');await reviewList(id,off+15);more.remove()};
   if(!el.dataset.w){el.dataset.w=1;el.onclick=async e=>{const art=e.target.closest('.rvw');if(!art)return;const rid=art.dataset.id;
     if(e.target.closest('.rvw-sp')){const b=e.target.closest('.rvw-sp');b.nextElementSibling.hidden=false;b.remove();return}
     const lk=e.target.closest('.rvw-like');if(lk){if(!ACC){accountSheet('signin');return}if(!needUser())return;const on=lk.getAttribute('aria-pressed')!=='true',sp=lk.querySelector('span'),n=(+(sp.dataset.n||0))||parseInt(String(sp.textContent).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)))||0;
@@ -819,10 +826,17 @@ async function myRequestsSheet(){openSheet(shHead('طلباتي')+'<div class="u
 
 /* ---------- unread badges: follow requests + messages, on the «حسابي» tab ---------- */
 let BADGE={req:0,dm:0,nt:0},badgeT=0;
-async function refreshBadges(){if(!ACC||!SA()||!PROF||!PROF.username){reqBadge(0);return}
-  try{const [r,d,n]=await Promise.all([SA().rpc('follow_requests').catch(()=>[]),SA().rpc('dm_unread').catch(()=>0),route.cur==='notifs'?0:SA().rpc('notif_unread').catch(()=>0)]);BADGE={req:(r||[]).length,dm:+d||0,nt:+n||0};paintBadges()}catch(e){}}
-setInterval(()=>{if(document.visibilityState==='visible')refreshBadges()},60000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshBadges()});
+/* One request for all three counts (badge_counts), shared by callers that ask at the same time and kept for 15 seconds,
+   so moving between tabs doesn't ask again. force: after something that changes a count (read a chat, answered a
+   request). Before the database has badge_counts, the three old calls are used. */
+let badgeAt=0,badgeP=null;
+function refreshBadges(force){if(!ACC||!SA()||!PROF||!PROF.username){reqBadge(0);return Promise.resolve()}
+  if(!force&&Date.now()-badgeAt<15000){if(route.cur==='notifs')BADGE.nt=0;paintBadges();return Promise.resolve()}
+  return badgeP||(badgeP=(async()=>{try{let c=null;try{c=await SA().rpc('badge_counts')}catch(e){}
+      if(!c||typeof c!=='object'){const [r,d,n]=await Promise.all([SA().rpc('follow_requests').catch(()=>[]),SA().rpc('dm_unread').catch(()=>0),SA().rpc('notif_unread').catch(()=>0)]);c={req:(r||[]).length,dm:d,nt:n}}
+      BADGE={req:+c.req||0,dm:+c.dm||0,nt:route.cur==='notifs'?0:+c.nt||0};badgeAt=Date.now();paintBadges()}catch(e){}})().finally(()=>{badgeP=null}))}
+setInterval(()=>{if(document.visibilityState==='visible')refreshBadges(1)},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshBadges(1)});
 
 /* ---------- messages: inbox (#inbox) and a conversation (#dm-username) ---------- */
 const MSG='<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>';
@@ -869,7 +883,7 @@ async function dmPage(u){const v=$('view');u=String(u||'').toLowerCase();if(!ACC
     let n=null;try{n=await SA().rpc('dm_thread',{p_username:u})}catch(e){}if(!n||route.cur!=='dm')return;
     {const have=new Set(n.messages.map(m=>m.id)),lo=n.messages.length?n.messages[0].id:Infinity;list.querySelectorAll('.bb[data-id]').forEach(b=>{const id=+b.dataset.id;if((id>=lo||!n.messages.length)&&!have.has(id))b.remove()})}
     const fresh=n.messages.filter(m=>m.id>last&&!list.querySelector(`[data-id="${m.id}"]`));if(fresh.length){const em=list.querySelector('.dm-empty');em&&em.remove();list.insertAdjacentHTML('beforeend',bubbles(fresh));last=fresh[fresh.length-1].id;toEnd()}},6000);
-  refreshBadges()}
+  refreshBadges(1)}
 addEventListener('hashchange',()=>{if(!location.hash.startsWith('#dm-'))clearInterval(dmPoll)});
 
 /* ---------- block / unblock, from a profile or a conversation ---------- */
@@ -925,8 +939,8 @@ async function notifsPage(){const v=$('view');const tb=topbar({back:1,title:'ا�
     ${list.length||reqs.length?'':`<div class="empty"><b>ما فيه تنبيهات للحين</b><span>لما أحد يتابعك أو تعجبه مراجعتك، يطلع هنا.</span><a href="#me" id="ntFind">ادعُ أصدقاءك</a></div>`}
   </section>`;
   const nf=$('ntFind');if(nf)nf.onclick=e=>{e.preventDefault();findReadersSheet()};
-  v.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().acceptFollower(b.dataset.ok);toast('وافقت');notifsPage();refreshBadges()}catch(e){b.disabled=false;toast('ما قدرنا')}});
-  v.querySelectorAll('[data-no]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().removeFollower(b.dataset.no);b.closest('.nt-r').remove();refreshBadges()}catch(e){b.disabled=false;toast('ما قدرنا')}});
+  v.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().acceptFollower(b.dataset.ok);toast('وافقت');notifsPage();refreshBadges(1)}catch(e){b.disabled=false;toast('ما قدرنا')}});
+  v.querySelectorAll('[data-no]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().removeFollower(b.dataset.no);b.closest('.nt-r').remove();refreshBadges(1)}catch(e){b.disabled=false;toast('ما قدرنا')}});
   const bindNF=b=>b.onclick=async()=>{if(!needUser(()=>notifsPage()))return;const id=b.dataset.nf,st=b.dataset.st;
     if(st&&!confirm(st==='pending'?'تلغي طلب المتابعة؟':'تلغي متابعته؟'))return;b.disabled=true;
     try{let ns='';if(st)await SA().unfollow(id);else ns=await SA().follow(id);mePage.at=0;
@@ -939,8 +953,11 @@ async function notifsPage(){const v=$('view');const tb=topbar({back:1,title:'ا�
 /* ---------- admin (#admin): book requests and the review queue. The server checks is_admin on every call. ---------- */
 /* AI usage per function (ai_usage_report, admins only): calls, tokens, cost from the model's real prices */
 const FN_AR={advisor:'شريك القراءة',moderation:'فحص المراجعات',classify:'تصنيف الكتب',covercheck:'فحص الأغلفة',authors:'البحث عن الكتّاب',other:'غيره'};
-async function aiReport(box,days){box.innerHTML='<div class="up-load"><i></i></div>';let r=null;try{r=await SA().rpc('ai_usage_report',{p_days:days})}catch(e){}
-  if(!box.isConnected)return;if(!r){box.innerHTML='<p class="sub">ما قدرنا نجيب التقرير.</p>';return}
+/* The report keeps its place while it loads: the first time, a block as tall as the last report seen on this device
+   (300px before any; the page used to grow ~300px when the numbers came); switching the period keeps the old numbers, dimmed, until the new ones arrive. */
+async function aiReport(box,days){if(box.querySelector('.ai-tot'))box.setAttribute('aria-busy','true');else{let h=300;try{h=+localStorage.getItem('bookly-ai-h')||300}catch(e){}box.innerHTML=`<div class="ai-sk" aria-busy="true" style="min-height:${h}px"><div class="up-load"><i></i></div></div>`}
+  let r=null;try{r=await SA().rpc('ai_usage_report',{p_days:days})}catch(e){}
+  if(!box.isConnected)return;box.removeAttribute('aria-busy');if(!r){box.innerHTML='<p class="sub">ما قدرنا نجيب التقرير.</p>';return}
   const usd=n=>'US\x24'.slice(2)+(+n||0).toFixed((+n||0)<1?4:2),k=n=>num(Math.round((+n||0)/100)/10)+'K';
   box.innerHTML=`<div class="seg" role="group" style="margin:12px 0">${[1,7,30].map(d=>`<button data-ad="${d}" aria-pressed="${days===d}">${d===1?(EN?'Today':'اليوم'):EN?'Last '+num(d)+' days':'آخر '+num(d)+' يوم'}</button>`).join('')}</div>
     <div class="ai-tot"><div><b>${usd(r.total.cost)}</b><span>التكلفة</span></div><div><b>${num(r.total.calls||0)}</b><span>استدعاء</span></div></div>
@@ -948,16 +965,25 @@ async function aiReport(box,days){box.innerHTML='<div class="up-load"><i></i></d
       <span>${num(x.calls)} استدعاء${x.failed?` · <em>${num(x.failed)} فشل</em>`:''}</span>
       <span>دخل ${k(x.input)} (منها مخزّن ${k(x.cached)}) · خرج ${k(x.output)} (تفكير ${k(x.reasoning)})${x.web?' · بحث '+num(x.web):''}</span>
       <span><b>${x.cost==null?'—':usd(x.cost)}</b>${x.cost_per_call!=null?' · '+usd(x.cost_per_call)+' للاستدعاء':''}${x.avg_ms?' · '+num(Math.round(x.avg_ms/100)/10)+' ث':''}</span></div>`).join('')}</div>`:'<p class="sub">ما فيه استدعاءات في هالفترة.</p>'}`;
+  try{localStorage.setItem('bookly-ai-h',String(box.offsetHeight))}catch(e){}
   box.querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>{aiReport.d=+b.dataset.ad;aiReport(box,aiReport.d)})}
 async function adminPage(tab){const v=$('view');tab=tab||adminPage.tab||'req';adminPage.tab=tab;
   const tb=topbar({back:1,title:'الإدارة',noProf:1});v.innerHTML=`<section class="scr adm">${tb}<div class="up-load"><i></i></div></section>`;
   let q=null;try{q=await SA().rpc('admin_queue')}catch(e){}if(route.cur!=='admin')return;
   if(!q){v.innerHTML=`<section class="scr adm">${tb}<div class="empty"><b>هذي الصفحة للإدارة بس</b><a href="#home">الرئيسية</a></div></section>`;return}
+  adminPage.q=q;
+  v.innerHTML=`<section class="scr adm">${tb}<div class="seg" role="group" id="admT" style="margin-top:6px"></div><div id="admB"></div></section>`;
+  $('admT').onclick=e=>{const b=e.target.closest('[data-at]');if(b&&b.dataset.at!==adminPage.tab){adminPage.tab=b.dataset.at;admDraw()}};
+  admDraw()}
+/* fresh counts after an action, drawn in place (the page stays where it is) */
+async function admReload(){let q=null;try{q=await SA().rpc('admin_queue')}catch(e){}if(q&&route.cur==='admin'&&$('admB')){adminPage.q=q;admDraw()}}
+/* Switching tabs used to rebuild the whole page and ask the server again: the page went blank for 0.2 s and jumped.
+   The queue from opening the page is kept; a tab switch only redraws the tabs and the list under them. */
+function admDraw(){const tab=adminPage.tab,q=adminPage.q,tt=$('admT'),v=$('admB');if(!q||!tt||!v)return;
   const rq=q.requests||[],rv=q.reviews||[],dm=q.messages||[];
   const catOpts=CATS.map(([k,n,ss])=>`<optgroup label="${esc(n)}">${ss.map(x=>`<option value="${k}:${esc(x)}">${esc(x)}</option>`).join('')}</optgroup>`).join('');
-  v.innerHTML=`<section class="scr adm">${tb}
-    <div class="seg" role="group" style="margin-top:6px"><button data-at="req" aria-pressed="${tab==='req'}">طلبات الكتب ${rq.length?'('+num(rq.length)+')':''}</button><button data-at="rv" aria-pressed="${tab==='rv'}">المراجعات ${rv.length?'('+num(rv.length)+')':''}</button><button data-at="dm" aria-pressed="${tab==='dm'}">الرسائل ${dm.length?'('+num(dm.length)+')':''}</button><button data-at="ai" aria-pressed="${tab==='ai'}">استهلاك الذكاء</button></div>
-    ${tab==='ai'?'<div id="aiRep"><div class="up-load"><i></i></div></div>':tab==='dm'?(dm.length?dm.map(m=>`<div class="adm-c" data-mr="${m.id}"><div class="adm-h"><b>رسالة من <bdi dir="ltr">@${esc(m.sender||'—')}</bdi></b><small>بلّغ عنها <bdi dir="ltr">@${esc(m.reporter||'—')}</bdi> · ${dShort(m.created_at)}${m.report_count>1?' · '+num(m.report_count)+' بلاغ':''}${m.still_there?'':' · صاحبها حذفها'}</small></div>
+  tt.innerHTML=`<button data-at="req" aria-pressed="${tab==='req'}">طلبات الكتب ${rq.length?'('+num(rq.length)+')':''}</button><button data-at="rv" aria-pressed="${tab==='rv'}">المراجعات ${rv.length?'('+num(rv.length)+')':''}</button><button data-at="dm" aria-pressed="${tab==='dm'}">الرسائل ${dm.length?'('+num(dm.length)+')':''}</button><button data-at="ai" aria-pressed="${tab==='ai'}">استهلاك الذكاء</button>`;
+  v.innerHTML=`${tab==='ai'?'<div id="aiRep"><div class="up-load"><i></i></div></div>':tab==='dm'?(dm.length?dm.map(m=>`<div class="adm-c" data-mr="${m.id}"><div class="adm-h"><b>رسالة من <bdi dir="ltr">@${esc(m.sender||'—')}</bdi></b><small>بلّغ عنها <bdi dir="ltr">@${esc(m.reporter||'—')}</bdi> · ${dShort(m.created_at)}${m.report_count>1?' · '+num(m.report_count)+' بلاغ':''}${m.still_there?'':' · صاحبها حذفها'}</small></div>
         <p class="dm-pv" dir="auto">${bookMsg(m.body)?'كتاب مرسل':esc(m.body)}</p>
         <div class="adm-b">${m.still_there?'<button class="btn sm ghost-danger" data-a="remove">احذف الرسالة</button>':''}<button class="btn sm" data-a="dismiss">سكّر البلاغ</button></div></div>`).join(''):'<div class="empty"><b>ما فيه بلاغات</b></div>'):tab==='req'?(rq.length?rq.map(r=>`<form class="adm-c" data-rq="${r.id}">
         ${r.cover_path&&SA().requestCoverUrl?`<a class="adm-cv" href="${esc(SA().requestCoverUrl(r.cover_path))}" target="_blank" rel="noopener"><img src="${esc(SA().requestCoverUrl(r.cover_path))}" alt="الغلاف اللي صوّره القارئ" loading="lazy"></a>`:''}<div class="adm-h"><b>${esc(r.title)}</b><small>${esc(r.author||'بدون كاتب')} · طلبه <bdi dir="ltr">@${esc(r.username)}</bdi> · ${dShort(r.created_at)}</small>${r.isbn?`<small dir="ltr">ISBN ${esc(r.isbn)}</small>`:''}${r.auto_note?`<small class="adm-why">${esc(r.auto_note)}</small>`:''}${r.note?`<p>${esc(r.note)}</p>`:''}</div>
@@ -972,15 +998,13 @@ async function adminPage(tab){const v=$('view');tab=tab||adminPage.tab||'req';ad
         <div class="adm-b"><button class="btn acc" data-ok>اعتمد وأضفه</button><button type="button" class="btn" data-no>ارفض</button></div></form>`).join(''):'<div class="empty"><b>ما فيه طلبات</b></div>')
     :(rv.length?rv.map(r=>{const w=W[r.work_id];return `<div class="adm-c" data-rv="${r.id}"><div class="adm-h"><b>${w?esc(edOf(w).t):esc(r.work_id)}</b><small><bdi dir="ltr">@${esc(r.username)}</bdi> · ${{pending:'تنتظر',hidden:'مخفية',published:'منشورة'}[r.status]}${r.report_count?' · '+num(r.report_count)+' بلاغ':''}</small>${r.mod_note?`<small class="adm-why">${esc(r.mod_note)}</small>`:''}${(r.reports||[]).length?`<small class="adm-why">البلاغات: ${r.reports.map(esc).join('، ')}</small>`:''}</div>
         ${r.rating?starsHTML(r.rating):''}<div class="rvw-b">${rvParts(r,1)}</div>
-        <div class="adm-b"><button class="btn acc sm" data-a="publish">انشرها</button><button class="btn sm" data-a="hide">أخفها</button><button class="btn sm ghost-danger" data-a="delete">احذفها</button></div></div>`}).join(''):'<div class="empty"><b>ما فيه شي ينتظرك</b></div>')}
-  </section>`;
-  v.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>adminPage(b.dataset.at));
+        <div class="adm-b"><button class="btn acc sm" data-a="publish">انشرها</button><button class="btn sm" data-a="hide">أخفها</button><button class="btn sm ghost-danger" data-a="delete">احذفها</button></div></div>`}).join(''):'<div class="empty"><b>ما فيه شي ينتظرك</b></div>')}`;
   {const ar=$('aiRep');if(ar)aiReport(ar,aiReport.d||7)}
   v.querySelectorAll('[data-rq]').forEach(f=>{const id=f.dataset.rq,g=n=>f.elements[n].value.trim();
     f.onsubmit=async e=>{e.preventDefault();const ex=g('x');if(!ex&&(!g('t')||!g('aa')||!g('c'))){toast('العنوان والكاتب والتصنيف لازمة');return}
       try{const wid=await SA().rpc('admin_approve_request',{p_id:id,p_title:g('t'),p_author_ar:g('aa'),p_author_en:g('ae'),p_cat:g('c'),p_lang:g('l'),p_desc:g('d'),p_year:g('y'),p_publisher:g('p'),p_isbn:g('i'),p_existing_work:ex||null});
-        toast('اعتمدناه ('+wid+'). يطلع في الفهرس خلال ٥ دقايق');adminPage('req')}catch(x){toast((x.message||'').includes('no_such_work')?'ما فيه كتاب بهذا الرقم':'ما قدرنا: '+(x.message||''))}};
-    f.querySelector('[data-no]').onclick=async()=>{const note=prompt('سبب الرفض (يشوفه صاحب الطلب، اختياري)')||'';try{await SA().rpc('admin_reject_request',{p_id:id,p_note:note});toast('رفضناه');adminPage('req')}catch(x){toast('ما قدرنا')}}});
+        toast('اعتمدناه ('+wid+'). يطلع في الفهرس خلال ٥ دقايق');admReload()}catch(x){toast((x.message||'').includes('no_such_work')?'ما فيه كتاب بهذا الرقم':'ما قدرنا: '+(x.message||''))}};
+    f.querySelector('[data-no]').onclick=async()=>{const note=prompt('سبب الرفض (يشوفه صاحب الطلب، اختياري)')||'';try{await SA().rpc('admin_reject_request',{p_id:id,p_note:note});toast('رفضناه');admReload()}catch(x){toast('ما قدرنا')}}});
   v.querySelectorAll('[data-mr]').forEach(c=>c.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;if(a==='remove'&&!confirm('تحذف الرسالة عند الطرفين؟'))return;
     try{await SA().rpc('admin_message_report',{p_id:+c.dataset.mr,p_action:a});toast(a==='remove'?'حذفناها':'سكّرنا البلاغ');c.remove()}catch(x){toast('ما قدرنا')}}));
   v.querySelectorAll('[data-rv]').forEach(c=>c.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;if(a==='delete'&&!confirm('تحذف المراجعة نهائيًا؟'))return;
