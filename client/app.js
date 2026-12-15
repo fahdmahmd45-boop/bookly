@@ -163,9 +163,13 @@ function mergeState(d){const c=clean(d),inCloud=new Set(Object.keys(c.lib));c.li
   if(!(mine&&mine.all)){c.lists=[...c.lists,...S.lists.filter(l=>!c.lists.some(x=>x.id===l.id))];c.goals={...S.goals,...c.goals}}c.likes=[...new Set([...c.likes,...S.likes])];return c}
 /* signed in = signed in, even if the library download fails on a weak connection: keep the account,
    retry the download quietly, and never upload until the cloud copy has been merged in */
-async function syncIn(n){n=n||0;if(!ACC||ACC.synced||!window.BooklyAuth)return;const me=ACC.id;
-  try{const d=await window.BooklyAuth.load();if(!ACC||ACC.id!==me)return;if(d&&d.v===2){S=mergeState(d);build()}ACC.synced=true;save();render(true)}
-  catch(e){setTimeout(()=>syncIn(n+1),Math.min(2000*2**n,30000))}}
+/* one download at a time: sign-in reports itself several times on launch (initial session, signed in, token refresh)
+   and each report used to start its own download of the library (4 requests on every launch) */
+async function syncIn(n){n=n||0;if(!ACC||ACC.synced||!window.BooklyAuth)return;const me=ACC.id;if(syncIn.on===me)return;syncIn.on=me;
+  try{const d=await window.BooklyAuth.load();syncIn.on=0;if(!ACC||ACC.id!==me)return;if(d&&d.v===2){S=mergeState(d);build()}ACC.synced=true;
+    /* nothing new on this device: keep the copy here, don't send the account the same library back */
+    if(d&&!DIRTY&&JSON.stringify(persisted())===JSON.stringify(d)){try{localStorage.setItem(LS,JSON.stringify(persisted()))}catch(e){}}else save();render(true)}
+  catch(e){syncIn.on=0;setTimeout(()=>syncIn(n+1),Math.min(2000*2**n,30000))}}
 /* the reader's own profile, kept on this phone so their photo and name show at once on launch (the server copy replaces
    it a moment later). One profile only; cleared on sign-out. */
 const profCache={get(id){try{const p=JSON.parse(localStorage.getItem('bookly-prof')||'null');return p&&p.id===id?p:null}catch(e){return null}},
@@ -204,10 +208,19 @@ function setSt(id,st,lang){const l=L(id),patch={st,ed:lang||l.ed||edOf(W[id]).la
 
 /* ================= CATALOGUE ================= */
 let W={},WORKS=[];
+/* Search index: each work's searchable text (titles, authors, themes, subjects, categories), normalised once and kept per
+   work object. Searching used to normalise all ~11,000 works on every keystroke: the first one froze the page for about
+   2 seconds and each later one for 0.2 to 0.9. build() makes new objects, so a rebuilt catalogue is indexed again,
+   in small slices while the browser is idle (never one long task). */
+const HAY=new WeakMap();
+const hayOf=w=>{let h=HAY.get(w);if(h==null){h=norm([...Object.values(w.eds).map(e=>e.t),aName(w,'ar'),aName(w,'en'),...w.th,...w.s.map(s=>s.split(':')[1]),...catOf(w).map(c=>CATBY[c][1])].join(' '));HAY.set(w,h)}return h};
+const idle=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:2000}):setTimeout(f,50);
+function hayWarm(){const list=WORKS;let i=0;const step=d=>{if(list!==WORKS)return;const end=performance.now()+Math.min(d&&d.timeRemaining?d.timeRemaining():8,12);
+  while(i<list.length&&performance.now()<end)hayOf(list[i++]);if(i<list.length)idle(step)};idle(step)}
 function build(){W={};WORKS=[];
   WL.forEach(w=>{const o={...w,eds:{}};if(w.ar)o.eds.ar={...w.ar,lang:'ar',img:w.ar.img||null};if(w.en)o.eds.en={...w.en,lang:'en',img:w.en.img||null};W[w.id]=o;WORKS.push(o)});
   Object.entries(S.custom).forEach(([id,c])=>{const o={id,custom:1,aName:c.a,ak:null,s:[],m:[],th:[],y:null,ol:c.lang,dif:null,d:'كتاب أضفته بنفسك إلى مكتبتك.',eds:{}};
-    o.eds[c.lang]={t:c.t,lang:c.lang,isbn:c.isbn||null,img:c.img||null,pub:c.pub||undefined,pages:c.pages||undefined};W[id]=o;WORKS.push(o)})}
+    o.eds[c.lang]={t:c.t,lang:c.lang,isbn:c.isbn||null,img:c.img||null,pub:c.pub||undefined,pages:c.pages||undefined};W[id]=o;WORKS.push(o)});hayWarm()}
 build();
 const catalog=()=>WORKS.filter(w=>!w.custom);
 const AUC=()=>{if(AUC.w===WORKS&&AUC.n===WORKS.length)return AUC.m;const m={};for(const w of WORKS)if(!w.custom&&w.ak)m[w.ak]=(m[w.ak]||0)+1;AUC.w=WORKS;AUC.n=WORKS.length;AUC.m=m;return m};
@@ -236,7 +249,7 @@ const stars=r=>{r=Math.max(0,Math.min(5,+r||0));if(!r)return '';return `<span cl
 /* covers: lists use the small thumbnail; big=1 (book page, shelf pop-up, scan result) uses the full cover. The first few covers of each screen load straight away, the rest when scrolled near. */
 let FACE_N=0;
 const rr=ed=>ed.rare?'<span class="rr" aria-label="طبعة نادرة">نادرة</span>':'';
-function face(w,ed,big){ed=ed||edOf(w);if(ed.img){const src=!big&&ed.th||ed.img,n=FACE_N++,ld=big||n<9?'loading="eager"'+(big||n<4?' fetchpriority="high"':''):'loading="lazy"';const c=col(w),c2=PAL[(hash(w.id)>>>3)%PAL.length];return `<div class="bk" ${ed.lang==='en'?'dir="ltr"':''} style="background:linear-gradient(160deg,${c},${c2})"><div class="r"></div><div class="t">${esc(ed.t)}</div><div class="a">${esc(aName(w,ed.lang))}</div><img src="${esc(src)}" alt="غلاف ${esc(ed.t)}" ${ld} decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">${rr(ed)}</div>`}
+function face(w,ed,big){ed=ed||edOf(w);if(ed.img){const src=!big&&ed.th||ed.img,n=FACE_N++,ld=big||n<4?'loading="eager" fetchpriority="high"':'loading="lazy"';const c=col(w),c2=PAL[(hash(w.id)>>>3)%PAL.length];return `<div class="bk" ${ed.lang==='en'?'dir="ltr"':''} style="background:linear-gradient(160deg,${c},${c2})"><div class="r"></div><div class="t">${esc(ed.t)}</div><div class="a">${esc(aName(w,ed.lang))}</div><img src="${esc(src)}" alt="غلاف ${esc(ed.t)}" ${ld} decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">${rr(ed)}</div>`}
   const c=col(w),c2=PAL[(hash(w.id)>>>3)%PAL.length];
   return `<div class="bk" ${ed.lang==='en'?'dir="ltr"':''} style="background:linear-gradient(160deg,${c},${c2})"><div class="r"></div><div class="t">${esc(ed.t)}</div><div class="a">${esc(aName(w,ed.lang))}</div>${rr(ed)}</div>`}
 const RIB='<svg viewBox="0 0 14 16" aria-hidden="true"><path d="M1.5 1.5h11v13L7 10.8 1.5 14.5z"/></svg>';
@@ -344,7 +357,12 @@ function drawWall(c){const o=WALLS[c.dataset.wall],box=c.parentNode;if(!o||!box)
   x.save();x.beginPath();x.moveTo(r,0);x.arcTo(w,0,w,h,r);x.arcTo(w,h,0,h,r);x.arcTo(0,h,0,0,r);x.arcTo(0,0,w,0,r);x.closePath();x.clip();
   x.globalAlpha=o.a;x.translate(w/2,h/2);x.rotate(-12*Math.PI/180);
   const gw=w+2*o.ix,cw=(gw-48)/7,ch=cw*1.5,x0=-gw/2,y0=-(h+2*o.iy)/2,redo=()=>{if(!c.isConnected)return;if(!c._q)c._q=requestAnimationFrame(()=>{c._q=0;drawWall(c)})};
-  o.urls.forEach((u,n)=>{const px=x0+(n%7)*(cw+8),py=y0+Math.floor(n/7)*(ch+8),i=wallImg(u,redo);if(i.bad)return;
+  /* only the covers that land inside the card are fetched: the tilted grid is bigger than the card, and loading all 42
+     of them made the home page ask for ~35 images nobody sees */
+  const t=-12*Math.PI/180,co=Math.cos(t),si=Math.sin(t),rr=Math.hypot(cw,ch)/2;
+  o.urls.forEach((u,n)=>{const px=x0+(n%7)*(cw+8),py=y0+Math.floor(n/7)*(ch+8),cx=px+cw/2,cy=py+ch/2;
+    if(Math.abs(cx*co-cy*si)>w/2+rr||Math.abs(cx*si+cy*co)>h/2+rr)return;
+    const i=wallImg(u,redo);if(i.bad)return;
     x.save();x.beginPath();x.rect(px,py,cw,ch);x.clip();x.fillStyle='#2a221c';x.fillRect(px,py,cw,ch);
     if(i.ok&&i.naturalWidth){const s=Math.max(cw/i.naturalWidth,ch/i.naturalHeight),iw=i.naturalWidth*s,ih=i.naturalHeight*s;x.drawImage(i,px+(cw-iw)/2,py+(ch-ih)/2,iw,ih)}
     x.restore()});
@@ -443,16 +461,24 @@ let bq='';
 function browse(){const v=$('view');
   v.innerHTML=`<section class="scr">${topbar({title:'تصفّح',ic:'browse'})}
   <label class="search big"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" value="${esc(bq)}" placeholder="عنوان، كاتب، موضوع، تصنيف أو ISBN" aria-label="بحث" autocomplete="off"></label><div id="res"></div></section>`;
-  const q=$('q');q.oninput=()=>{bq=q.value;results()};results();if(route.focusSearch){q.focus();route.focusSearch=false}}
+  const q=$('q');let t=0;q.oninput=()=>{bq=q.value;clearTimeout(t);t=setTimeout(()=>{if(q.isConnected)results()},bq.trim()?150:0)};   // one search per pause in typing, not per letter
+  if(route.focusSearch){route.focusSearch=false;const p=$('qProxy');if(p){if(p.value)q.value=bq=p.value;p.remove()}q.focus()}
+  results()}
+/* Home's search bar opens Browse with the keyboard up. iOS shows the keyboard only for a focus() made inside the tap
+   itself, and Browse is drawn a moment later, so the tap focuses a hidden stand-in field first; Browse then moves the
+   focus, and anything typed meanwhile, into its real search field. */
+document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('#hs')))return;route.focusSearch=true;let p=$('qProxy');
+  if(!p){p=document.createElement('input');p.id='qProxy';p.className='q-proxy';p.tabIndex=-1;p.setAttribute('aria-hidden','true');p.autocomplete='off';document.body.appendChild(p)}
+  p.value='';p.focus({preventScroll:true})});
 function norm(s){return String(s).toLowerCase().replace(/[ًٌٍَُِّْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')}
 function results(){const r=$('res'),q=norm(bq.trim());
   if(!q){r.innerHTML=`<div class="sec" style="margin-top:8px"><h2>التصنيفات</h2></div><div class="tiles">${CATS.map(([k,n,subs],i)=>`<a class="tile" href="#cat-${k}" style="background:${PAL[i*3%PAL.length]}">${catIcon(k)}<span>${n}<small style="display:block">${subs.slice(0,3).join('، ')}</small></span></a>`).join('')}</div>
    <div class="sec"><h2>الكتّاب</h2><span class="sub">${num(Object.keys(AU).length)}</span></div><div id="auL">${authorsTop().slice(0,30).map(authorRow).join('')}</div>${authorsTop().length>30?'<button type="button" class="btn wide grid-more" id="auMore">عرض كتّاب أكثر</button>':''}`;
    const am=$('auMore');if(am){let n=30;am.onclick=()=>{const all=authorsTop();$('auL').insertAdjacentHTML('beforeend',all.slice(n,n+60).map(authorRow).join(''));n+=60;if(n>=all.length)am.remove()}}return}
   const dig=q.replace(/\D/g,''),is=dig.length>=10?isbn13(dig):null;
-  const books=WORKS.filter(w=>{const hay=norm([...Object.values(w.eds).map(e=>e.t),aName(w,'ar'),aName(w,'en'),...w.th,...w.s.map(s=>s.split(':')[1]),...catOf(w).map(c=>CATBY[c][1])].join(' '));
-    return hay.includes(q)||(is&&Object.values(w.eds).some(e=>e.isbn&&isbn13(e.isbn)===is))});
-  const auth=Object.keys(AU).filter(k=>norm(AU[k][0]+' '+AU[k][1]).includes(q));
+  const books=WORKS.filter(w=>{return hayOf(w).includes(q)||(is&&Object.values(w.eds).some(e=>e.isbn&&isbn13(e.isbn)===is))});
+  if(results.au!==AU||results.an!==Object.keys(AU).length){results.au=AU;results.an=Object.keys(AU).length;results.ah=Object.keys(AU).map(k=>[k,norm(AU[k][0]+' '+AU[k][1])])}   // authors' names, normalised once
+  const auth=results.ah.filter(x=>x[1].includes(q)).map(x=>x[0]);
   const subs=CATS.flatMap(([k,n,ss])=>[...(norm(n).includes(q)?[[k,null,n]]:[]),...ss.map((s,i)=>[k,i,s]).filter(x=>norm(x[2]).includes(q))]);
   r.innerHTML=(auth.length?`<div class="sec"><h2>كتّاب</h2></div>${auth.map(authorRow).join('')}`:'')+
    (subs.length?`<div class="sec"><h2>تصنيفات</h2></div><div class="chips">${subs.map(([k,i,n])=>`<a class="chip" href="#cat-${k}${i!=null?'-'+i:''}">${esc(n)}</a>`).join('')}</div>`:'')+
@@ -990,8 +1016,19 @@ const RMQ=matchMedia('(prefers-reduced-motion: reduce)');
 /* Switching tabs is instant: a view transition snapshots the whole page first and blocks taps while it plays, which made
    every tab feel slow on iPhone (≈0.3–0.7s). Opening a page inside a tab keeps the short fade (DESIGN_SYSTEM §2: 150ms). */
 let navTab=0;document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('.tabbar a[data-v]');if(a){navTab=1;setTimeout(()=>navTab=0,400)}},true);
+/* Back keeps your place (Settings → Admin → back used to land at the top): the pages you went through are kept in a
+   short list with how far down you were; arriving at the page just before the current one is going back, and it scrolls
+   there again once the page is drawn. A page opened anew still starts at the top. (Not kept in history.state: Next.js
+   keeps its own data there, and an entry without it made Next redraw the whole app on back.) */
+const NAV=[{h:location.hash||'#home',y:0}];
+addEventListener('scroll',()=>{const t=NAV[NAV.length-1];if(t)t.y=scrollY},{passive:true});
+function navStep(){const h=location.hash||'#home',p=NAV[NAV.length-2];if(p&&p.h===h){NAV.pop();return p.y||null}
+  NAV.push({h,y:0});if(NAV.length>50)NAV.shift();return null}
+/* pages that draw after a server reply are short at first: try again for a moment, unless the reader scrolls meanwhile */
+function navBack(y){let n=0,set=0;const go=()=>{if(set&&Math.abs(scrollY-set)>2)return;scrollTo(0,y);set=scrollY;if(set<y-2&&++n<8)setTimeout(go,150)};go()}
 addEventListener('hashchange',()=>{const imm=document.body.classList.contains('immersive')||location.hash.startsWith('#reveal'),tab=navTab;navTab=0;
-  if(document.startViewTransition&&!RMQ.matches&&!imm&&!tab)document.startViewTransition(()=>route());else route()});
+  const y=navStep(),go=()=>{route();if(y)navBack(y)};
+  if(document.startViewTransition&&!RMQ.matches&&!imm&&!tab)document.startViewTransition(go);else go()});
 /* phone keyboard: while a text field is focused the tab bar steps aside so the field sits right on the keyboard;
    when the keyboard closes everything returns and Safari is nudged to settle its viewport (no gap, no detached bar) */
 const KB_SEL='input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=date]):not([type=range]),textarea';

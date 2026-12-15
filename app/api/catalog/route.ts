@@ -14,7 +14,9 @@ export async function GET(req: Request) {
     headers: {
       'content-type': 'application/json; charset=utf-8',
       'cache-control': fresh ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate',
-      'cdn-cache-control': fresh ? 'public, max-age=31536000' : 'public, max-age=60',
+      // an old or missing hash: the CDN answers from its copy and refreshes it in the background after a minute, so nobody
+      // waits for the catalogue to be rebuilt (that took 2 to 14 s while an import was running)
+      'cdn-cache-control': fresh ? 'public, max-age=31536000' : 'public, max-age=60, stale-while-revalidate=86400',
       'x-catalog-version': v
     }
   });
