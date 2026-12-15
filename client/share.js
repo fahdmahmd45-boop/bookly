@@ -365,7 +365,8 @@ function bookRow(ctx,books,g,base,rtl,im){const avail=g.iw-12,maxH=g.bay-6,unit=
 /* the bookcase, `k` times the size it has on a 390 phone, its top-left at x0,y0 */
 function bookcase(ctx,d,im,x0,y0,k){const g=d.geo,rtl=d.rtl!==false,plates=[];ctx.save();ctx.translate(x0,y0);ctx.scale(k,k);
   if(im.crown)ctx.drawImage(im.crown,0,0,g.w,g.crH);
-  ctx.font=f(g.s*17.75);ctx.fillStyle=d.nameplate.color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction='rtl';
+  ctx.font=f(d.nameplate.text.length>13?9:g.s*17.75);ctx.fillStyle=d.nameplate.color;   /* a long name gets the smaller size */
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction='rtl';
   ctx.save();ctx.shadowColor='rgba(255,255,255,.35)';ctx.shadowOffsetY=1;ctx.fillText(ell(ctx,d.nameplate.text,g.np.w-8),g.np.x+g.np.w/2,g.np.y+g.np.h/2+1);ctx.restore();
   let y=g.crH-1;const rows=d.rows.length?d.rows:[{books:[],plate:null}];
   rows.forEach((r,i)=>{const last=i===rows.length-1,h=last?g.lastH:g.tlH;
@@ -375,18 +376,58 @@ function bookcase(ctx,d,im,x0,y0,k){const g=d.geo,rtl=d.rtl!==false,plates=[];ct
   if(im.bottom)ctx.drawImage(im.bottom,0,y,g.w,g.btH);
   plates.forEach(p=>plate(ctx,d.plate,p.t,g.w/2,p.bt?y+g.s*6.8:p.y,g.s*19.4,g.iw-8,!p.bt));
   ctx.restore()}
-function drawLib(canvas,d,im,size){FONT=getComputedStyle(document.body).fontFamily||FONT;const post=size==='post';H=post?720:960;
-  canvas.width=W*X;canvas.height=H*X;const ctx=canvas.getContext('2d');canvas.dir='rtl';ctx.setTransform(X,0,0,X,0,0);ctx.direction='rtl';glowBg(ctx);
+/* the case's height at the phone size (358 wide) for the rows it shows; pieces overlap 1px */
+const caseH=d=>{const g=d.geo,r=Math.max(1,d.rows.length);return g.crH+(r-1)*(g.tlH-1)+(g.lastH-1)+(g.btH-1)};
+/* «جدار الثيمة»: a wall in the theme's own colours (from its name plate), the case standing on a floor */
+const WALL={wood:{bg:'#e8d3a2',ink:'#3d2a0c',mut:'#7a5a28',floor:'#d6bc84'},najdi:{bg:'#efe2c8',ink:'#4a3220',mut:'#8a6c4c',floor:'#e2d0ae'},
+  hijazi:{bg:'#1f4d41',ink:'#f1e9d6',mut:'#c9b98f',floor:'#173c33'},south:{bg:'#f8f5ee',ink:'#1b1b1b',mut:'#6f6c66',floor:'#ebe5d8'},
+  north:{bg:'#5a1712',ink:'#efe6d6',mut:'#d9b9a6',floor:'#45110d'}};
+const LOOKS_LIB=[['glow','داكن'],['wall','جدار الثيمة'],['top','أفضل ٣']];
+/* a soft oval shadow (w×h, blurred by b) centred on cx,cy */
+function floorShadow(ctx,cx,cy,w,h,b){ctx.save();ctx.translate(cx,cy);ctx.scale(1,(h/2+b)/(w/2+b));const r=w/2+b,g=ctx.createRadialGradient(0,0,0,0,0,r);
+  g.addColorStop(0,'rgba(0,0,0,.28)');g.addColorStop((w/2-b)/r,'rgba(0,0,0,.2)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.restore()}
+/* «أفضل ٣»: the covers standing in front of the shelf, the first in the middle, bigger and raised; stars under each */
+function topCovers(ctx,d,im,starsBottom,big,base,gap,ss){const t=d.tops,k=t.length;if(!k)return;
+  /* left to right on the picture: third, first, second (the second stands on the first's right) */
+  const seq=k===3?[2,0,1]:k===2?[0,1]:[0],ws=seq.map(i=>i?base:big),tw=ws.reduce((a,b)=>a+b,0)+gap*(k-1);let x=W/2-tw/2;
+  seq.forEach((i,j)=>{const w=ws[j],h=Math.round(w*1.5),dy=i?0:-14,bottom=starsBottom-ss-8+dy,b=t[i];
+    cover(ctx,im.tops[i],x,bottom-h,w,h,{radius:[3,9,9,3],shadow:'rgba(0,0,0,.6)',blur:22,dy:12,title:b.t});
+    stars(ctx,b.r,ss*1.15,x+w/2+starsW(ss*1.15,2)/2,starsBottom-ss/2+dy,'rgba(255,255,255,.22)',2);x+=w+gap})}
+function drawLib(canvas,d,im,size,look){FONT=getComputedStyle(document.body).fontFamily||FONT;const post=size==='post';H=post?720:960;
+  canvas.width=W*X;canvas.height=H*X;const ctx=canvas.getContext('2d');canvas.dir='rtl';ctx.setTransform(X,0,0,X,0,0);ctx.direction='rtl';
   const mid=(t,size,y,{x=W/2,align='center',color=DK.ink,dir='rtl',max=W}={})=>{ctx.font=f(size);ctx.fillStyle=color;ctx.textAlign=align;ctx.direction=dir;ctx.textBaseline='middle';ctx.fillText(ell(ctx,t,max),x,y)};
-  if(!post){/* story: words from 128 down, the shelf from 262; nothing written in the top or bottom 125 */
-    let y=128;brand(ctx,W/2-brandW(ctx,20,15)/2,y+10,20,DK.ink,C.acc,15);y+=20+8+6;
-    const hs=d.title.length>18?30:36,tl=clip(ctx,wrap(ctx,d.title,hs,W-80),2,hs,W-80);tl.forEach(l=>{mid(l,hs,y+hs*1.15/2);y+=hs*1.15});
-    if(d.sub){y+=8;mid(clip(ctx,wrap(ctx,d.sub,15,W-80),1,15,W-80)[0],15,y+10.5,{color:DK.sub})}
-    bookcase(ctx,d,im,W/2-d.geo.w*.9/2,262,.9);return}
-  /* post: words on the right, the shelf on the left from the top */
-  const R=W-36,cw=190;let y=44;brand(ctx,R-brandW(ctx,18,13),y+9,18,DK.ink,C.acc,13);y+=18+10+18;
-  const tl=clip(ctx,wrap(ctx,d.title,34,cw),3,34,cw);tl.forEach(l=>{mid(l,34,y+34*1.15/2,{x:R,align:'right'});y+=34*1.15});
-  if(d.period){y+=10;clip(ctx,wrap(ctx,d.period,15,cw),2,15,cw).forEach(l=>{mid(l,15,y+10.5,{x:R,align:'right',color:DK.sub});y+=21})}
+  const wl=WALL[d.theme]||WALL.wood,cH=caseH(d),top=look==='top',wall=look==='wall';
+  const ink=wall?wl.ink:top?'#f2f1ee':DK.ink,mut=wall?wl.mut:top?DK.mut:DK.sub;
+  if(wall){ctx.fillStyle=wl.bg;ctx.fillRect(0,0,W,H)}else if(top){ctx.fillStyle=DK.bg;ctx.fillRect(0,0,W,H)}else glowBg(ctx);
+  /* story: the words from 128 down, centred; nothing written in the top or bottom 125 */
+  const storyHead=hs=>{let y=128;brand(ctx,W/2-brandW(ctx,20,15)/2,y+10,20,ink,C.acc,15);y+=20+8+6;
+    clip(ctx,wrap(ctx,d.title,hs,W-80),2,hs,W-80).forEach(l=>{mid(l,hs,y+hs*1.15/2,{color:ink});y+=hs*1.15});
+    if(d.sub){y+=8;mid(d.sub,15,y+10.5,{color:mut,max:440})}};
+  /* post: the words in a column on the right, 190 wide, from 44 */
+  const R=W-36,cw=190,postHead=hp=>{let y=44;brand(ctx,R-brandW(ctx,18,13),y+9,18,ink,C.acc,13);y+=18+10+18;
+    clip(ctx,wrap(ctx,d.title,hp,cw),3,hp,cw).forEach(l=>{mid(l,hp,y+hp*1.15/2,{x:R,align:'right',color:ink});y+=hp*1.15});
+    if(d.period){y+=10;clip(ctx,wrap(ctx,d.period,15,cw),2,15,cw).forEach(l=>{mid(l,15,y+10.5,{x:R,align:'right',color:mut});y+=21})}return y};
+  if(!post){
+    if(wall){const sc=Math.min(.82,(900-256)/cH),fy=Math.round(256+sc*(cH-10));ctx.fillStyle=wl.floor;ctx.fillRect(0,fy,W,H-fy);floorShadow(ctx,W/2,fy,330,22,8);
+      storyHead(d.title.length>18?30:36);bookcase(ctx,d,im,W/2-d.geo.w*sc/2,256,sc);return}
+    if(top){const fy=Math.round(252+.66*(cH-10));ctx.fillStyle='#1b1b1e';ctx.fillRect(0,fy,W,H-fy);
+      storyHead(d.title.length>18?28:32);bookcase(ctx,d,im,W/2-d.geo.w*.66/2,252,.66);topCovers(ctx,d,im,822,124,104,18,13);return}
+    storyHead(d.title.length>18?30:36);bookcase(ctx,d,im,W/2-d.geo.w*.9/2,262,.9);return}
+  if(wall){const sc=Math.min(.8,650/cH),fy=Math.round(40+sc*(cH-10));ctx.fillStyle=wl.floor;ctx.fillRect(0,fy,W,H-fy);floorShadow(ctx,174,fy,300,18,7);
+    let y=postHead(d.title.length>16?28:34);
+    if(d.name){y+=10+14;const un=d.username?'@'+d.username:'';ctx.font=f(13);const uw=un?ctx.measureText(un).width+6:0;
+      mid(d.name,15,y+10.5,{x:R,align:'right',color:ink,max:cw-uw});ctx.font=f(15);const nw=Math.min(cw-uw,ctx.measureText(d.name).width);
+      if(un)mid(un,13,y+11,{x:R-nw-6,align:'right',color:mut,dir:'ltr'})}
+    bookcase(ctx,d,im,174-d.geo.w*sc/2,40,sc);return}
+  if(top){ctx.fillStyle='#1b1b1e';ctx.fillRect(0,560,W,H-560);
+    /* the title on the right with the mark across from it, the shelf cut to a 440 box, the covers on the floor */
+    const bw=brandW(ctx,17,13),hp=d.title.length>18?24:28,tw=W-64-bw-16;brand(ctx,32,36+8+8.5,17,DK.mut,C.acc,13);
+    const tl=clip(ctx,wrap(ctx,d.title,hp,tw),2,hp,tw);let y=36;tl.forEach(l=>{mid(l,hp,y+hp*1.15/2,{x:W-32,align:'right',color:ink});y+=hp*1.15});
+    if(d.sub)mid(d.sub,14,y+6+9.8,{x:W-32,align:'right',color:DK.mut,max:tw});
+    ctx.save();ctx.beginPath();ctx.rect(0,128,W,440);ctx.clip();bookcase(ctx,d,im,W/2-d.geo.w*.58/2,128,.58);ctx.restore();
+    topCovers(ctx,d,im,H-24,100,84,16,11);return}
+  /* «داكن» post: avatar, name and the site under the words, the shelf on the left from the top */
+  let y=postHead(34);
   if(d.name){y+=10+22;avatar(ctx,im.avatar,d.initial,R-20,y+20,40,'#3a1e17','#ff9a80');const nx=R-50;
     if(d.username){mid(d.name,15,y+10.5,{x:nx,align:'right',max:cw-50});mid('@'+d.username,13,y+30,{x:nx,align:'right',color:DK.mut,dir:'ltr',max:cw-50})}
     else mid(d.name,15,y+20,{x:nx,align:'right',max:cw-50});y+=40}
@@ -399,11 +440,13 @@ const TT='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v11.5a3.5 3.
 const MOREI='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>';
 async function openLib(o,ui){
   try{FONT=getComputedStyle(document.body).fontFamily||FONT;await document.fonts.load(f(24),'مكتبة ريم '+APP+' ٤٧')}catch(e){}
-  const st={shelf:o.shelf,size:o.size,period:o.period,on:{name:true,count:true,period:true}};o.fields.forEach(([k])=>st.on[k]=true);if(!o.fields.some(x=>x[0]==='name'))st.on.name=false;
+  let saved='glow';try{saved=localStorage.getItem('bookly-share-look')||'glow'}catch(e){}
+  const st={shelf:o.shelf,size:o.size,period:o.period,look:LOOKS_LIB.some(x=>x[0]===saved)?saved:'glow',on:{name:true,count:true,period:true}};o.fields.forEach(([k])=>st.on[k]=true);if(!o.fields.some(x=>x[0]==='name'))st.on.name=false;
   const radio=(attr,items,cur,cls)=>items.map(([k,l])=>`<button type="button" class="chip${cls||''}" role="radio" data-${attr}="${k}" aria-pressed="${k===cur}" aria-checked="${k===cur}">${l}</button>`).join('');
   ui.openSheet(ui.shHead('شارك مكتبتك')+`<div class="shc shlib">
     <div class="seg shc-size" role="radiogroup" aria-label="مقاس الصورة">${[['story','ستوري 9:16'],['post','بوست 3:4']].map(([k,l])=>`<button type="button" role="radio" data-size="${k}" aria-pressed="${k===st.size}" aria-checked="${k===st.size}">${l}</button>`).join('')}</div>
     <div class="shc-pv lib"><canvas id="shcC" role="img" aria-label="معاينة الصورة"></canvas></div>
+    <div class="shc-h">شكل الصورة</div><div class="chips scroll shlib-ch" role="radiogroup" aria-label="شكل الصورة">${radio('look',LOOKS_LIB,st.look)}</div>
     <div class="shc-h">الرف</div><div class="chips scroll shlib-ch" role="radiogroup" aria-label="الرف">${radio('shelf',o.shelves,st.shelf)}</div>
     <div class="shlib-per"><div class="shc-h">الفترة</div><div class="shlib-ch" role="radiogroup" aria-label="الفترة">${radio('per',o.periods,st.period)}</div></div>
     ${o.fields.length?`<div class="shc-h">وش يطلع في الصورة</div><div class="shc-tg">${o.fields.map(([k,t])=>`<button type="button" data-tg="${k}" aria-pressed="true">${TICK}<span>${t}</span></button>`).join('')}</div>`:''}
@@ -412,18 +455,23 @@ async function openLib(o,ui){
   const cv=document.getElementById('shcC'),box=document.getElementById('sheetIn');let d=o.make(st);
   const t0=d.theme,im={sp:{}};[im.crown,im.tile,im.bottom,im.avatar]=await Promise.all(['crown','tile','bottom'].map(p=>load(`/shelves/${t0}/${p}.webp`)).concat(load(d.avatar)));
   const photos=async x=>{await Promise.all(x.rows.flatMap(r=>r.books).filter(b=>b.sp&&!(b.sp.u in im.sp)).map(async b=>{im.sp[b.sp.u]=await load(b.sp.u)}))};
-  let seq=0;const draw=async()=>{const me=++seq;d=o.make(st);await photos(d);if(me!==seq)return;
-    drawLib(cv,d,im,st.size);cv.classList.toggle('post',st.size==='post');
+  const lookBtn=k=>box.querySelector(`[data-look="${k}"]`),setLook=k=>{st.look=k;box.querySelectorAll('[data-look]').forEach(x=>{x.setAttribute('aria-pressed',x.dataset.look===k);x.setAttribute('aria-checked',x.dataset.look===k)})};
+  let seq=0;const draw=async()=>{const me=++seq;d=o.make(st);
+    /* «أفضل ٣» needs a rated book on this shelf; without one it hides, and a picture showing it goes back to «داكن» */
+    lookBtn('top').hidden=!d.tops.length;if(st.look==='top'&&!d.tops.length)setLook('glow');
+    const[,tops]=await Promise.all([photos(d),st.look==='top'?Promise.all(d.tops.map(t=>load(t.img))):[]]);if(me!==seq)return;im.tops=tops;
+    drawLib(cv,d,im,st.size,st.look);cv.classList.toggle('post',st.size==='post');
     box.querySelector('.shlib-per').hidden=d.own;const pt=box.querySelector('[data-tg="period"]');if(pt)pt.hidden=d.own;
     document.getElementById('shlLink').hidden=!d.link;document.getElementById('shcIg').textContent=st.size==='post'?'إنستقرام':'ستوري إنستقرام'};
   await draw();
   const pick=(attr,key)=>box.querySelectorAll(`[data-${attr}]`).forEach(b=>b.onclick=()=>{st[key]=b.dataset[attr];box.querySelectorAll(`[data-${attr}]`).forEach(x=>{x.setAttribute('aria-pressed',x===b);x.setAttribute('aria-checked',x===b)});draw()});
-  pick('size','size');pick('shelf','shelf');pick('per','period');
+  pick('size','size');pick('shelf','shelf');pick('per','period');pick('look','look');
+  box.querySelectorAll('[data-look]').forEach(b=>b.addEventListener('click',()=>{try{localStorage.setItem('bookly-share-look',b.dataset.look)}catch(e){}}));
   box.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const k=b.dataset.tg;st.on[k]=!st.on[k];b.setAttribute('aria-pressed',st.on[k]);draw()});
   document.getElementById('shlLink').onclick=async()=>{const u=d.link;if(!u)return;let ok=false;
     try{await navigator.clipboard.writeText(u);ok=true}catch(e){try{const t=document.createElement('textarea');t.value=u;t.setAttribute('readonly','');t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch(x){}}
     ui.toast(ok?'نسخت الرابط':u)};
-  const file=()=>new Promise(ok=>{const c=document.createElement('canvas');drawLib(c,d,im,st.size);c.toBlob(b=>ok(b?new File([b],`booksle-${d.slug}-${st.size}.png`,{type:'image/png'}):null),'image/png')});
+  const file=()=>new Promise(ok=>{const c=document.createElement('canvas');drawLib(c,d,im,st.size,st.look);c.toBlob(b=>ok(b?new File([b],`booksle-${d.slug}-${st.size}.png`,{type:'image/png'}):null),'image/png')});
   outlets(box,ui,file,()=>st.size,d.title)}
 
 window.BooklyShare={open,openLib,render,drawLib,LOOKS,POSTS};

@@ -578,6 +578,8 @@ function reportSheet(rid){if(!ACC){accountSheet('signin');return}
 /* ---------- share your review as a story picture (client/share.js, loaded on first use) ---------- */
 const canShare=r=>!!(r&&r.rating&&r.status!=='pending'&&r.status!=='hidden');
 function loadShare(){if(window.BooklyShare)return Promise.resolve();return loadShare.p||(loadShare.p=new Promise((ok,no)=>{const s=document.createElement('script');s.src='/share'+(UIL==='en'?'.en':'')+'.js?v='+((window.BOOKLY_V||{})[UIL==='en'?'share.en':'share']||'1');s.async=true;s.onload=ok;s.onerror=()=>{loadShare.p=null;no()};document.head.appendChild(s)}))}
+/* a cover a share picture can draw: ours are same-origin, anyone else's goes through /api/cover */
+const shareCover=(id,ed)=>ed.img?(ed.img.startsWith('/')?ed.img:'/api/cover?id='+encodeURIComponent(id)+'&l='+ed.lang):null;
 const daysAr=n=>EN?(n===1?'1 day':num(n)+' days'):n===1?'يوم واحد':n===2?'يومين':n<=10?num(n)+' أيام':num(n)+' يوم';
 async function shareReview(id,mine){const w=W[id];if(!w||!canShare(mine))return;const ed=edOf(w),l=L(id),p=PROF||{};
   const fin=mine.read_on||l.fin||'',dt=s=>{const x=new Date(s);return s&&!isNaN(x)?x:null},f=dt(fin),st=dt(l.start);
@@ -587,7 +589,7 @@ async function shareReview(id,mine){const w=W[id];if(!w||!canShare(mine))return;
   const ix=done.findIndex(x=>x[0]===id),no=ix>=0?ix+1:done.length+1;
   const sub=(w.s||[])[0],yr=typeof w.y==='number'?num(w.y):/^\d{3,4}$/.test(String(w.y||''))?num(+w.y):'';
   const name=p.display_name||'',un=p.username||'';
-  const img=ed.img?(ed.img.startsWith('/')?ed.img:'/api/cover?id='+encodeURIComponent(id)+'&l='+ed.lang):null;
+  const img=shareCover(id,ed);
   const data={slug:id,title:ed.t,author:aName(w,ed.lang==='en'?'en':'ar'),rating:+mine.rating||0,body:mine.spoiler?'':(mine.body||'').trim(),
     liked:(mine.liked||'').trim(),disliked:(mine.disliked||'').trim(),forWhom:(mine.for_whom||'').trim(),readOn:fin,
     dateLine:f?'خلّص الكتاب · '+MON[f.getMonth()]+' '+num(f.getFullYear()):'',dates,ticketNo:'تذكرة قراءة رقم '+num(no),

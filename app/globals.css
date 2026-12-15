@@ -1657,8 +1657,9 @@ svg.pro{display:inline-block;width:.75em;height:.75em;min-width:12px;min-height:
  #ltRail .bcw>.bko,#ltRail .bcw>.bko.alt{top:8px;inset-inline-start:auto;inset-inline-end:8px}
 }
 /* «شارك مكتبتك» (client/share.js openLib): the review share sheet, with the shelf, period and four round ways out */
-.shc-pv.lib canvas{width:129px;height:230px;border-radius:10px;box-shadow:0 10px 24px -10px rgba(0,0,0,.6)}
-.shc-pv.lib canvas.post{width:173px}
+.shc-pv.lib canvas{width:113px;height:200px;border-radius:10px;box-shadow:0 10px 24px -10px rgba(0,0,0,.6)}
+.shc-pv.lib canvas.post{width:150px}
+.shlib-ch [hidden]{display:none}
 .shlib .shc-h{margin-bottom:-4px}
 .shlib-ch{align-self:stretch;display:flex;gap:8px}
 .shlib-ch.chips{margin-inline-end:-18px}
