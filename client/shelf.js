@@ -90,11 +90,13 @@ function libCard(st){const ent=Object.entries(S.lib).filter(([w])=>W[w]),own=st.
   const per=!own&&st.on.period?shPeriodT(st.period,groups.map(g=>g[0])):'';
   const cnt=st.on.count,tt=SH_TITLE[st.shelf];
   const title=cnt?(n===1?'كتاب واحد '+tt[1]:kutub(n)+' '+(n===2?tt[2]:tt[0])):SH_TITLE0[st.shelf];
+  /* the story shows the count on its own, big, from 3 books up: «٢٢» over «كتاب قرأتها»; otherwise the whole title */
+  const big=cnt&&n>2?num(n):'',label=big?kutub(n).replace(/^\S+\s/,'')+' '+tt[0]:title;
   /* «أفضل ٣»: your highest-rated books in the picture, the newest finish first among equals */
   const tops=groups.flatMap(g=>g[1]).map(w=>({w,l:L(w.id)})).filter(x=>x.l.r>0).sort((a,b)=>b.l.r-a.l.r||String(b.l.fin||'').localeCompare(String(a.l.fin||''))).slice(0,3)
     .map(({w,l})=>{const ed=edOf(w);return{t:ed.t,img:shareCover(w.id,ed),r:+l.r}});
   const g=shGeo(shTheme(),358);
-  return{theme:g.t,geo:g,plate:g.T.monthPlate,nameplate:{color:g.T.nameplate.color,text:st.on.name&&name?'مكتبة '+name:'مكتبتي'},rows,title,tops,
+  return{theme:g.t,geo:g,plate:g.T.monthPlate,nameplate:{color:g.T.nameplate.color,text:st.on.name&&name?'مكتبة '+name:'مكتبتي'},rows,title,big,label,tops,
     sub:[st.on.name?name:'',per].filter(Boolean).join(' · '),period:per,name:st.on.name?name:'',username:st.on.name?(p.username||''):'',
     avatar:st.on.name?(p.avatar_url||null):null,initial:((name||'?')[0]||'?').toUpperCase(),host:location.host,
     link:(st.shelf==='read'||st.shelf==='want')&&p.username&&!p.is_private?location.origin+'/#shelf-'+st.shelf+'-'+p.username:null,

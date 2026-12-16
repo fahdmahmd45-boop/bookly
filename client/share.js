@@ -40,8 +40,10 @@ function stars(ctx,v,size,xRight,yMid,off,gap){gap=gap??3;const r=size*.42,step=
 const starsW=(size,gap)=>5*(size*.84+(gap??3))-(gap??3);
 /* the Booksle mark: coral book with a ribbon notch + «Booksle», left to right, from x */
 function brand(ctx,x,yMid,size,color,notch,book){book=book||size*.8;const bw=book,bh=book*1.25;
-  ctx.fillStyle=C.acc;rr(ctx,x,yMid-bh/2,bw,bh,[bw*.17,bw*.25,bw*.25,bw*.17]);ctx.fill();
-  const nx=x+bw-bw*.17-bw/3,ny=yMid-bh/2;ctx.fillStyle=notch;ctx.beginPath();ctx.moveTo(nx,ny);ctx.lineTo(nx+bw/3,ny);ctx.lineTo(nx+bw/3,ny+bh*.47);ctx.lineTo(nx+bw/6,ny+bh*.33);ctx.lineTo(nx,ny+bh*.47);ctx.closePath();ctx.fill();
+  /* the notch is painted in the card's colour; with no colour given (a picture, a gradient behind) it is cut out of the book */
+  const nx=x+bw-bw*.17-bw/3,ny=yMid-bh/2,cut=()=>{ctx.moveTo(nx,ny);ctx.lineTo(nx+bw/3,ny);ctx.lineTo(nx+bw/3,ny+bh*.47);ctx.lineTo(nx+bw/6,ny+bh*.33);ctx.lineTo(nx,ny+bh*.47);ctx.closePath()};
+  ctx.fillStyle=C.acc;rr(ctx,x,yMid-bh/2,bw,bh,[bw*.17,bw*.25,bw*.25,bw*.17]);if(notch)ctx.fill();else{cut();ctx.fill('evenodd')}
+  if(notch){ctx.fillStyle=notch;ctx.beginPath();cut();ctx.fill()}
   text(ctx,APP,size,x+bw+size*.47,yMid-size*.65,{color,align:'left',dir:'ltr'});return bw+size*.47+measure(ctx,APP,size)}
 const brandW=(ctx,size,book)=>(book||size*.8)+size*.47+measure(ctx,APP,size);
 function cover(ctx,img,x,y,w,h,{radius=[3,9,9,3],shadow='rgba(20,20,20,.38)',blur=26,dy=14,title=''}={}){
@@ -51,9 +53,9 @@ function cover(ctx,img,x,y,w,h,{radius=[3,9,9,3],shadow='rgba(20,20,20,.38)',blu
   else{const g=ctx.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,'#c96f4e');g.addColorStop(1,'#7d3f2c');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
     const s=Math.max(10,Math.round(w/7));const ls=clip(ctx,wrap(ctx,title,s,w-s*1.6),4,s,w-s*1.6);lines(ctx,ls,s,1.35,x+w/2,y+h*.18,{color:'#fff',align:'center'})}
   ctx.restore()}
-function avatar(ctx,img,initial,cx,cy,d,bg,ink){ctx.save();ctx.beginPath();ctx.arc(cx,cy,d/2,0,Math.PI*2);ctx.closePath();
+function avatar(ctx,img,initial,cx,cy,d,bg,ink,fs){fs=fs||d*.45;ctx.save();ctx.beginPath();ctx.arc(cx,cy,d/2,0,Math.PI*2);ctx.closePath();
   if(img){ctx.clip();const s=Math.max(d/img.width,d/img.height);ctx.drawImage(img,cx-img.width*s/2,cy-img.height*s/2,img.width*s,img.height*s)}
-  else{ctx.fillStyle=bg;ctx.fill();ctx.restore();text(ctx,initial,d*.45,cx,cy-d*.45*.65,{color:ink,align:'center'});return}
+  else{ctx.fillStyle=bg;ctx.fill();ctx.restore();text(ctx,initial,fs,cx,cy-fs*.65,{color:ink,align:'center'});return}
   ctx.restore()}
 /* name (rtl) then @username (ltr) on one line, from the right edge; returns width */
 function who(ctx,d,xRight,yMid,nameSize,unSize,nameC,unC){let x=xRight;
@@ -384,13 +386,13 @@ const WALL={wood:{bg:'#e8d3a2',ink:'#3d2a0c',mut:'#7a5a28',floor:'#d6bc84'},najd
   north:{bg:'#5a1712',ink:'#efe6d6',mut:'#d9b9a6',floor:'#45110d'}};
 const LOOKS_LIB=[['glow','داكن'],['wall','جدار الثيمة'],['top','أفضل ٣']];
 /* a soft oval shadow (w×h, blurred by b) centred on cx,cy */
-function floorShadow(ctx,cx,cy,w,h,b){ctx.save();ctx.translate(cx,cy);ctx.scale(1,(h/2+b)/(w/2+b));const r=w/2+b,g=ctx.createRadialGradient(0,0,0,0,0,r);
-  g.addColorStop(0,'rgba(0,0,0,.28)');g.addColorStop((w/2-b)/r,'rgba(0,0,0,.2)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.restore()}
+function floorShadow(ctx,cx,cy,w,h,b,a=.28){ctx.save();ctx.translate(cx,cy);ctx.scale(1,(h/2+b)/(w/2+b));const r=w/2+b,g=ctx.createRadialGradient(0,0,0,0,0,r);
+  g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop((w/2-b)/r,`rgba(0,0,0,${+(a*5/7).toFixed(3)})`);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.restore()}
 /* «أفضل ٣»: the covers standing in front of the shelf, the first in the middle, bigger and raised; stars under each */
-function topCovers(ctx,d,im,starsBottom,big,base,gap,ss){const t=d.tops,k=t.length;if(!k)return;
+function topCovers(ctx,d,im,{cx,bottom:starsBottom,big,base,gap,ss,sg,lift}){const t=d.tops,k=t.length;if(!k)return;
   /* left to right on the picture: third, first, second (the second stands on the first's right) */
-  const seq=k===3?[2,0,1]:k===2?[0,1]:[0],ws=seq.map(i=>i?base:big),tw=ws.reduce((a,b)=>a+b,0)+gap*(k-1);let x=W/2-tw/2;
-  seq.forEach((i,j)=>{const w=ws[j],h=Math.round(w*1.5),dy=i?0:-14,bottom=starsBottom-ss-8+dy,b=t[i];
+  const seq=k===3?[2,0,1]:k===2?[0,1]:[0],ws=seq.map(i=>i?base:big),tw=ws.reduce((a,b)=>a+b,0)+gap*(k-1);let x=cx-tw/2;
+  seq.forEach((i,j)=>{const w=ws[j],h=Math.round(w*1.5),dy=i?0:-lift,bottom=starsBottom-ss-sg+dy,b=t[i];
     cover(ctx,im.tops[i],x,bottom-h,w,h,{radius:[3,9,9,3],shadow:'rgba(0,0,0,.6)',blur:22,dy:12,title:b.t});
     stars(ctx,b.r,ss*1.15,x+w/2+starsW(ss*1.15,2)/2,starsBottom-ss/2+dy,'rgba(255,255,255,.22)',2);x+=w+gap})}
 function drawLib(canvas,d,im,size,look){FONT=getComputedStyle(document.body).fontFamily||FONT;const post=size==='post';H=post?720:960;
@@ -399,20 +401,29 @@ function drawLib(canvas,d,im,size,look){FONT=getComputedStyle(document.body).fon
   const wl=WALL[d.theme]||WALL.wood,cH=caseH(d),top=look==='top',wall=look==='wall';
   const ink=wall?wl.ink:top?'#f2f1ee':DK.ink,mut=wall?wl.mut:top?DK.mut:DK.sub;
   if(wall){ctx.fillStyle=wl.bg;ctx.fillRect(0,0,W,H)}else if(top){ctx.fillStyle=DK.bg;ctx.fillRect(0,0,W,H)}else glowBg(ctx);
-  /* story: the words from 128 down, centred; nothing written in the top or bottom 125 */
-  const storyHead=hs=>{let y=128;brand(ctx,W/2-brandW(ctx,20,15)/2,y+10,20,ink,C.acc,15);y+=20+8+6;
-    clip(ctx,wrap(ctx,d.title,hs,W-80),2,hs,W-80).forEach(l=>{mid(l,hs,y+hs*1.15/2,{color:ink});y+=hs*1.15});
-    if(d.sub){y+=8;mid(d.sub,15,y+10.5,{color:mut,max:440})}};
   /* post: the words in a column on the right, 190 wide, from 44 */
-  const R=W-36,cw=190,postHead=hp=>{let y=44;brand(ctx,R-brandW(ctx,18,13),y+9,18,ink,C.acc,13);y+=18+10+18;
+  const R=W-36,cw=190,postHead=hp=>{let y=44;brand(ctx,R-brandW(ctx,18,13),y+9,18,ink,null,13);y+=18+10+18;
     clip(ctx,wrap(ctx,d.title,hp,cw),3,hp,cw).forEach(l=>{mid(l,hp,y+hp*1.15/2,{x:R,align:'right',color:ink});y+=hp*1.15});
     if(d.period){y+=10;clip(ctx,wrap(ctx,d.period,15,cw),2,15,cw).forEach(l=>{mid(l,15,y+10.5,{x:R,align:'right',color:mut});y+=21})}return y};
   if(!post){
-    if(wall){const sc=Math.min(.82,(900-256)/cH),fy=Math.round(256+sc*(cH-10));ctx.fillStyle=wl.floor;ctx.fillRect(0,fy,W,H-fy);floorShadow(ctx,W/2,fy,330,22,8);
-      storyHead(d.title.length>18?30:36);bookcase(ctx,d,im,W/2-d.geo.w*sc/2,256,sc);return}
-    if(top){const fy=Math.round(252+.66*(cH-10));ctx.fillStyle='#1b1b1e';ctx.fillRect(0,fy,W,H-fy);
-      storyHead(d.title.length>18?28:32);bookcase(ctx,d,im,W/2-d.geo.w*.66/2,252,.66);topCovers(ctx,d,im,822,124,104,18,13);return}
-    storyHead(d.title.length>18?30:36);bookcase(ctx,d,im,W/2-d.geo.w*.9/2,262,.9);return}
+    /* story: the mark and the reader on one line at 84; the case on the left (×.75) standing on a floor that never moves
+       (850), so a short shelf leaves its space above, beside the count. That line sits inside the top 125 on purpose
+       (approved): it lands right under Instagram's own name row. */
+    const sc=.75,fy=850,sy=Math.round(fy-sc*(cH-10)),cx=407,cw=202;
+    if(wall||top){ctx.fillStyle=wall?wl.floor:'#1b1b1e';ctx.fillRect(0,fy,W,H-fy)}else{ctx.fillStyle='rgba(247,246,242,.14)';ctx.fillRect(0,fy,W,1)}
+    floorShadow(ctx,155,fy,250,18,8,.45);brand(ctx,32,110,20,mut,null,15);
+    if(d.name){const[ab,ai]=wall?[wl.floor,wl.ink]:top?['#2a2a2e','#f2f1ee']:['#3a1e17','#ff9a80'],nx=W-96;avatar(ctx,im.avatar,d.initial,W-58,110,52,ab,ai,22);
+      if(d.username){mid(d.name,20,100.5,{x:nx,align:'right',color:ink,max:240});mid('@'+d.username,15,122.5,{x:nx,align:'right',color:mut,dir:'ltr',max:240})}
+      else mid(d.name,20,110,{x:nx,align:'right',color:ink,max:240})}
+    /* the column beside the case: the count big (from 3 books up) over its words, or the words alone and larger; then the
+       period, then «أفضل ٣». It starts level with the first row, and moves up when it would otherwise reach the floor. */
+    const ls=d.big?(d.label.length>14?22:26):(d.label.length>14?28:34),ll=wrap(ctx,d.label,ls,cw),pl=d.period?wrap(ctx,d.period,16,cw):[],tp=top&&d.tops.length?24+8+108+6+10:0;
+    const ch=(d.big?91.2:0)+6+ll.length*ls*1.25+(pl.length?29+pl.length*22.4:0)+tp;let y=Math.min(sy+Math.round(sc*d.geo.crH)+(top?-40:6),fy-16-ch);
+    if(d.big){ctx.font=f(96);const bs=Math.min(96,Math.floor(96*cw/ctx.measureText(d.big).width));mid(d.big,bs,y+45.6,{x:cx,color:ink});y+=91.2}
+    y+=6;ll.forEach(l=>{mid(l,ls,y+ls*.625,{x:cx,color:ink});y+=ls*1.25});
+    if(pl.length){y+=16;ctx.save();ctx.globalAlpha=.5;ctx.fillStyle=mut;ctx.fillRect(cx-16,y,32,1);ctx.restore();y+=13;pl.forEach(l=>{mid(l,16,y+11.2,{x:cx,color:mut});y+=22.4})}
+    bookcase(ctx,d,im,18,sy,sc);
+    if(tp)topCovers(ctx,d,im,{cx,bottom:y+tp,big:72,base:58,gap:7,ss:10,sg:6,lift:8});return}
   if(wall){const sc=Math.min(.8,650/cH),fy=Math.round(40+sc*(cH-10));ctx.fillStyle=wl.floor;ctx.fillRect(0,fy,W,H-fy);floorShadow(ctx,174,fy,300,18,7);
     let y=postHead(d.title.length>16?28:34);
     if(d.name){y+=10+14;const un=d.username?'@'+d.username:'';ctx.font=f(13);const uw=un?ctx.measureText(un).width+6:0;
@@ -421,11 +432,11 @@ function drawLib(canvas,d,im,size,look){FONT=getComputedStyle(document.body).fon
     bookcase(ctx,d,im,174-d.geo.w*sc/2,40,sc);return}
   if(top){ctx.fillStyle='#1b1b1e';ctx.fillRect(0,560,W,H-560);
     /* the title on the right with the mark across from it, the shelf cut to a 440 box, the covers on the floor */
-    const bw=brandW(ctx,17,13),hp=d.title.length>18?24:28,tw=W-64-bw-16;brand(ctx,32,36+8+8.5,17,DK.mut,C.acc,13);
+    const bw=brandW(ctx,17,13),hp=d.title.length>18?24:28,tw=W-64-bw-16;brand(ctx,32,36+8+8.5,17,DK.mut,null,13);
     const tl=clip(ctx,wrap(ctx,d.title,hp,tw),2,hp,tw);let y=36;tl.forEach(l=>{mid(l,hp,y+hp*1.15/2,{x:W-32,align:'right',color:ink});y+=hp*1.15});
     if(d.sub)mid(d.sub,14,y+6+9.8,{x:W-32,align:'right',color:DK.mut,max:tw});
     ctx.save();ctx.beginPath();ctx.rect(0,128,W,440);ctx.clip();bookcase(ctx,d,im,W/2-d.geo.w*.58/2,128,.58);ctx.restore();
-    topCovers(ctx,d,im,H-24,100,84,16,11);return}
+    topCovers(ctx,d,im,{cx:W/2,bottom:H-24,big:100,base:84,gap:16,ss:11,sg:8,lift:14});return}
   /* «داكن» post: avatar, name and the site under the words, the shelf on the left from the top */
   let y=postHead(34);
   if(d.name){y+=10+22;avatar(ctx,im.avatar,d.initial,R-20,y+20,40,'#3a1e17','#ff9a80');const nx=R-50;
