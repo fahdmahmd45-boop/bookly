@@ -79,10 +79,11 @@ function usernameSheet(then,msg){openSheet(shHead('اختار يوزرك')+`<p c
     try{PROF=await SA().updateProfile({username:u});closeSheet();toast('صار يوزرك @'+u);render(true);then&&then()}
     catch(x){usernameSheet(then,/23505|duplicate/.test(x.code+x.message)?'هذا اليوزر أخذه أحد قبلك.':'ما قدرنا نحفظه. جرّب مرة ثانية.')}}}
 
-/* ---------- avatar: square crop, 320px, jpeg ---------- */
+/* ---------- avatar: square crop, 512px, jpeg (it opens large in avatarView) ---------- */
+const AV_PX=512;
 async function shrinkAvatar(file){
-  if(window.createImageBitmap){try{const bm=await createImageBitmap(file,{imageOrientation:'from-image'});const s=Math.min(bm.width,bm.height),c=document.createElement('canvas');c.width=c.height=320;
-    c.getContext('2d').drawImage(bm,(bm.width-s)/2,(bm.height-s)/2,s,s,0,0,320,320);bm.close&&bm.close();const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));if(b)return b}catch(e){}}
+  if(window.createImageBitmap){try{const bm=await createImageBitmap(file,{imageOrientation:'from-image'});const s=Math.min(bm.width,bm.height),c=document.createElement('canvas');c.width=c.height=AV_PX;
+    c.getContext('2d').drawImage(bm,(bm.width-s)/2,(bm.height-s)/2,s,s,0,0,AV_PX,AV_PX);bm.close&&bm.close();const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));if(b)return b}catch(e){}}
   return shrinkAvatarImg(file)}
 /* pick a photo (gallery or camera, the phone asks) and save it straight away, like Instagram */
 function pickAvatar(after){const i=document.createElement('input');i.type='file';i.accept='image/*';i.style.cssText='position:fixed;left:-9999px;opacity:0';document.body.appendChild(i);
@@ -90,8 +91,20 @@ function pickAvatar(after){const i=document.createElement('input');i.type='file'
     try{const b=await shrinkAvatar(f);step='upload';const url=await SA().uploadAvatar(b);step='save';PROF=await SA().updateProfile({avatar_url:url});if(PROF.username)delete UCACHE[PROF.username];toast('تحدّثت صورتك');after&&after()}
     catch(e){toast(step==='read'?'ما قدرنا نقرأ الصورة، جرّب صورة ثانية':step==='upload'?'ما قدرنا نرفع الصورة، تأكد من النت وجرّب مرة ثانية':'رفعنا الصورة بس ما قدرنا نحفظها، جرّب مرة ثانية')}};
   i.click()}
-function shrinkAvatarImg(file){return new Promise((ok,no)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const s=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement('canvas');c.width=c.height=320;
-  c.getContext('2d').drawImage(img,(img.naturalWidth-s)/2,(img.naturalHeight-s)/2,s,s,0,0,320,320);URL.revokeObjectURL(url);c.toBlob(b=>b?ok(b):no(new Error('img')),'image/jpeg',.86)};img.onerror=()=>{URL.revokeObjectURL(url);no(new Error('img'))};img.src=url})}
+/* the profile photo opened large in a circle, its actions under it (like Instagram). Tap outside, Escape or leaving the page closes it. */
+const LINK_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
+function avatarView(p,own,after){if(!p||!p.username||document.querySelector('.avv'))return;
+  const url=location.origin+'/#u-'+p.username,ov=document.createElement('div'),ap=document.querySelector('.app'),was=document.activeElement,b=(k,i,t)=>`<button type="button" data-avv="${k}"><i>${i}</i><span>${t}</span></button>`;
+  ov.className='avv';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','صورة الحساب');
+  ov.innerHTML=`<div class="avv-pic">${avatarHTML(p,'avv-i',1)}</div><div class="avv-act">${b('share',SHARE,'مشاركة')}${b('copy',LINK_I,'نسخ الرابط')}${own?b('edit',PEN_I,p.avatar_url?'غيّر الصورة':'أضف صورة'):''}</div>`;
+  const key=e=>{if(e.key==='Escape')close()},close=()=>{if(ov._c)return;ov._c=1;removeEventListener('keydown',key);removeEventListener('hashchange',close);if(ap)ap.inert=false;ov.classList.remove('on');setTimeout(()=>ov.remove(),RMQ.matches?0:220);was&&was.focus&&was.focus({preventScroll:true})};
+  ov.onclick=e=>{const k=(e.target.closest('[data-avv]')||{dataset:{}}).dataset.avv;
+    if(k==='share')shareUrl(url,own?'صفحتي في Booksle':(p.display_name||p.username)+' في Booksle');
+    else if(k==='copy')(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>toast('نسخنا الرابط'),()=>toast('ما قدرنا ننسخ الرابط'));
+    else{close();if(k==='edit')pickAvatar(after)}};
+  document.body.appendChild(ov);if(ap)ap.inert=true;addEventListener('keydown',key);addEventListener('hashchange',close);ov.getBoundingClientRect();ov.classList.add('on');ov.querySelector('button').focus({preventScroll:true})}
+function shrinkAvatarImg(file){return new Promise((ok,no)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const s=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement('canvas');c.width=c.height=AV_PX;
+  c.getContext('2d').drawImage(img,(img.naturalWidth-s)/2,(img.naturalHeight-s)/2,s,s,0,0,AV_PX,AV_PX);URL.revokeObjectURL(url);c.toBlob(b=>b?ok(b):no(new Error('img')),'image/jpeg',.86)};img.onerror=()=>{URL.revokeObjectURL(url);no(new Error('img'))};img.src=url})}
 
 /* ---------- edit my page: #edit (full page) ---------- */
 function editProfileSheet(){location.hash='#edit'}
@@ -281,7 +294,7 @@ document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.c
 document.addEventListener('pointermove',e=>{if(LP&&!LP.f&&Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>8){clearTimeout(LP.t);LP=null}},{passive:true});
 ['pointerup','pointercancel'].forEach(k=>document.addEventListener(k,()=>{if(LP&&!LP.f){clearTimeout(LP.t);LP=null}},{passive:true}));
 document.addEventListener('click',e=>{if(LP&&LP.f){if(e.target.closest&&e.target.closest('[data-lp]')===LP.h){e.preventDefault();e.stopPropagation()}LP=null}},true);
-document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-lp]'))e.preventDefault()});
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-lp],img.av'))e.preventDefault()});
 
 function diaryHTML(diary,me){
   /* written reviews as quote cards, rating-only books as a cover shelf: each book shows once */
@@ -319,7 +332,7 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
       <div class="me-cta"><button class="btn acc" id="meUn">اختار يوزرك</button></div></div></div></section>`;$('meUn').onclick=()=>usernameSheet(()=>mePage());return}
   const draw=(p,reqs,diary)=>{const c=p.counts||{},name=p.display_name||p.username;
     v.innerHTML=`<section class="scr me">${tb}
-    ${profHead(p,{own:1,av:`<button type="button" class="ph-avb" id="meAv" aria-label="غيّر الصورة">${avatarHTML(p,'xl',1)}</button>`,act:`<a class="btn" href="#edit">عدّل الملف</a>`})}
+    ${profHead(p,{own:1,av:`<button type="button" class="ph-avb" id="meAv" aria-label="صورة الحساب">${avatarHTML(p,'xl',1)}</button>`,act:`<a class="btn" href="#edit">عدّل الملف</a>`})}
     ${p.bio?`<p class="up-bio">${esc(p.bio)}</p>`:`<a class="me-addbio" href="#edit">+ أضف نبذة عنك</a>`}
     <div class="up-st"><button data-ul="diary"><b>${num(c.reviews||0)}</b> في يومياتك</button><button data-ul="followers"><b>${num(c.followers||0)}</b> متابِع</button><button data-ul="following"><b>${num(c.following||0)}</b> تتابع</button></div>
     <div class="me-act"><button class="btn acc" id="meRev">اكتب مراجعة</button><button class="btn sq" id="meShare" aria-label="شارك صفحتك">${SHARE}</button><button class="btn sq" id="meFind" aria-label="ابحث عن قرّاء">${ADDP}</button></div>
@@ -331,7 +344,7 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
     v.querySelector('[data-ul=diary]').onclick=e=>{e.preventDefault();$('diary').scrollIntoView({behavior:'smooth'})};wireShelves(v,p);
     v.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{const r=(diary||[]).find(x=>String(x.id)===b.dataset.sh);if(r)shareReview(r.work_id,r)});
     v.querySelectorAll('button[data-ul]:not([data-ul=diary])').forEach(b=>b.onclick=()=>followListSheet(p,b.dataset.ul));coverWire(()=>mePage());
-    $('meShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Booksle');{const ma=$('meAv');if(ma)ma.onclick=()=>pickAvatar(()=>{if(route.cur==='me')mePage()})}$('meFind').onclick=()=>findReadersSheet();$('meRev').onclick=()=>bookPickSheet();
+    $('meShare').onclick=()=>shareUrl(location.origin+'/#u-'+p.username,'صفحتي في Booksle');{const ma=$('meAv');if(ma)ma.onclick=()=>avatarView(p,1,()=>{if(route.cur==='me')mePage()})}$('meFind').onclick=()=>findReadersSheet();$('meRev').onclick=()=>bookPickSheet();
     v.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().acceptFollower(b.dataset.ok);toast('وافقت');mePage.at=0;mePage()}catch(e){b.disabled=false;toast('ما قدرنا')}});
     v.querySelectorAll('[data-no]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await SA().removeFollower(b.dataset.no);mePage.at=0;mePage()}catch(e){b.disabled=false;toast('ما قدرنا')}})};
   /* paint at once from what we have, then fill in counts, requests and diary */
@@ -489,6 +502,7 @@ async function userPage(u){const v=$('view');u=String(u||'').toLowerCase();const
    :`<div class="up-lock">${LOCK}<b>هذا الحساب خاص</b><span>${p.follow==='pending'?'أرسلت طلب متابعة. إذا وافق تشوف يومياته وريفيوهاته.':'تابِعه، وإذا وافق تشوف يومياته وريفيوهاته.'}</span></div>`}
   </section>`;
   if(p.can_view)wireShelves(v,p);if(p.me)coverWire(()=>{delete UCACHE[u];userPage(u)});
+  {const pa=v.querySelector('.ph-avb');if(pa)pa.onclick=()=>avatarView(p,p.me,()=>{delete UCACHE[u];if(route.cur==='u')userPage(u)})}
   v.querySelectorAll('[data-ul]').forEach(b=>b.onclick=()=>{const k=b.dataset.ul;if(k==='diary'){const d=$('diary');d&&d.scrollIntoView({behavior:'smooth'});return}
     if(!p.can_view){toast('الحساب خاص');return}if(p[k+'_hidden']){toast('صاحب الحساب مخفي القائمة');return}followListSheet(p,k)});
   const um=$('upMore');if(um)um.onclick=()=>userMenu(p.username,p.i_blocked,()=>{UCACHE&&delete UCACHE[u];userPage(u)},p.follows_me&&!p.i_blocked?p.id:null);

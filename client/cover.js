@@ -19,7 +19,7 @@ function coverHTML(p,own){const c=cvOf(p);let inner='';
 /* the profile head: cover, avatar over its edge, the main button, then name and username on the page background */
 function profHead(p,o){o=o||{};const name=p.display_name||p.username;
   return `<div class="ph">${coverHTML(p,o.own)}
-    <div class="ph-row"><span class="ph-av">${o.av||avatarHTML(p,'xl')}</span><div class="ph-act">${o.act||''}</div></div>
+    <div class="ph-row"><span class="ph-av">${o.av||`<button type="button" class="ph-avb" aria-label="صورة الحساب">${avatarHTML(p,'xl')}</button>`}</span><div class="ph-act">${o.act||''}</div></div>
     <div class="ph-n"><h1>${proMark(p)}<bdi>${esc(name)}</bdi></h1><span class="ph-un">${p.is_private?LOCK:''}<bdi dir="ltr">@${esc(p.username)}</bdi></span>${o.tag||''}</div></div>`}
 function coverWire(after){const a=$('cvAdd'),b=$('cvBtn');if(a)a.onclick=()=>coverSheet(after);if(b)b.onclick=()=>coverSheet(after)}
 

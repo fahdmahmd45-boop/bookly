@@ -1483,7 +1483,12 @@
   "نجهّز الغلاف…": "Preparing the cover…",
   "ما قدرنا نجهّز الصورة، جرّب ثانية": "We couldn’t prepare the photo. Try again",
   "المكان معتم، شغّل الفلاش ⚡ أو قرّب من الإضاءة": "It’s dark here. Turn on the flash ⚡ or move nearer the light",
-  "المكان معتم، قرّب من الإضاءة": "It’s dark here. Move nearer the light"
+  "المكان معتم، قرّب من الإضاءة": "It’s dark here. Move nearer the light",
+  "مشاركة": "Share",
+  "نسخ الرابط": "Copy link",
+  "صورة الحساب": "Profile photo",
+  "ما قدرنا ننسخ الرابط": "Couldn’t copy the link",
+  "في Booksle": "on Booksle"
  },
  "phrases": {
   "[\"س\",\"ح\",\"ن\",\"ث\",\"ر\",\"خ\",\"ج\"]": "[\"S\",\"S\",\"M\",\"T\",\"W\",\"T\",\"F\"]",
