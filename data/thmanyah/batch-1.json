@@ -1,0 +1,50 @@
+[
+  {
+    "id": "04", "title": "لذة الكلمة: الأثر الأسلوبي في نصوص شعرية سعودية", "author": "محمد العباس",
+    "publisher": "منشورات أما بعد", "year": 2026, "pages": null, "cover_file": null,
+    "desc": "دراسة نقدية تقرأ الأثر الأسلوبي في نصوص من الشعر السعودي.",
+    "source_url": "https://www.alowais.com/frmlibr-9/",
+    "pre": { "is_book": true, "cats": ["lit:مقالات", "poet:شعر سعودي ونبطي"], "moods": ["عميق"], "topics": ["النقد الأدبي", "الأسلوبية", "الشعر السعودي"], "dif": "صعب", "len": null,
+      "author_ar": "محمد العباس", "author_en": "Mohammed Al-Abbas", "author_country": "السعودية", "orig_lang": "ar", "year": 2026 }
+  },
+  {
+    "id": "08", "title": "الهداج", "author": "صباح حمزة فارسي",
+    "publisher": "دار الانتشار العربي", "year": 2026, "pages": 225, "cover_file": null, "desc": null,
+    "source_url": "https://nabdapp.com/t/181853976-88c141",
+    "pre": { "is_book": true, "cats": ["lit:رواية عربية"], "moods": [], "topics": [], "dif": "متوسط", "len": "متوسط",
+      "author_ar": "صباح حمزة فارسي", "author_en": "Sabah Hamza Farsi", "author_country": "السعودية", "orig_lang": "ar", "year": 2026 }
+  },
+  {
+    "id": "09", "title": "عطر الرفوف: قراءات وتأملات في شعر بدر بن عبدالمحسن", "author": "سعد بن محارب المحارب",
+    "publisher": "دار جداول للنشر والتوزيع", "year": 2026, "pages": 304, "cover_file": "thm-09.jpg",
+    "desc": "قراءات وتأملات في أكثر من خمسين قصيدة لبدر بن عبدالمحسن، تتتبّع خياله وأساليبه وقصائده الوطنية والعاطفية والإنسانية، ومكانته في الشعر السعودي المعاصر.",
+    "source_url": "https://kitabh.com/p/6ac684705f018f874cdec82b",
+    "pre": { "is_book": true, "cats": ["lit:مقالات", "poet:شعر سعودي ونبطي"], "moods": ["عميق"], "topics": ["بدر بن عبدالمحسن", "الشعر السعودي"], "dif": "متوسط", "len": "متوسط",
+      "author_ar": "سعد بن محارب المحارب", "author_en": "Saad bin Mohareb Al-Mohareb", "author_country": "السعودية", "orig_lang": "ar", "year": 2026 }
+  },
+  {
+    "id": "13", "title": "أبجدية لاكتمالي", "author": "جاسم الصحيح",
+    "publisher": "دار تشكيل", "year": 2025, "pages": null, "cover_file": "thm-13.jpg",
+    "desc": "ديوان شعر لجاسم الصحيح.",
+    "source_url": "https://dbjstore.com/gyPooza",
+    "pre": { "is_book": true, "cats": ["poet:شعر سعودي ونبطي", "poet:شعر عربي حديث"], "moods": [], "topics": [], "dif": "متوسط", "len": null,
+      "author_ar": "جاسم الصحيح", "author_en": "Jassim Al-Sahih", "author_country": "السعودية", "orig_lang": "ar", "year": 2025 }
+  },
+  {
+    "id": "14", "title": "الغريب: دراسة في الجهيمانية المهدوية", "author": "لطيفة الشعلان",
+    "full_title": "الغريب: دراسة في الجهيمانية المهدوية: المنطلقات الوجودية والسياقات التاريخية والاجتماعية لاقتحام المسجد الحرام (1979)",
+    "publisher": "دار جداول للنشر والترجمة", "year": 2026, "pages": 342, "cover_file": "thm-14.jpg",
+    "desc": "دراسة تقرأ تجربة جهيمان واقتحام المسجد الحرام عام 1979 من منظور علم النفس الوجودي، وتربطها بسياقاتها التاريخية والاجتماعية.",
+    "source_url": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%BA%D8%B1%D9%8A%D8%A8_%D8%AF%D8%B1%D8%A7%D8%B3%D8%A9_%D9%81%D9%8A_%D8%A7%D9%84%D8%AC%D9%87%D9%8A%D9%85%D8%A7%D9%86%D9%8A%D8%A9",
+    "pre": { "is_book": true, "cats": ["hist:الشرق الأوسط الحديث", "psy:المعنى والوجود"], "moods": ["عميق"], "topics": ["جهيمان", "اقتحام الحرم 1979", "التطرف"], "dif": "صعب", "len": "متوسط",
+      "author_ar": "لطيفة الشعلان", "author_en": "Latifa Al-Shaalan", "author_country": "السعودية", "orig_lang": "ar", "year": 2026 }
+  },
+  {
+    "id": "15", "title": "الفن الحديث وما حوله في المملكة العربية السعودية", "author": "عبد الرحمن إبراهيم السليمان",
+    "publisher": "سارت", "year": null, "pages": null, "cover_file": null,
+    "desc": "تأريخ لمسيرة الفنون البصرية في السعودية عبر ستة عقود: الروّاد والجماعات الفنية والتعليم الفني، ودور المرأة السعودية في الفن، وصولًا إلى المشهد المعاصر.",
+    "source_url": "https://sartsa.com/blog-post/192-matha-tnshr-mktb-sart",
+    "pre": { "is_book": true, "cats": ["hist:الشرق الأوسط الحديث", "rel:الهوية والثقافة"], "moods": [], "topics": ["الفن السعودي", "الفنون البصرية"], "dif": "متوسط", "len": null,
+      "author_ar": "عبد الرحمن إبراهيم السليمان", "author_en": "Abdulrahman Al-Soliman", "author_country": "السعودية", "orig_lang": "ar" }
+  }
+]
