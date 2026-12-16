@@ -22,6 +22,8 @@ async function pubSpines(ws,root){const ids=ws.map(w=>w.id).filter(id=>!pubAsked
     const t=document.createElement('div');t.innerHTML=spineHTML(W[id],b.classList.contains('lean'));const nb=t.firstElementChild;b.replaceWith(nb);nb.onclick=()=>pullBook(nb)});
   sampleSpines([...ch].filter(id=>!PUBSP[id]&&W[id]).map(id=>W[id]))}
 
+/* a name too long for its plate gets a smaller size (about half its size per letter), down to 11; past that it ends in «…» */
+const shNpFs=(T,t)=>{const x=Math.max(11,(T.nameplate.w-24)/(t.length*.5));return x<17.75?`;font-size:calc(var(--s) * ${x.toFixed(2)}px)`:''};
 const shName=()=>{const p=ACC&&PROF,n=p&&(p.display_name||p.username);return n?'مكتبة '+n:'مكتبتي'};
 /* sizes for a bookcase `w` pixels wide; heights are whole pixels so the pieces meet without a hairline */
 function shGeo(t,w){const S=SHELVES,T=S.themes[t],s=w/S.canvasWidth,r=Math.round,bay=S.bayHeight*s,tl=r(T.tileHeight*s);
@@ -38,7 +40,7 @@ const shW=el=>Math.max(200,Math.min(460,Math.floor((el&&el.clientWidth)||358)));
 function shCase(groups,t,w){const g=shGeo(t,w),T=g.T,rows=shRows(groups,SH_PER),mp=shPlateCSS(T);if(!rows.length)rows.push({b:[],end:0});
   const last=rows[rows.length-1],plate=(r,c)=>`<span class="tsh-mp${c||''}" style="${mp}">${esc(shPlateT(r))}</span>`;
   return`<div class="shf tsh" data-th="${t}" style="${shVars(g)}">
-    <div class="tsh-cr"><img src="/shelves/${t}/crown.webp" width="605" height="${T.crownHeight}" alt="" decoding="async"><span class="tsh-np" style="color:${T.nameplate.color}">${esc(shName())}</span></div>
+    <div class="tsh-cr"><img src="/shelves/${t}/crown.webp" width="605" height="${T.crownHeight}" alt="" decoding="async"><span class="tsh-np" dir="auto" style="color:${T.nameplate.color}${shNpFs(T,shName())}">${esc(shName())}</span></div>
     ${rows.map(r=>`<div class="tsh-r${r===last?' last':''}"><div class="shf-row">${r.b.map((w,j)=>spineHTML(w,j===r.b.length-1&&r.b.length>1&&r.b.length<SH_PER)).join('')}${r.b.length?'':'<span class="shf-empty">رفّك ينتظر أول كتاب</span>'}</div>${r.end&&r!==last?plate(r):''}</div>`).join('')}
     <div class="tsh-bt"><img src="/shelves/${t}/bottom.webp" width="605" height="${T.bottomHeight}" alt="" loading="lazy" decoding="async">${last.end?plate(last,' bt'):''}</div></div>`}
 /* the page can change width (rotating an iPad, the side panel): keep every size whole-pixel for the new width */

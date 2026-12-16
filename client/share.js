@@ -367,8 +367,10 @@ function bookRow(ctx,books,g,base,rtl,im){const avail=g.iw-12,maxH=g.bay-6,unit=
 /* the bookcase, `k` times the size it has on a 390 phone, its top-left at x0,y0 */
 function bookcase(ctx,d,im,x0,y0,k){const g=d.geo,rtl=d.rtl!==false,plates=[];ctx.save();ctx.translate(x0,y0);ctx.scale(k,k);
   if(im.crown)ctx.drawImage(im.crown,0,0,g.w,g.crH);
-  ctx.font=f(d.nameplate.text.length>13?9:g.s*17.75);ctx.fillStyle=d.nameplate.color;   /* a long name gets the smaller size */
-  ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction='rtl';
+  /* a long name gets the smaller size, and smaller still (down to 6.5) until it fits its plate; only then «…» */
+  {const t=d.nameplate.text;let fs=t.length>13?9:g.s*17.75;ctx.font=f(fs);while(fs>6.5&&ctx.measureText(t).width>g.np.w-14){fs-=.5;ctx.font=f(fs)}   /* -14: clear of the plate's ends */
+    ctx.direction=/[\u0600-\u06FF]/.test(t)?'rtl':'ltr'}
+  ctx.fillStyle=d.nameplate.color;ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.save();ctx.shadowColor='rgba(255,255,255,.35)';ctx.shadowOffsetY=1;ctx.fillText(ell(ctx,d.nameplate.text,g.np.w-8),g.np.x+g.np.w/2,g.np.y+g.np.h/2+1);ctx.restore();
   let y=g.crH-1;const rows=d.rows.length?d.rows:[{books:[],plate:null}];
   rows.forEach((r,i)=>{const last=i===rows.length-1,h=last?g.lastH:g.tlH;
