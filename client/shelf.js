@@ -34,15 +34,19 @@ function shRows(groups,per){const rows=[];groups.forEach(([label,ws])=>{for(let 
 const shPlateT=r=>r.label+' · '+kutub(r.n);
 const shPlateCSS=T=>{const m=T.monthPlate;return`background:${m.background};color:${m.color}${m.border?';border:1px solid '+m.border:''}`};
 const shF=x=>+x.toFixed(1);
-function shVars(g){return`--bw:${g.w}px;--s:${g.s.toFixed(4)};--crh:${g.crH}px;--tlh:${g.tlH}px;--lsh:${g.lastH}px;--bth:${g.btH}px;--il:${shF(g.il)}px;--iw:${shF(g.iw)}px;--rh:${shF(g.bay)}px;--pb:${shF(g.tlH-g.bay-2)}px;--mpy:${shF(g.mpY)}px;--npx:${shF(g.np.x)}px;--npy:${shF(g.np.y)}px;--npw:${shF(g.np.w)}px;--nph:${shF(g.np.h)}px;--tile:url(/shelves/${g.t}/tile.webp)`}
+/* a shelf picture's link, with the pictures' version: the service worker keeps versioned files on the phone */
+const shSrc=(t,p)=>`/shelves/${t}/${p}.webp?v=${(window.BOOKLY_V||{}).shelves||1}`;
+/* opened with no network before the pictures were ever saved: draw the shelf again once the network is back */
+addEventListener('online',()=>{if(route.cur==='library'&&ltab==='shelf'&&[...document.querySelectorAll('.tsh img')].some(i=>i.complete&&!i.naturalWidth))render(true)});
+function shVars(g){return`--bw:${g.w}px;--s:${g.s.toFixed(4)};--crh:${g.crH}px;--tlh:${g.tlH}px;--lsh:${g.lastH}px;--bth:${g.btH}px;--il:${shF(g.il)}px;--iw:${shF(g.iw)}px;--rh:${shF(g.bay)}px;--pb:${shF(g.tlH-g.bay-2)}px;--mpy:${shF(g.mpY)}px;--npx:${shF(g.np.x)}px;--npy:${shF(g.np.y)}px;--npw:${shF(g.np.w)}px;--nph:${shF(g.np.h)}px;--tile:url(${shSrc(g.t,'tile')})`}
 /* as wide as the content, at most 460, centred */
 const shW=el=>Math.max(200,Math.min(460,Math.floor((el&&el.clientWidth)||358)));
 function shCase(groups,t,w){const g=shGeo(t,w),T=g.T,rows=shRows(groups,SH_PER),mp=shPlateCSS(T);if(!rows.length)rows.push({b:[],end:0});
   const last=rows[rows.length-1],plate=(r,c)=>`<span class="tsh-mp${c||''}" style="${mp}">${esc(shPlateT(r))}</span>`;
   return`<div class="shf tsh" data-th="${t}" style="${shVars(g)}">
-    <div class="tsh-cr"><img src="/shelves/${t}/crown.webp" width="605" height="${T.crownHeight}" alt="" decoding="async"><span class="tsh-np" dir="auto" style="color:${T.nameplate.color}${shNpFs(T,shName())}">${esc(shName())}</span></div>
+    <div class="tsh-cr"><img src="${shSrc(t,'crown')}" width="605" height="${T.crownHeight}" alt="" decoding="async"><span class="tsh-np" dir="auto" style="color:${T.nameplate.color}${shNpFs(T,shName())}">${esc(shName())}</span></div>
     ${rows.map(r=>`<div class="tsh-r${r===last?' last':''}"><div class="shf-row">${r.b.map((w,j)=>spineHTML(w,j===r.b.length-1&&r.b.length>1&&r.b.length<SH_PER)).join('')}${r.b.length?'':'<span class="shf-empty">رفّك ينتظر أول كتاب</span>'}</div>${r.end&&r!==last?plate(r):''}</div>`).join('')}
-    <div class="tsh-bt"><img src="/shelves/${t}/bottom.webp" width="605" height="${T.bottomHeight}" alt="" loading="lazy" decoding="async">${last.end?plate(last,' bt'):''}</div></div>`}
+    <div class="tsh-bt"><img src="${shSrc(t,'bottom')}" width="605" height="${T.bottomHeight}" alt="" loading="lazy" decoding="async">${last.end?plate(last,' bt'):''}</div></div>`}
 /* the page can change width (rotating an iPad, the side panel): keep every size whole-pixel for the new width */
 let shRO=null;
 function shWatch(lb){if(!window.ResizeObserver)return;if(shRO)shRO.disconnect();let lw=lb.clientWidth;
@@ -53,7 +57,7 @@ function shWatch(lb){if(!window.ResizeObserver)return;if(shRO)shRO.disconnect();
 const BRUSH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 14.5 4 20"/><path d="M14 4.5c2-1.5 4.6-1 5.5 1s-.5 4-3 6l-4 3.5-3-3z"/></svg>';
 function shPick(){let sel=shTheme();
   openSheet(shHead('ثيمة رفّك')+`<p class="th-sub">تقدر تعاين أي ثيمة على رفك</p>
-    <div class="th-g" role="radiogroup" aria-label="ثيمة رفّك">${SH_T.map(([k,n])=>`<button type="button" class="th-o" role="radio" data-th="${k}" aria-checked="${k===sel}"><span class="th-im"><img src="/shelves/${k}/thumb.webp" alt="" decoding="async"></span><span>${n}</span><i class="th-bd${k==='wood'?'':' pro'}">${k==='wood'?'مجاني':'برو'}</i></button>`).join('')}</div>
+    <div class="th-g" role="radiogroup" aria-label="ثيمة رفّك">${SH_T.map(([k,n])=>`<button type="button" class="th-o" role="radio" data-th="${k}" aria-checked="${k===sel}"><span class="th-im"><img src="${shSrc(k,'thumb')}" alt="" decoding="async"></span><span>${n}</span><i class="th-bd${k==='wood'?'':' pro'}">${k==='wood'?'مجاني':'برو'}</i></button>`).join('')}</div>
     <button class="btn pri wide" id="thOk">طبّق على رفّي</button><p class="auth-msg" id="thMsg" role="alert"></p>`);
   const g=$('sheetIn').querySelector('.th-g');
   g.onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;sel=b.dataset.th;g.querySelectorAll('[data-th]').forEach(x=>x.setAttribute('aria-checked',x===b))};

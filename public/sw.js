@@ -1,7 +1,8 @@
 /* Booksle service worker: makes the home-screen app open at once.
    - The page itself: from the network first, so every launch gets the latest version; the saved copy is used when
      offline or when the network takes longer than 2.5s.
-   - Files whose name carries a version (app.js?v=, /_next/static, /api/catalog?v=, covers, icons?v=): saved once, served
+   - Files whose name carries a version (app.js?v=, /_next/static, /api/catalog?v=, covers, icons?v=, the shelf pictures
+     /shelves/…?v=): saved once, served
      from the phone after that.
    - Everything else (sign-in, the reading partner, reviews, messages, other sites) always goes to the network. */
 const V = 'booksle-v4'; // bump to drop everything saved by older versions
@@ -20,6 +21,7 @@ const versioned = (u) =>
   u.pathname.startsWith('/_next/static/') || u.pathname.startsWith('/covers/') || u.pathname.startsWith('/vendor/') ||
   (/^\/(app|reveal|share|impw)\.js$/.test(u.pathname) && u.searchParams.has('v')) ||
   (u.pathname === '/api/catalog' && u.searchParams.has('v')) ||
+  (u.pathname.startsWith('/shelves/') && u.searchParams.has('v')) ||
   (/^\/(icon\.svg|icon-\d+\.png|apple-icon\.png)$/.test(u.pathname) && u.searchParams.has('v'));
 
 self.addEventListener('fetch', (e) => {
@@ -68,7 +70,7 @@ self.addEventListener('fetch', (e) => {
       if (res.ok) {
         // keep one saved version of the catalog (of each of its parts: ?part=more is the second file) and of each app
         // script, not one per update
-        if (u.pathname === '/api/catalog' || /^\/(app|reveal|share|impw)\.js$/.test(u.pathname))
+        if (u.pathname === '/api/catalog' || u.pathname.startsWith('/shelves/') || /^\/(app|reveal|share|impw)\.js$/.test(u.pathname))
           for (const k of await c.keys()) { const o = new URL(k.url); if (o.pathname === u.pathname && o.searchParams.get('part') === u.searchParams.get('part')) await c.delete(k); }
         await c.put(r, res.clone());
       }

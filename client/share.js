@@ -466,7 +466,7 @@ async function openLib(o,ui){
     <button type="button" class="btn pri wide shc-save" id="shcSave">${DL}حفظ الصورة</button>
     <div class="shc-go ic"><button type="button" data-go="ig"><span>${IG}</span><b id="shcIg">ستوري إنستقرام</b></button><button type="button" data-go="tt"><span>${TT}</span><b>تيك توك</b></button><button type="button" id="shlLink"><span>${LINK}</span><b>رابط مكتبتي</b></button><button type="button" data-go="more"><span>${MOREI}</span><b>المزيد</b></button></div></div>`);
   const cv=document.getElementById('shcC'),box=document.getElementById('sheetIn');let d=o.make(st);
-  const t0=d.theme,im={sp:{}};[im.crown,im.tile,im.bottom,im.avatar]=await Promise.all(['crown','tile','bottom'].map(p=>load(`/shelves/${t0}/${p}.webp`)).concat(load(d.avatar)));
+  const t0=d.theme,im={sp:{}};[im.crown,im.tile,im.bottom,im.avatar]=await Promise.all(['crown','tile','bottom'].map(p=>load(`/shelves/${t0}/${p}.webp?v=${(window.BOOKLY_V||{}).shelves||1}`)).concat(load(d.avatar)));
   const photos=async x=>{await Promise.all(x.rows.flatMap(r=>r.books).filter(b=>b.sp&&!(b.sp.u in im.sp)).map(async b=>{im.sp[b.sp.u]=await load(b.sp.u)}))};
   const lookBtn=k=>box.querySelector(`[data-look="${k}"]`),setLook=k=>{st.look=k;box.querySelectorAll('[data-look]').forEach(x=>{x.setAttribute('aria-pressed',x.dataset.look===k);x.setAttribute('aria-checked',x.dataset.look===k)})};
   let seq=0;const draw=async()=>{const me=++seq;d=o.make(st);

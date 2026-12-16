@@ -49,6 +49,12 @@ for (const f of files) {
   out[f + '.en'] = createHash('sha1').update(en).digest('hex').slice(0, 10);
   console.log(`client/${f}.js ${(Buffer.byteLength(src) / 1024).toFixed(1)}KB → public/${f}.js ${(Buffer.byteLength(code) / 1024).toFixed(1)}KB`);
 }
+// The shelf pictures (public/shelves) get one version for the lot: their links carry it, so the service worker can keep
+// them on the phone (the shelf then draws with no network) and a changed picture reaches everyone.
+{ const { readdir } = await import('node:fs/promises'); const h = createHash('sha1');
+  for (const t of (await readdir('public/shelves', { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name).sort())
+    for (const f of (await readdir(`public/shelves/${t}`)).sort()) { h.update(`${t}/${f}`); h.update(await readFile(`public/shelves/${t}/${f}`)); }
+  out.shelves = h.digest('hex').slice(0, 10); }
 await writeFile('lib/assets.json', JSON.stringify(out) + '\n');
 await mkdir('.i18n', { recursive: true });
 await writeFile('.i18n/todo.json', JSON.stringify(TODO, null, 1) + '\n');
