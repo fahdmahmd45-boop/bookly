@@ -383,7 +383,7 @@ const caseH=d=>{const g=d.geo,r=Math.max(1,d.rows.length);return g.crH+(r-1)*(g.
 /* «جدار الثيمة»: a wall in the theme's own colours (from its name plate), the case standing on a floor */
 const WALL={wood:{bg:'#e8d3a2',ink:'#3d2a0c',mut:'#7a5a28',floor:'#d6bc84'},najdi:{bg:'#efe2c8',ink:'#4a3220',mut:'#8a6c4c',floor:'#e2d0ae'},
   hijazi:{bg:'#1f4d41',ink:'#f1e9d6',mut:'#c9b98f',floor:'#173c33'},south:{bg:'#f8f5ee',ink:'#1b1b1b',mut:'#6f6c66',floor:'#ebe5d8'},
-  north:{bg:'#5a1712',ink:'#efe6d6',mut:'#d9b9a6',floor:'#45110d'}};
+  north:{bg:'#5a1712',ink:'#efe6d6',mut:'#d9b9a6',floor:'#45110d'},east:{bg:'#3b2418',ink:'#f1e7d6',mut:'#cdb79a',floor:'#2c1a11'}};
 const LOOKS_LIB=[['glow','داكن'],['wall','جدار الثيمة'],['top','أفضل ٣']];
 /* a soft oval shadow (w×h, blurred by b) centred on cx,cy */
 function floorShadow(ctx,cx,cy,w,h,b,a=.28){ctx.save();ctx.translate(cx,cy);ctx.scale(1,(h/2+b)/(w/2+b));const r=w/2+b,g=ctx.createRadialGradient(0,0,0,0,0,r);

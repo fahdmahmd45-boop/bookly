@@ -683,8 +683,6 @@ img.av{object-fit:cover;background:var(--soft);padding:0}
 .th-im img{width:100%;height:auto;max-height:100%;object-fit:contain;object-position:bottom}
 .th-bd{position:absolute;top:8px;inset-inline-end:8px;font-style:normal;font-size:12px;padding:1px 7px;border-radius:6px;background:var(--line);color:var(--mut)}
 .th-bd.pro{background:var(--acc2);color:var(--acc-ink)}
-.th-o.soon{color:var(--mut);cursor:default}
-.th-arch{width:84%;height:196px;border-radius:42px 42px 4px 4px;border:2px dashed var(--line);display:grid;place-items:center;font-size:13px;color:var(--mut)}
 .shf-row{position:absolute;left:var(--il);width:var(--iw);bottom:var(--pb);height:var(--rh);display:flex;align-items:flex-end;gap:1px;padding:0 6px}
 .tsh-r.last .shf-row{bottom:-3px}
 .shf-b{flex:0 1 auto;min-width:0;width:calc(100% / 10.7 * var(--w));height:calc((var(--rh) - 6px) * var(--hf));position:relative;border:0;padding:0;cursor:pointer;border-radius:2px 2px 1px 1px;
