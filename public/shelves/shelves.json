@@ -89,6 +89,23 @@
     "background": "#efe6d6",
     "border": "#b8312a"
    }
+  },
+  "east": {
+   "crownHeight": 281,
+   "tileHeight": 201,
+   "bottomHeight": 458,
+   "nameplate": {
+    "x": 246,
+    "y": 222,
+    "w": 114,
+    "h": 40,
+    "color": "#4a2e1c"
+   },
+   "monthPlate": {
+    "color": "#4a2e1c",
+    "background": "#f3ead8",
+    "border": "#b08a5a"
+   }
   }
  }
 }

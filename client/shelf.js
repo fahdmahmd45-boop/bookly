@@ -1,9 +1,9 @@
 /* ================= «رفّي» themes: the shelf as a real bookcase (crown, one tile per row, cabinet) =================
    Images in public/shelves/<theme>/, measurements in public/shelves/shelves.json (pixels at the 605 source width; the
    build inlines that file here as SHELVES). Every theme shares the same inside of a row, so books are the same size in all
-   five. wood is free and the default; the regional ones come with Pro (checked again in the database). */
+   of them. wood is free and the default; the regional ones come with Pro (checked again in the database). */
 /*@SHELVES@*/
-const SH_T=[['wood','خشبي'],['najdi','نجدي'],['hijazi','حجازي'],['south','جنوبي'],['north','شمالي']],SH_N=Object.fromEntries(SH_T),SH_PER=10;
+const SH_T=[['wood','خشبي'],['najdi','نجدي'],['hijazi','حجازي'],['south','جنوبي'],['north','شمالي'],['east','شرقي']],SH_N=Object.fromEntries(SH_T),SH_PER=10;
 let shPrev=null;   /* a Pro theme a non-Pro reader is trying on: shown on their shelf, never saved */
 const shOk=t=>t==='wood'||!!(ACC&&PROF&&PROF.is_pro);
 function shSaved(){let t;if(ACC)t=PROF&&PROF.shelf_theme;else try{t=localStorage.getItem('bookly-shelf')}catch(e){}return SHELVES.themes[t]&&shOk(t)?t:'wood'}
@@ -13,7 +13,7 @@ const shTheme=()=>shPrev||shSaved();
 let PUBSP={};try{const c=JSON.parse(localStorage.getItem('bookly-pubsp')||'null');if(c&&Date.now()-c.t<864e5&&c.m)PUBSP=c.m}catch(e){}
 const pubAsked=new Set();
 async function pubSpines(ws,root){const ids=ws.map(w=>w.id).filter(id=>!pubAsked.has(id));if(!ids.length||!SA()||!SA().sharedSpines)return;ids.forEach(id=>pubAsked.add(id));
-  let rows;try{rows=await SA().sharedSpines(ids)}catch(e){ids.forEach(id=>pubAsked.delete(id));return}
+  let rows;try{rows=(await SA().sharedSpines(ids))||[]}catch(e){ids.forEach(id=>pubAsked.delete(id));return}
   const got=new Map(rows.map(r=>[r.id,{u:r.u,a:+(+r.a).toFixed(3)}])),ch=new Set();
   ids.forEach(id=>{const n=got.get(id),o=PUBSP[id];if(n&&(!o||o.u!==n.u||o.a!==n.a)){PUBSP[id]=n;ch.add(id)}else if(!n&&o){delete PUBSP[id];ch.add(id)}});
   if(!ch.size)return;try{localStorage.setItem('bookly-pubsp',JSON.stringify({t:Date.now(),m:PUBSP}))}catch(e){}
@@ -47,12 +47,11 @@ function shWatch(lb){if(!window.ResizeObserver)return;if(shRO)shRO.disconnect();
   shRO=new ResizeObserver(()=>{if(!lb.isConnected){shRO.disconnect();return}if(lb.clientWidth===lw)return;lw=lb.clientWidth;
     lb.querySelectorAll('.tsh').forEach(el=>{el.style.cssText=shVars(shGeo(el.dataset.th,shW(lb)))})});shRO.observe(lb)}
 
-/* «ثيمة الرف: …» → the picker: five themes, try any on your shelf, «شرقي» coming */
+/* «ثيمة الرف: …» → the picker: the six themes (wood free, the regions with Pro); try any on your shelf */
 const BRUSH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 14.5 4 20"/><path d="M14 4.5c2-1.5 4.6-1 5.5 1s-.5 4-3 6l-4 3.5-3-3z"/></svg>';
 function shPick(){let sel=shTheme();
   openSheet(shHead('ثيمة رفّك')+`<p class="th-sub">تقدر تعاين أي ثيمة على رفك</p>
-    <div class="th-g" role="radiogroup" aria-label="ثيمة رفّك">${SH_T.map(([k,n])=>`<button type="button" class="th-o" role="radio" data-th="${k}" aria-checked="${k===sel}"><span class="th-im"><img src="/shelves/${k}/thumb.webp" alt="" decoding="async"></span><span>${n}</span><i class="th-bd${k==='wood'?'':' pro'}">${k==='wood'?'مجاني':'برو'}</i></button>`).join('')}
-      <button type="button" class="th-o soon" disabled aria-disabled="true"><span class="th-im"><span class="th-arch">قريباً</span></span><span>شرقي</span><i class="th-bd">قريباً</i></button></div>
+    <div class="th-g" role="radiogroup" aria-label="ثيمة رفّك">${SH_T.map(([k,n])=>`<button type="button" class="th-o" role="radio" data-th="${k}" aria-checked="${k===sel}"><span class="th-im"><img src="/shelves/${k}/thumb.webp" alt="" decoding="async"></span><span>${n}</span><i class="th-bd${k==='wood'?'':' pro'}">${k==='wood'?'مجاني':'برو'}</i></button>`).join('')}</div>
     <button class="btn pri wide" id="thOk">طبّق على رفّي</button><p class="auth-msg" id="thMsg" role="alert"></p>`);
   const g=$('sheetIn').querySelector('.th-g');
   g.onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;sel=b.dataset.th;g.querySelectorAll('[data-th]').forEach(x=>x.setAttribute('aria-checked',x===b))};
