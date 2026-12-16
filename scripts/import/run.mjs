@@ -17,6 +17,7 @@ import { aseerFileBooks } from './adapters/aseerfile.mjs';
 import { rawnqFileBooks } from './adapters/rawnqfile.mjs';
 import { adabFileBooks } from './adapters/adabfile.mjs';
 import { amaabFileBooks } from './adapters/amaabfile.mjs';
+import { thmanyahFileBooks, pickFileBooks } from './adapters/thmanyahfile.mjs';
 import { readFile } from 'node:fs/promises';
 import { sallaApiProducts } from './adapters/salla-api.mjs';
 /* Arabic text from the model must be Arabic: no Cyrillic/Hebrew/CJK letters, no Latin glued to Arabic letters
@@ -38,6 +39,8 @@ const SOURCES = {
   rawnq: { kind: 'rawnqfile', name: 'رونق الحياة (من ملفات data/rawnq)' },
   adab: { kind: 'adabfile', name: 'دار الأدب العربي (من ملف data/adab)' },
   amaab: { kind: 'amaabfile', name: 'عماباد (من ملف data/amaab)' },
+  thm: { kind: 'thmanyahfile', name: 'إصدارات سعودية من قائمة ثمانية (من ملف data/thmanyah)' },
+  pick: { kind: 'pickfile', name: 'كتب مختارة بطلب (من ملفات data/picks)' },
   gb: { kind: 'gbooks', name: 'Google Books' }
 };
 const args = Object.fromEntries(process.argv.slice(3).map((a, i, all) => a.startsWith('--') ? [a.slice(2), all[i + 1] && !all[i + 1].startsWith('--') ? all[i + 1] : true] : null).filter(Boolean));
@@ -47,7 +50,7 @@ const LIMIT = Number(args.limit || 200);
 // a book file can learn ISBNs after its books were crawled (looked up later in library and publisher catalogues):
 // books from it that are still waiting to be imported take the file's ISBN, so promote matches them by ISBN too
 async function refreshIsbns(key) {
-  const files = { goodreadsfile: goodreadsFileBooks, diwanfile: diwanFileBooks, aseerfile: aseerFileBooks, rawnqfile: rawnqFileBooks, adabfile: adabFileBooks, amaabfile: amaabFileBooks, jarirfile: jarirFileBooks };
+  const files = { goodreadsfile: goodreadsFileBooks, diwanfile: diwanFileBooks, aseerfile: aseerFileBooks, rawnqfile: rawnqFileBooks, adabfile: adabFileBooks, amaabfile: amaabFileBooks, thmanyahfile: thmanyahFileBooks, pickfile: pickFileBooks, jarirfile: jarirFileBooks };
   const feed = files[SOURCES[key]?.kind];
   if (!feed) return;
   const waiting = await dbAll(`import_items?select=id,source_id,raw&source=eq.${key}&status=in.(enriched,promoting)&isbn13=is.null&order=id`);
@@ -74,7 +77,7 @@ async function crawl(key) {
   const feeds = {
     sallaapi: () => sallaApiProducts(src.base, { ...opt, first: src.first || [] }), salla: () => sallaProducts(src.base, opt),
     jarirfile: () => jarirFileBooks(opt), goodreadsfile: () => goodreadsFileBooks(opt), diwanfile: () => diwanFileBooks(opt),
-    aseerfile: () => aseerFileBooks(opt), rawnqfile: () => rawnqFileBooks(opt), adabfile: () => adabFileBooks(opt), amaabfile: () => amaabFileBooks(opt), jarir: () => jarirBooks(opt), gbooks: () => gbBooks(opt)
+    aseerfile: () => aseerFileBooks(opt), rawnqfile: () => rawnqFileBooks(opt), adabfile: () => adabFileBooks(opt), amaabfile: () => amaabFileBooks(opt), thmanyahfile: () => thmanyahFileBooks(opt), pickfile: () => pickFileBooks(opt), jarir: () => jarirBooks(opt), gbooks: () => gbBooks(opt)
   };
   const feed = (feeds[src.kind] || (() => olBooks(opt)))();
   for await (const p of feed) {
@@ -116,9 +119,11 @@ async function findIsbn(title, author) {
   return null;
 }
 
-async function enrich() {
-  // PostgREST caps one response at 1000 rows, so page through and then apply our own limit.
-  const items = (await dbAll('import_items?select=*&status=eq.new&order=id')).slice(0, LIMIT);
+async function enrich(only) {
+  // PostgREST caps one response at 1000 rows, so page through and then apply our own limit. `only`: just these
+  // sources' books (a files run), so a short new file is not stuck behind a long queue from another source
+  const from = only && only.length ? `&source=in.(${only.map(encodeURIComponent).join(',')})` : '';
+  const items = (await dbAll(`import_items?select=*&status=eq.new${from}&order=id`)).slice(0, LIMIT);
   log(`enrich: ${items.length} items`);
   for (const it of items) {
     const patch = { status: 'enriched', updated_at: new Date().toISOString() };
@@ -523,7 +528,7 @@ try {
   else if (cmd === 'promote') await promote();
   else if (cmd === 'match-test') await matchTest();
   else if (cmd === 'covers') await (await import('./covercheck.mjs')).checkCovers();
-  else if (cmd === 'files') { for (const s of sources) { await crawl(s); await refreshIsbns(s); } await enrich(); await promote(); }   // books that come with their own file: crawl + free ISBN lookup + import, no cover review by a model
+  else if (cmd === 'files') { for (const s of sources) { await crawl(s); await refreshIsbns(s); } await enrich(sources); await promote(); }   // books that come with their own file: crawl + free ISBN lookup + import, no cover review by a model
   else if (cmd === 'descs') await (await import('./descs.mjs')).fillDescs(Number(args.limit) || 200);
   else if (cmd === 'dedupe') { log('dedupe by model is switched off: it merged different books by the same author'); }
   else if (cmd === 'all') { for (const s of sources) { try { await crawl(s); } catch (e) { log(`crawl ${s} failed: ${e.message}`); } } await enrich(); if (process.env.ANTHROPIC_API_KEY || process.env.OPENAI_API_KEY) { await promote(); await (await import('./covercheck.mjs')).checkCovers(); } else log('ANTHROPIC_API_KEY missing: skipped promote');
