@@ -201,6 +201,39 @@ function run() {
         return (data || []).map((r) => ({ id: r.work_id as string, u: sb.storage.from('spines').getPublicUrl(r.path as string).data.publicUrl, a: r.aspect as number }));
       },
       spineUrl(path: string) { return sb.storage.from('spines').getPublicUrl(path).data.publicUrl; },
+      // A reader's photo of a cover the catalogue lacks: <user>/<work>-<lang>-<time>.jpg in 'cover-suggestions'. The reader
+      // sees it at once; it becomes the edition's cover for everyone once an admin approves it (suggest_cover / admin_cover).
+      async suggestCover(workId: string, lang: string, blob: Blob) {
+        const u = await current(); if (!u) throw new Error('auth');
+        const l = lang === 'en' ? 'en' : 'ar', safe = workId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80), pre = `${safe}-${l}-`;
+        const path = `${u.id}/${pre}${Date.now().toString(36)}.jpg`;
+        const { error } = await sb.storage.from('cover-suggestions').upload(path, blob, { contentType: 'image/jpeg', upsert: false, cacheControl: '31536000' });
+        if (error) throw error;
+        const { error: e2 } = await sb.rpc('suggest_cover', { p_work: workId, p_lang: l, p_path: path });
+        if (e2) { await sb.storage.from('cover-suggestions').remove([path]); throw e2; }
+        const { data: old } = await sb.storage.from('cover-suggestions').list(u.id, { limit: 100, search: pre });
+        const stale = (old || []).filter((f) => f.name.startsWith(pre)).map((f) => `${u.id}/${f.name}`).filter((p) => p !== path);
+        if (stale.length) await sb.storage.from('cover-suggestions').remove(stale);
+        return sb.storage.from('cover-suggestions').getPublicUrl(path).data.publicUrl;
+      },
+      async unsuggestCover(workId: string, lang: string) {
+        const u = await current(); if (!u) return;
+        const l = lang === 'en' ? 'en' : 'ar';
+        const { error } = await sb.rpc('unsuggest_cover', { p_work: workId, p_lang: l });
+        if (error) throw error;
+        const safe = workId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80), pre = `${safe}-${l}-`;
+        const { data: files } = await sb.storage.from('cover-suggestions').list(u.id, { limit: 100, search: pre });
+        const mine = (files || []).filter((f) => f.name.startsWith(pre)).map((f) => `${u.id}/${f.name}`);
+        if (mine.length) await sb.storage.from('cover-suggestions').remove(mine);   // an approved cover's file stays: the storage rule keeps it
+      },
+      // the reader's own cover photos, whatever their review state
+      async myCovers() {
+        const u = await current(); if (!u) return [];
+        const { data, error } = await sb.from('cover_suggestions').select('work_id,lang,path,status').eq('user_id', u.id).limit(500);
+        if (error) throw error;
+        return (data || []).map((r) => ({ id: r.work_id as string, l: r.lang as string, st: r.status as string, u: sb.storage.from('cover-suggestions').getPublicUrl(r.path as string).data.publicUrl }));
+      },
+      coverSugUrl(path: string) { return sb.storage.from('cover-suggestions').getPublicUrl(path).data.publicUrl; },
       async removeSpine(workId: string) {
         const u = await current(); if (!u) return;
         const safe = workId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);

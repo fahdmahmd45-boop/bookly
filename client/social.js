@@ -35,7 +35,7 @@ const MON=['يناير','فبراير','مارس','أبريل','مايو','يو�
 
 /* callers that ask while a load is on its way share it (launch used to fetch the profile 3 times) */
 function loadProfile(){if(!ACC||!SA())return Promise.resolve();return loadProfile.p||(loadProfile.p=loadProfile1().finally(()=>{loadProfile.p=null}))}
-async function loadProfile1(){if(!ACC||!SA())return;try{const was=JSON.stringify(PROF);PROF=await SA().me();if(PROF){profCache.set(PROF);if(ACC)ACC.pl=true;rmFlush()}if(route.cur!=='u'&&JSON.stringify(PROF)!==was)render(true)}catch(e){}}
+async function loadProfile1(){if(!ACC||!SA())return;loadMyCovers();try{const was=JSON.stringify(PROF);PROF=await SA().me();if(PROF){profCache.set(PROF);if(ACC)ACC.pl=true;rmFlush()}if(route.cur!=='u'&&JSON.stringify(PROF)!==was)render(true)}catch(e){}}
 // Pro mark (spec 4E): one shared mark after a reader's name, wherever a name is shown. is_pro is set by an admin only.
 const PRO='<svg viewBox="0 0 16 16" class="pro" role="img" aria-label="Pro"><circle cx="8" cy="8" r="8"/><path d="M4 3h8v10l-4-2.8L4 13z"/></svg>';
 const BUGI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2"/><circle cx="12" cy="16.8" r=".6" style="fill:currentColor"/></svg>';
@@ -664,6 +664,29 @@ function bookPickSheet(){if(!ACC){accountSheet('signin');return}if(!needUser(()=
   $('bpl').onclick=e=>{const b=e.target.closest('[data-w]');if(b)reviewSheet(b.dataset.w)};
   $('bpr').onclick=()=>requestSheet($('bpq').value.trim())}
 
+/* ---------- a cover for an edition the catalogue has none for ----------
+   The reader photographs it (the same camera and cut as a requested book's cover); it shows for them at once and
+   waits for an admin before it becomes the edition's cover for everyone. Only editions without a cover (cvSugHTML). */
+async function loadMyCovers(){if(!ACC||!SA()||!SA().myCovers)return;const me=ACC.id;let rows;try{rows=await SA().myCovers()}catch(e){return}
+  if(!ACC||ACC.id!==me)return;const was=JSON.stringify(MYCV);MYCV={};rows.forEach(r=>{MYCV[r.id+':'+r.l]={u:r.u,st:r.st}});cvSave();
+  if(JSON.stringify(MYCV)!==was)rmRefresh()}
+function coverSuggest(id,lang){const w=W[id];if(!w)return;
+  if(!ACC||!SA()||!SA().suggestCover){toast('سجّل دخول عشان تضيف غلاف');accountSheet('signin');return}
+  const k=id+':'+lang,mine=myCv(id,lang);
+  const shoot=()=>{
+    const done=async img=>{const b=await shrinkCover(img);if(!b||b.size>2e6){toast('ما قدرنا نقرأ الصورة، جرّب ثانية');closeSheet();return}
+      let u;try{u=await SA().suggestCover(id,lang,b)}catch(e){toast(/has_cover/.test(e&&e.message||'')?'هالنسخة صار لها غلاف':'ما قدرنا نحفظ الصورة. تأكد من النت وجرّب مرة ثانية.');closeSheet();rmRefresh();return}
+      MYCV[k]={u,st:'pending'};cvSave();closeSheet();toast('حطّينا الغلاف لك، ووصلنا للمراجعة');rmRefresh()};
+    /* the camera first; once it failed on this visit the button opens the photo library */
+    const back=m=>{if(m){coverSuggest.noCam=1;toast(m)}closeSheet()};
+    if(coverSuggest.noCam)ccPick(f=>coverCropSheet(f,done,back));else coverCam(done,back)};
+  if(!mine)return shoot();
+  openSheet(shHead('صورة الغلاف')+`<p class="sub">${mine.st==='approved'?'اعتمدناها، وصارت غلاف هالنسخة للكل.':mine.st==='rejected'?'ما اعتمدناها للكل، وتطلع لك أنت بس.':'تطلع لك أنت، ونعتمدها للكل بعد المراجعة.'}</p>
+    <button class="btn acc wide" id="cvNew">${CAM}صوّر من جديد</button>${mine.st==='approved'?'':'<button class="btn wide ghost-danger" id="cvDel" style="margin-top:10px">شيل صورتي</button>'}`);
+  $('cvNew').onclick=shoot;const d=$('cvDel');
+  if(d)d.onclick=async()=>{d.disabled=true;try{await SA().unsuggestCover(id,lang)}catch(e){d.disabled=false;toast('ما قدرنا. تأكد من النت وجرّب مرة ثانية.');return}
+    delete MYCV[k];cvSave();closeSheet();toast('شلنا صورتك');rmRefresh()}}
+
 /* ---------- ask for a book that isn't in the catalogue (a person checks it before it goes in) ---------- */
 /* request a book: title required; author, ISBN (typed or scanned), a cover photo and a note are optional */
 async function shrinkCover(file){try{const bm=await createImageBitmap(file),k=Math.min(1,1200/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
@@ -1115,10 +1138,15 @@ async function admReload(){let q=null;try{q=await SA().rpc('admin_queue')}catch(
 /* Switching tabs used to rebuild the whole page and ask the server again: the page went blank for 0.2 s and jumped.
    The queue from opening the page is kept; a tab switch only redraws the tabs and the list under them. */
 function admDraw(){const tab=adminPage.tab,q=adminPage.q,tt=$('admT'),v=$('admB');if(!q||!tt||!v)return;
-  const rq=q.requests||[],rv=q.reviews||[],dm=q.messages||[],spq=q.spines||[];
+  const rq=q.requests||[],rv=q.reviews||[],dm=q.messages||[],spq=q.spines||[],cvq=q.covers||[];
   const catOpts=CATS.map(([k,n,ss])=>`<optgroup label="${esc(n)}">${ss.map(x=>`<option value="${k}:${esc(x)}">${esc(x)}</option>`).join('')}</optgroup>`).join('');
-  tt.innerHTML=`<button data-at="req" aria-pressed="${tab==='req'}">طلبات الكتب ${rq.length?'('+num(rq.length)+')':''}</button><button data-at="rv" aria-pressed="${tab==='rv'}">المراجعات ${rv.length?'('+num(rv.length)+')':''}</button><button data-at="dm" aria-pressed="${tab==='dm'}">الرسائل ${dm.length?'('+num(dm.length)+')':''}</button><button data-at="sp" aria-pressed="${tab==='sp'}">الكعوب ${spq.length?'('+num(spq.length)+')':''}</button><button data-at="ai" aria-pressed="${tab==='ai'}">استهلاك الذكاء</button>`;
-  v.innerHTML=`${tab==='ai'?'<div id="aiRep"><div class="up-load"><i></i></div></div>':tab==='sp'?(spq.length?spq.map(x=>{const w=W[x.work_id],ed=w?edOf(w):null;
+  tt.innerHTML=`<button data-at="req" aria-pressed="${tab==='req'}">طلبات الكتب ${rq.length?'('+num(rq.length)+')':''}</button><button data-at="rv" aria-pressed="${tab==='rv'}">المراجعات ${rv.length?'('+num(rv.length)+')':''}</button><button data-at="dm" aria-pressed="${tab==='dm'}">الرسائل ${dm.length?'('+num(dm.length)+')':''}</button><button data-at="sp" aria-pressed="${tab==='sp'}">الكعوب ${spq.length?'('+num(spq.length)+')':''}</button><button data-at="cv" aria-pressed="${tab==='cv'}">الأغلفة ${cvq.length?'('+num(cvq.length)+')':''}</button><button data-at="ai" aria-pressed="${tab==='ai'}">استهلاك الذكاء</button>`;
+  v.innerHTML=`${tab==='ai'?'<div id="aiRep"><div class="up-load"><i></i></div></div>':tab==='cv'?(cvq.length?cvq.map(x=>{const w=W[x.work_id];
+      /* a cover a reader photographed for an edition that has none */
+      return `<div class="adm-c" data-cv="${x.id}"><div class="adm-h"><b dir="auto">${esc(x.title||x.work_id)}</b><small>${w?esc(aName(w,x.lang))+' · ':''}${x.publisher?esc(x.publisher)+' · ':''}${x.lang==='en'?'النسخة الإنجليزية':'النسخة العربية'} · صوّره <bdi dir="ltr">@${esc(x.username)}</bdi> · ${dShort(x.created_at)}</small></div>
+        <div class="adm-spc"><figure><a href="${esc(SA().coverSugUrl(x.path))}" target="_blank" rel="noopener"><img class="cv" src="${esc(SA().coverSugUrl(x.path))}" alt="الغلاف اللي صوّره القارئ" loading="lazy"></a><figcaption>الصورة</figcaption></figure></div>
+        <p class="sub">تأكد إنه غلاف نفس الكتاب ونفس النسخة، وواضح ومقصوص صح. لو اعتمدته يصير غلاف النسخة للكل.</p>
+        <div class="adm-b"><button class="btn acc sm" data-a="approve">اعتمده</button><button class="btn sm" data-a="reject">ارفضه</button>${w?`<a class="btn sm" href="#book-${esc(x.work_id)}">افتح الكتاب</a>`:''}</div></div>`}).join(''):'<div class="empty"><b>ما فيه أغلفة تنتظر</b></div>'):tab==='sp'?(spq.length?spq.map(x=>{const w=W[x.work_id],ed=w?edOf(w):null;
       /* a spine a reader shared: the new photo, the book's cover, and the spine readers see now if there is one */
       return `<div class="adm-c" data-sp="${x.id}"><div class="adm-h"><b>${ed?esc(ed.t):esc(x.work_id)}</b><small>${ed?esc(aName(w,ed.lang))+' · ':''}شاركه <bdi dir="ltr">@${esc(x.username)}</bdi> · ${dShort(x.created_at)}</small></div>
         <div class="adm-spc"><figure><img src="${esc(SA().spineUrl(x.path))}" alt="الكعب اللي شاركه القارئ" loading="lazy"><figcaption>الجديد</figcaption></figure>${ed&&ed.img?`<figure><img class="cv" src="${esc(ed.img)}" alt="غلاف الكتاب" loading="lazy"><figcaption>الغلاف</figcaption></figure>`:''}${x.current_path?`<figure><img src="${esc(SA().spineUrl(x.current_path))}" alt="الكعب الحالي" loading="lazy"><figcaption>الحالي</figcaption></figure>`:''}</div>
@@ -1147,6 +1175,8 @@ function admDraw(){const tab=adminPage.tab,q=adminPage.q,tt=$('admT'),v=$('admB'
     f.querySelector('[data-no]').onclick=async()=>{const note=prompt('سبب الرفض (يشوفه صاحب الطلب، اختياري)')||'';try{await SA().rpc('admin_reject_request',{p_id:id,p_note:note});toast('رفضناه');admReload()}catch(x){toast('ما قدرنا')}}});
   v.querySelectorAll('[data-mr]').forEach(c=>c.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;if(a==='remove'&&!confirm('تحذف الرسالة عند الطرفين؟'))return;
     try{await SA().rpc('admin_message_report',{p_id:+c.dataset.mr,p_action:a});toast(a==='remove'?'حذفناها':'سكّرنا البلاغ');c.remove()}catch(x){toast('ما قدرنا')}}));
+  v.querySelectorAll('[data-cv]').forEach(c=>c.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;b.disabled=true;
+    try{await SA().rpc('admin_cover',{p_id:c.dataset.cv,p_action:a});toast(a==='approve'?'اعتمدناه. صار غلاف النسخة':'رفضناه');q.covers=(q.covers||[]).filter(x=>x.id!==c.dataset.cv);admDraw()}catch(x){b.disabled=false;toast(/has_cover/.test(x&&x.message||'')?'النسخة صار لها غلاف من قبل':'ما قدرنا')}}));
   v.querySelectorAll('[data-sp]').forEach(c=>c.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;b.disabled=true;
     try{await SA().rpc('admin_spine',{p_id:c.dataset.sp,p_action:a});toast(a==='approve'?'اعتمدناه. يطلع على رفوف القرّاء':'رفضناه');q.spines=(q.spines||[]).filter(x=>x.id!==c.dataset.sp);admDraw()}catch(x){b.disabled=false;toast('ما قدرنا')}}));
   v.querySelectorAll('[data-rv]').forEach(c=>c.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;if(a==='delete'&&!confirm('تحذف المراجعة نهائيًا؟'))return;

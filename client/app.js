@@ -181,9 +181,9 @@ const profCache={get(id){try{const p=JSON.parse(localStorage.getItem('bookly-pro
 let BOOTP=(()=>{try{return JSON.parse(localStorage.getItem('bookly-prof')||'null')}catch(e){return null}})();
 async function setAccount(u){const id=u&&u.id;if(!u&&BOOTP){BOOTP=null;profCache.set(null);if(!ACC)render(true)}if((ACC&&ACC.id)===id){if(ACC&&!ACC.synced)syncIn();if(ACC&&!ACC.pl)loadProfile();return}
   clearTimeout(tm);clearTimeout(retryT);again=false;resetSession();if(DIRTY&&DIRTY.id!==id)clearDirty();
-  if(!u){const was=!!ACC;ACC=null;PROF=null;if(was){profCache.set(null);S={...freshS(),lang:'both'};try{localStorage.removeItem(LS)}catch(e){}build();render(true)}return}
+  if(!u){const was=!!ACC;ACC=null;PROF=null;cvReset();if(was){profCache.set(null);S={...freshS(),lang:'both'};try{localStorage.removeItem(LS)}catch(e){}build();render(true)}return}
   /* straight from one account to another: start from an empty library, never merge the last reader's into this one */
-  if(ACC){S=freshS();try{localStorage.removeItem(LS)}catch(e){}build()}
+  if(ACC){S=freshS();cvReset();try{localStorage.removeItem(LS)}catch(e){}build()}
   ACC={id,email:u.email||'',name:(u.user_metadata||{}).name||'',synced:false};PROF=profCache.get(id);render(true);note();syncIn();loadProfile()}
 /* Only an explicit sign-out logs you out. A missing session while a saved one still exists means the token
    refresh hit a network blip (common on phones waking up): keep the account and retry quietly. */
@@ -249,12 +249,19 @@ const col=w=>PAL[hash(w.id)%PAL.length];
 const stars=r=>{r=Math.max(0,Math.min(5,+r||0));if(!r)return '';return `<span class="stc" style="--v:${r/5*100}%" role="img" aria-label="${num(r)} من ٥">★★★★★</span>`};
 /* covers: lists use the small thumbnail; big=1 (book page, shelf pop-up, scan result) uses the full cover. The first few covers of each screen load straight away, the rest when scrolled near. */
 let FACE_N=0;
+/* A reader's own photo of a cover the catalogue lacks (coverSuggest in social.js): they see it at once, everyone else
+   after an admin approves it. Kept per account on this device and refreshed from the server with the profile. */
+let MYCV={};try{const c=JSON.parse(localStorage.getItem('bookly-mycv')||'null');if(c&&c.m)MYCV=c.m}catch(e){}
+const CV_RE=/^https:\/\/[^/]+\/storage\/v1\/object\/public\/cover-suggestions\/[\w-]+\/[\w-]+\.jpg$/;
+const myCv=(id,l)=>{const x=MYCV[id+':'+l];return x&&typeof x.u==='string'&&CV_RE.test(x.u)?x:null};
+const cvSave=()=>{try{localStorage.setItem('bookly-mycv',JSON.stringify({m:MYCV}))}catch(e){}};
+const cvReset=()=>{MYCV={};try{localStorage.removeItem('bookly-mycv')}catch(e){}};
 /* Covers already shown once in this visit. When a screen is drawn again (fresh data arrives, coming back to a tab) the
    cover is a new element; with decoding="async" the phone paints the drawn stand-in for a few frames before the picture
    it already holds, so the books flicker. A cover seen before is asked for at once and decoded with the frame. */
 const SEEN=new Set;document.addEventListener('load',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.parentNode&&t.parentNode.classList.contains('bk'))SEEN.add(t.getAttribute('src'))},true);
 const rr=ed=>ed.rare?'<span class="rr" aria-label="طبعة نادرة">نادرة</span>':'';
-function face(w,ed,big){ed=ed||edOf(w);if(ed.img){const src=!big&&ed.th||ed.img,n=FACE_N++,seen=SEEN.has(src),ld=seen?'loading="eager"':big||n<4?'loading="eager" fetchpriority="high"':'loading="lazy"';const c=col(w),c2=PAL[(hash(w.id)>>>3)%PAL.length];return `<div class="bk" ${ed.lang==='en'?'dir="ltr"':''} style="background:linear-gradient(160deg,${c},${c2})"><div class="r"></div><div class="t">${esc(ed.t)}</div><div class="a">${esc(aName(w,ed.lang))}</div><img src="${esc(src)}" alt="غلاف ${esc(ed.t)}" ${ld} decoding="${seen?'sync':'async'}" referrerpolicy="no-referrer" onerror="this.remove()">${rr(ed)}</div>`}
+function face(w,ed,big){ed=ed||edOf(w);const own=!ed.img&&myCv(w.id,ed.lang);if(ed.img||own){const src=own?own.u:!big&&ed.th||ed.img,n=FACE_N++,seen=SEEN.has(src),ld=seen?'loading="eager"':big||n<4?'loading="eager" fetchpriority="high"':'loading="lazy"';const c=col(w),c2=PAL[(hash(w.id)>>>3)%PAL.length];return `<div class="bk" ${ed.lang==='en'?'dir="ltr"':''} style="background:linear-gradient(160deg,${c},${c2})"><div class="r"></div><div class="t">${esc(ed.t)}</div><div class="a">${esc(aName(w,ed.lang))}</div><img src="${esc(src)}" alt="غلاف ${esc(ed.t)}" ${ld} decoding="${seen?'sync':'async'}" referrerpolicy="no-referrer" onerror="this.remove()">${rr(ed)}</div>`}
   const c=col(w),c2=PAL[(hash(w.id)>>>3)%PAL.length];
   return `<div class="bk" ${ed.lang==='en'?'dir="ltr"':''} style="background:linear-gradient(160deg,${c},${c2})"><div class="r"></div><div class="t">${esc(ed.t)}</div><div class="a">${esc(aName(w,ed.lang))}</div>${rr(ed)}</div>`}
 const RIB='<svg viewBox="0 0 14 16" aria-hidden="true"><path d="M1.5 1.5h11v13L7 10.8 1.5 14.5z"/></svg>';
@@ -396,6 +403,9 @@ function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0
   v.querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>{location.hash='#advisor';setTimeout(()=>send(b.dataset.ask),50)})}
 
 /* ================= BOOK PAGE ================= */
+/* under a cover the catalogue lacks: take its photo (or change / remove yours) */
+function cvSugHTML(w,ed){if(w.custom||ed.img)return '';const m=myCv(w.id,ed.lang);
+  return `<button type="button" class="btn sm cv-sug" id="cvSug">${CAM}${m?'غيّر صورة الغلاف':'صوّر غلاف الكتاب'}</button><p class="cv-sug-n">${m?(m.st==='rejected'?'ما اعتمدناها للكل، تطلع لك أنت بس.':'تطلع لك أنت، ونعتمدها للكل بعد المراجعة.'):'ما عندنا غلاف لهالنسخة. صوّره ويطلع لك على طول.'}</p>`}
 function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<section class="scr"><div class="empty"><b>ما لقينا الكتاب</b><a href="#browse">ارجع للتصفّح</a></div></section>';return}
   addSeen(id);const l=L(id),ed=edOf(w,force),other=Object.values(w.eds).filter(x=>x!==ed);
   const ln=ed.lang==='en'?'الإنجليزية':'العربية',tr=w.ol&&w.ol!==ed.lang;
@@ -406,7 +416,7 @@ function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<secti
   {let half=F.filter(x=>!x[2]),full=F.filter(x=>x[2]);if(half.length%2)half[half.length-1][2]=true;F.splice(0,F.length,...half,...full)}
 
   v.innerHTML=`<section class="scr">${topbar({back:1})}
-  <div class="bp"><div class="cov">${l.st==='reading'?(()=>{const p=ssPct(w),t=ssTotal(w),pg=+l.pg||0;return `${fillCover(w,p,1,ed)}<div class="cov-p">${p==null?'<b>ما نعرف عدد صفحات الكتاب</b>':`<b>${num(pg)} من ${num(t)} صفحة</b><span>${num(p)}٪ من الكتاب</span>`}<button type="button" class="linkb" id="pgEd">${p==null?'كم صفحة الكتاب؟':'عدّل الصفحة'}</button></div>`})():face(w,ed,1)}</div><div>
+  <div class="bp"><div class="cov">${l.st==='reading'?(()=>{const p=ssPct(w),t=ssTotal(w),pg=+l.pg||0;return `${fillCover(w,p,1,ed)}<div class="cov-p">${p==null?'<b>ما نعرف عدد صفحات الكتاب</b>':`<b>${num(pg)} من ${num(t)} صفحة</b><span>${num(p)}٪ من الكتاب</span>`}<button type="button" class="linkb" id="pgEd">${p==null?'كم صفحة الكتاب؟':'عدّل الصفحة'}</button></div>`})():face(w,ed,1)}${cvSugHTML(w,ed)}</div><div>
    <h1 ${xd(ed.lang)}>${esc(ed.t)}</h1>
    <div class="au">${w.ak?`<a href="#author-${w.ak}">${esc(aName(w,'ar'))}</a>`:esc(aName(w))}${w.co?` <span dir="ltr">(+ ${esc(w.co)})</span>`:''}${yTxt(w)?' · '+esc(yTxt(w)):''}</div>
    <div class="badges">${ed.rare?`<span class="bdg rare">طبعة نادرة</span>`:''}${w.s.map(s=>{const[c,sb]=s.split(':');return `<a class="bdg" href="#cat-${c}-${CATBY[c][2].indexOf(sb)}">${esc(sb)}</a>`}).join('')}${w.m.map(m=>`<span class="bdg">${esc(DL('mood',m))}</span>`).join('')}</div>
@@ -430,6 +440,7 @@ function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<secti
    ${w.custom?'':`<div class="sec"><h2>كتب تشبهه</h2></div><div class="hrow">${similar(w,10).map(card).join('')}</div>`}
   </div></div></section>`;
   v.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{setL(id,{ed:b.dataset.ed});bookPage(id)});
+  {const cs=$('cvSug');if(cs)cs.onclick=()=>coverSuggest(id,ed.lang)}
   $('askB').onclick=()=>{if(!ACC){toast('سجّل دخول عشان تسأل شريك القراءة');accountSheet('signin');return}send('وش رأيك في «'+ed.t+'» لـ'+aName(w,'ar')+'؟ عن وش هو، وأسلوبه، ويناسبني ولا لا؟',{focus:id})};
   v.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{if(L(id).st===b.dataset.st)return;setSt(id,b.dataset.st,ed.lang);bookPage(id,force)});
   const rmB=$('bkRmB');if(rmB)rmB.onclick=()=>bookRemove(id);const pe=$('pgEd');if(pe)pe.onclick=()=>pageSheet(id);
