@@ -9,7 +9,8 @@ for(const w of WL){fullUrl(w.ar);fullUrl(w.en)}
    (DL), because they are also stored in the reader's interests. */
 const DATA_EN=window.BOOKLY_DATA_EN||null;
 const DL=(k,v)=>DATA_EN&&v!=null&&DATA_EN[k][v]||v;
-if(DATA_EN){const sb=s=>DATA_EN.sub[s]||s;CATS.forEach(c=>{c[1]=DATA_EN.cat[c[0]]||c[1];c[2]=c[2].map(sb)});
+const SUB_AR={};   /* English subcategory name → the catalogue's own name: what gets saved to the server is always the catalogue's */
+if(DATA_EN){const sb=s=>{const e=DATA_EN.sub[s]||s;SUB_AR[e]=s;return e};CATS.forEach(c=>{c[1]=DATA_EN.cat[c[0]]||c[1];c[2]=c[2].map(sb)});
   for(const w of WL)if(w.s)w.s=w.s.map(x=>{const i=x.indexOf(':');return i<0?x:x.slice(0,i+1)+sb(x.slice(i+1))})}
 /* The rest of the catalogue (descriptions, publisher, notes, bios, full-size covers; see splitCatalog) loads after the
    first screen. Pages that show those fields wait for it (MORE.need), so they never redraw with new text. */
@@ -21,6 +22,13 @@ const MORE={ok:!window.BOOKLY_MORE,p:null,load(){if(this.ok)return Promise.resol
   return this.p=go()},
   need(h){if(this.ok)return false;$('view').innerHTML=`<section class="scr">${topbar({back:1})}<div class="skel-page" aria-busy="true"></div></section>`;
     this.load().then(()=>{if((location.hash.slice(1)||'home')===h)route(1)});return true}};
+/* A book that joined the catalogue after this page loaded (the reader's own request, just approved): read the
+   catalogue once more and take that one book in, so nobody has to reload to see it. */
+const catAdd=(()=>{const busy={};return id=>{if(W[id]&&!W[id].custom)return Promise.resolve(true);
+  return busy[id]||(busy[id]=fetch('/api/catalog?fresh='+encodeURIComponent(id)+'-'+Math.floor(Date.now()/60000))   /* a new address each minute: an answer from before the book joined is never served twice */.then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{
+    const w=(d.W||[]).find(x=>x.id===id);if(!w)return false;fullUrl(w.ar);fullUrl(w.en);
+    if(DATA_EN&&w.s)w.s=w.s.map(x=>{const i=x.indexOf(':');return i<0?x:x.slice(0,i+1)+(DATA_EN.sub[x.slice(i+1)]||x.slice(i+1))});
+    for(const[k,a]of Object.entries(d.AU||{}))if(!AU[k])AU[k]=a;if(!WL.some(x=>x.id===id))WL.push(w);build();return !!(W[id]&&!W[id].custom)}).catch(()=>false).finally(()=>{delete busy[id]}))}})();
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* the app language first: numbers, times and dates follow it (Arabic digits in Arabic, Latin in English) */

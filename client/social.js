@@ -705,16 +705,19 @@ async function reqMove(cid,w){const c=S.custom[cid],old=S.lib[cid]||{},lang=w.ed
   const m=/\/cover-suggestions\/([\w-]+\/[\w-]+\.jpg)$/.exec(c.img||'');
   if(m&&!ed.img&&SA().suggestCoverPath){try{await SA().suggestCoverPath(w.id,lang,m[1]);MYCV[w.id+':'+lang]={u:c.img,st:'pending'};cvSave()}catch(e){}}
   delete S.custom[cid];delete S.lib[cid];(S.gone=S.gone||{})[cid]=Date.now();return w}
+/* also when the reader comes back to the app, and right after an admin approves a request on this device */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)reqSync()});
 async function reqSync(){if(reqBusy||!ACC||!SA()||!PROF||!PROF.username||!SA().requestBook||!SA().myRequests)return;reqBusy=true;const me=ACC.id,same=()=>ACC&&ACC.id===me;
   try{let ch=false;
     for(const[id,c]of Object.entries(S.custom)){if(!c.ask||c.rq||c.pending||!S.lib[id])continue;
-      let rid=null;try{rid=await SA().requestBook({title:c.t,author:c.a,isbn:c.isbn,note:'أضافه القارئ لمكتبته'})}catch(e){if(/too_many/.test(e&&e.message||''))break;continue}
+      let cover=null;if(/\/cover-suggestions\/[\w-]+\/own-[\w-]+\.jpg$/.test(c.img||'')){try{const r=await fetch(c.img);if(r.ok){const b=await r.blob();if(b.size<3e6)cover=b}}catch(e){}}
+      let rid=null;try{rid=await SA().requestBook({title:c.t,author:c.a,isbn:c.isbn,note:'أضافه القارئ لمكتبته',cover})}catch(e){if(/too_many/.test(e&&e.message||''))break;continue}
       if(!same())return;if(S.custom[id]){delete S.custom[id].ask;if(rid)S.custom[id].rq=rid;ch=true}}
     const linked=Object.entries(S.custom).filter(([,c])=>c.rq&&!c.rj);let moved=null;
     if(linked.length){let list=null;try{list=await SA().myRequests()}catch(e){}if(!same())return;
       for(const[id,c]of list?linked:[]){const r=list.find(x=>x.id===c.rq);if(!r||!S.custom[id])continue;
         if(r.status==='rejected'){S.custom[id].rj=1;ch=true;continue}
-        if(r.status!=='approved'||!r.work_id)continue;const w=W[r.work_id];if(!w||w.custom)continue;   /* this device's catalogue has not got it yet: next visit */
+        if(r.status!=='approved'||!r.work_id)continue;if(!(await catAdd(r.work_id))||!same()||!S.custom[id])continue;const w=W[r.work_id];   /* the book joined after this page loaded: take it in now */
         const here=location.hash==='#book-'+id;moved=await reqMove(id,w);ch=true;if(!same())return;if(here)location.hash='#book-'+w.id}}
     if(ch){build();save();rmRefresh()}
     if(moved)toast('«'+edOf(moved).t+'» انضاف لـBooksle، ونقلنا كتابك له')
@@ -1013,6 +1016,7 @@ function requestSheet(title,msg,draft){if(!ACC){toast('سجّل دخول عشا�
       closeSheet();toast('أضفناه لمكتبتك، ووصلنا طلبك للمراجعة');location.hash='#book-'+id}
     catch(x){requestSheet(null,/too_many/.test(x.message)?'وصلت حد الطلبات اليوم، جرّب بكرة.':'ما قدرنا نرسله. جرّب مرة ثانية.',c)}}}
 async function myRequestsSheet(){openSheet(shHead('طلباتي')+'<div class="up-load"><i></i></div>');let list=[];try{list=await SA().myRequests()}catch(e){}
+  for(const x of list)if(x.status==='approved'&&x.work_id&&!W[x.work_id])await catAdd(x.work_id);   /* approved since this page loaded: it can be opened right away */
   const st={pending:['تنتظر المراجعة','p'],approved:['انضاف','a'],rejected:['ما انضاف','r']};
   openSheet(shHead('طلباتي')+(list.length?list.map(x=>`<div class="rq-row"><span><b>${esc(x.title)}</b><small>${esc(x.author||'')}</small>${x.admin_note?`<small class="rq-n">${esc(x.admin_note)}</small>`:''}</span>${x.status==='approved'&&x.work_id&&W[x.work_id]?`<a class="rq-s a" href="#book-${x.work_id}" data-close>افتحه</a>`:`<em class="rq-s ${st[x.status][1]}">${st[x.status][0]}</em>`}</div>`).join(''):'<p class="sub">ما طلبت كتب للحين.</p>')+'<button class="btn wide" data-req style="margin-top:14px">اطلب كتاب</button>')}
 
@@ -1177,7 +1181,7 @@ async function admReload(){let q=null;try{q=await SA().rpc('admin_queue')}catch(
    The queue from opening the page is kept; a tab switch only redraws the tabs and the list under them. */
 function admDraw(){const tab=adminPage.tab,q=adminPage.q,tt=$('admT'),v=$('admB');if(!q||!tt||!v)return;
   const rq=q.requests||[],rv=q.reviews||[],dm=q.messages||[],spq=q.spines||[],cvq=q.covers||[];
-  const catOpts=CATS.map(([k,n,ss])=>`<optgroup label="${esc(n)}">${ss.map(x=>`<option value="${k}:${esc(x)}">${esc(x)}</option>`).join('')}</optgroup>`).join('');
+  const catOpts=CATS.map(([k,n,ss])=>`<optgroup label="${esc(n)}">${ss.map(x=>`<option value="${k}:${esc(SUB_AR[x]||x)}">${esc(x)}</option>`).join('')}</optgroup>`).join('');
   tt.innerHTML=`<button data-at="req" aria-pressed="${tab==='req'}">طلبات الكتب ${rq.length?'('+num(rq.length)+')':''}</button><button data-at="rv" aria-pressed="${tab==='rv'}">المراجعات ${rv.length?'('+num(rv.length)+')':''}</button><button data-at="dm" aria-pressed="${tab==='dm'}">الرسائل ${dm.length?'('+num(dm.length)+')':''}</button><button data-at="sp" aria-pressed="${tab==='sp'}">الكعوب ${spq.length?'('+num(spq.length)+')':''}</button><button data-at="cv" aria-pressed="${tab==='cv'}">الأغلفة ${cvq.length?'('+num(cvq.length)+')':''}</button><button data-at="ai" aria-pressed="${tab==='ai'}">استهلاك الذكاء</button>`;
   v.innerHTML=`${tab==='ai'?'<div id="aiRep"><div class="up-load"><i></i></div></div>':tab==='cv'?(cvq.length?cvq.map(x=>{const w=W[x.work_id];
       /* a cover a reader photographed for an edition that has none */
@@ -1210,7 +1214,7 @@ function admDraw(){const tab=adminPage.tab,q=adminPage.q,tt=$('admT'),v=$('admB'
   v.querySelectorAll('[data-rq]').forEach(f=>{const id=f.dataset.rq,g=n=>f.elements[n].value.trim();
     f.onsubmit=async e=>{e.preventDefault();const ex=g('x');if(!ex&&(!g('t')||!g('aa')||!g('c'))){toast('العنوان والكاتب والتصنيف لازمة');return}
       try{const wid=await SA().rpc('admin_approve_request',{p_id:id,p_title:g('t'),p_author_ar:g('aa'),p_author_en:g('ae'),p_cat:g('c'),p_lang:g('l'),p_desc:g('d'),p_year:g('y'),p_publisher:g('p'),p_isbn:g('i'),p_existing_work:ex||null,p_pages:g('pg')||null,p_use_photo:!!(f.elements.ph&&f.elements.ph.checked)});
-        toast('اعتمدناه ('+wid+'). يطلع في الفهرس خلال ٥ دقايق');admReload()}catch(x){toast((x.message||'').includes('no_such_work')?'ما فيه كتاب بهذا الرقم':'ما قدرنا: '+(x.message||''))}};
+        toast('اعتمدناه ('+wid+'). يطلع في الفهرس خلال ٥ دقايق');admReload();setTimeout(reqSync,45000)}   /* the admin's own copy of the book, if this was theirs */catch(x){toast((x.message||'').includes('no_such_work')?'ما فيه كتاب بهذا الرقم':'ما قدرنا: '+(x.message||''))}};
     f.querySelector('[data-no]').onclick=async()=>{const note=prompt('سبب الرفض (يشوفه صاحب الطلب، اختياري)')||'';try{await SA().rpc('admin_reject_request',{p_id:id,p_note:note});toast('رفضناه');admReload()}catch(x){toast('ما قدرنا')}}});
   v.querySelectorAll('[data-mr]').forEach(c=>c.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;if(a==='remove'&&!confirm('تحذف الرسالة عند الطرفين؟'))return;
     try{await SA().rpc('admin_message_report',{p_id:+c.dataset.mr,p_action:a});toast(a==='remove'?'حذفناها':'سكّرنا البلاغ');c.remove()}catch(x){toast('ما قدرنا')}}));
