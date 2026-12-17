@@ -34,11 +34,21 @@ async function restAll(table: string, query: string, stamp: string | null): Prom
   const out: any[] = [];
   const page = 1000;
   for (let from = 0; ; from += page) {
-    const r = await fetch(`${SB_URL}/rest/v1/${table}?${query}`, {
-      headers: { ...sbHeaders(), Range: `${from}-${from + page - 1}`, 'Range-Unit': 'items', ...(stamp ? { 'x-catalog-stamp': stamp } : {}) },
-      next: { revalidate: stamp ? 21600 : 300, tags: ['catalog'] }   // with a stamp, 6 hours is only a safety net
-    });
-    if (!r.ok) throw new Error(`${table}: ${r.status}`);
+    // One slow page must not fail the whole catalogue (and with it a deploy): the database cancels a read that runs
+    // past its time limit when it is busy, and answers 500. Such an answer, or a dropped connection, is tried again
+    // twice, a little later each time. Anything else (4xx) is a real error and is thrown at once.
+    let r: Response | null = null;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        r = await fetch(`${SB_URL}/rest/v1/${table}?${query}`, {
+          headers: { ...sbHeaders(), Range: `${from}-${from + page - 1}`, 'Range-Unit': 'items', ...(stamp ? { 'x-catalog-stamp': stamp } : {}) },
+          next: { revalidate: stamp ? 21600 : 300, tags: ['catalog'] }   // with a stamp, 6 hours is only a safety net
+        });
+      } catch (e) { if (attempt >= 2) throw e; r = null; }
+      if (r && (r.ok || r.status < 500 || attempt >= 2)) break;
+      await new Promise((ok) => setTimeout(ok, 1500 * (attempt + 1)));
+    }
+    if (!r || !r.ok) throw new Error(`${table}: ${r ? r.status : 'network'}`);
     const rows = await r.json();
     out.push(...rows);
     if (rows.length < page) break;
