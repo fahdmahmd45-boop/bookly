@@ -111,7 +111,7 @@ function libCard(st){const ent=Object.entries(S.lib).filter(([w])=>W[w]),own=st.
 /* yr: the year on show on the shelf (shYear), so the picture starts from what the reader is looking at */
 async function libShare(yr){const p=ACC&&PROF||{},now=new Date(),cur=String(now.getFullYear()),y=yr&&/^\d{4}$/.test(yr.y)?yr.y:cur;
   const opts={shelves:SIDE_F,shelf:lfilter,size:'story',period:yr&&yr.y==='all'?'all':'year',year:y,arr:'flow',
-    periods:[...(y===cur?[['month',MONTHS[now.getMonth()]]]:[]),['year',num(+y)],['all','كل المكتبة']],
+    periods:[...(y===cur?[['month','الشهر الحالي']]:[]),['year',num(+y)],['all','كل المكتبة']],
     arrs:[['flow','ورا بعض'],['months','كل شهر برف']],
     fields:[['name','اسمك',!!(p.display_name||p.username)],['count','عدد الكتب',true],['period','الفترة',true]].filter(f=>f[2]),
     make:libCard};
