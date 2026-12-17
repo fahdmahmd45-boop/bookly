@@ -45,8 +45,8 @@ function shCase(groups,t,w){const g=shGeo(t,w),T=g.T,rows=shRows(groups,SH_PER),
   const last=rows[rows.length-1],plate=(r,c)=>`<span class="tsh-mp${c||''}" style="${mp}">${esc(shPlateT(r))}</span>`;
   return`<div class="shf tsh" data-th="${t}" style="${shVars(g)}">
     <div class="tsh-cr"><img src="${shSrc(t,'crown')}" width="605" height="${T.crownHeight}" alt="" decoding="async"><span class="tsh-np" dir="auto" style="color:${T.nameplate.color}${shNpFs(T,shName())}">${esc(shName())}</span></div>
-    ${rows.map(r=>`<div class="tsh-r${r===last?' last':''}"><div class="shf-row">${r.b.map((w,j)=>spineHTML(w,j===r.b.length-1&&r.b.length>1&&r.b.length<SH_PER)).join('')}${r.b.length?'':'<span class="shf-empty">رفّك ينتظر أول كتاب</span>'}</div>${r.end&&r!==last?plate(r):''}</div>`).join('')}
-    <div class="tsh-bt"><img src="${shSrc(t,'bottom')}" width="605" height="${T.bottomHeight}" alt="" loading="lazy" decoding="async">${last.end?plate(last,' bt'):''}</div></div>`}
+    ${rows.map(r=>`<div class="tsh-r${r===last?' last':''}"><div class="shf-row">${r.b.map((w,j)=>spineHTML(w,j===r.b.length-1&&r.b.length>1&&r.b.length<SH_PER)).join('')}${r.b.length?'':'<span class="shf-empty">رفّك ينتظر أول كتاب</span>'}</div>${r.end&&r!==last&&r.label?plate(r):''}</div>`).join('')}
+    <div class="tsh-bt"><img src="${shSrc(t,'bottom')}" width="605" height="${T.bottomHeight}" alt="" loading="lazy" decoding="async">${last.end&&last.label?plate(last,' bt'):''}</div></div>`}
 /* the page can change width (rotating an iPad, the side panel): keep every size whole-pixel for the new width */
 let shRO=null;
 function shWatch(lb){if(!window.ResizeObserver)return;if(shRO)shRO.disconnect();let lw=lb.clientWidth;

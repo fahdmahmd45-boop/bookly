@@ -575,18 +575,19 @@ function libGroups(ent,k){const when=l=>k==='read'?l.fin:k==='reading'?(l.start|
 const monthLabel=k=>k?MONTHS[+k.slice(5)-1]+' '+num(+k.slice(0,4)):'بدون تاريخ';
 function libShelf(ent){const lb=$('lb'),F=SIDE_F,th=shTheme();
   const cnt=k=>ent.filter(([,l])=>shelfHas(k,l)).length;
-  const groups=libGroups(ent,lfilter),items=groups.flatMap(g=>g[1]),shown=lmore?groups:groups.slice(0,6);
+  /* one bookcase filled book after book, newest first: a shelf a month left most shelves nearly empty */
+  const items=libGroups(ent,lfilter).flatMap(g=>g[1]),shown=lmore?items:items.slice(0,SH_PER*6);
   lb.innerHTML=`<div class="chips scroll">${F.map(([k,t])=>`<button class="chip" data-f="${k}" aria-pressed="${lfilter===k}">${t} <small>${num(cnt(k))}</small></button>`).join('')}</div>
     ${ent.length<15?`<button class="savebar imp-bar" id="impB"><b>عندك مكتبة في تطبيق قراءة ثاني؟</b><span>انقل كتبك وتقييماتك في دقيقة ←</span></button>`:''}
     <div class="tsh-h"><span>${F.find(x=>x[0]===lfilter)[1]} <small>· ${kutub(items.length)}</small></span><div class="tsh-hb"><button class="btn tsh-tb" id="shTh">${BRUSH}ثيمة الرف: ${SH_N[th]}</button>${items.length?`<button class="tsh-sh" id="shSh" aria-label="شارك مكتبتك">${SHARE}</button>`:''}</div></div>
-    ${shCase(shown.map(([k,ws])=>[monthLabel(k),ws]),th,shW(lb))}
+    ${shCase(shown.length?[['',shown]]:[],th,shW(lb))}
     ${items.length&&spTipOn()?spTip():''}
-    ${groups.length>shown.length?`<button class="btn wide lm-more" id="lmMore">الأشهر الأقدم</button>`:''}
+    ${items.length>shown.length?`<button class="btn wide lm-more" id="lmMore">الكتب الأقدم</button>`:''}
     ${items.length?'':`<div class="empty"><b>الرف فاضي</b>${lfilter==='own'?'امسح باركود كتاب عندك، أو افتح أي كتاب واضغط «عندي نسخة ورقية».':'افتح أي كتاب واختر حالته، أو اسأل شريك القراءة.'}</div>`}${shPreviewHTML()}`;
   lb.classList.toggle('pv-on',!!lb.querySelector('.tsh-pv'));shWatch(lb);$('shTh').onclick=shPick;const shb=$('shSh');if(shb)shb.onclick=()=>libShare(items.length);
   lb.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{lfilter=b.dataset.f;lmore=0;if(/^#library-shelf-/.test(location.hash))history.replaceState(null,'','#library-shelf');library()});const ib=$('impB');if(ib)ib.onclick=impStart;
   const mo=$('lmMore');if(mo)mo.onclick=()=>{lmore=1;library()};
-  lb.querySelectorAll('.shf [data-bk]').forEach(b=>b.onclick=()=>pullBook(b));sampleSpines(shown.flatMap(g=>g[1]));pubSpines(shown.flatMap(g=>g[1]),lb);
+  lb.querySelectorAll('.shf [data-bk]').forEach(b=>b.onclick=()=>pullBook(b));sampleSpines(shown);pubSpines(shown,lb);
   const tp=$('spTip');if(tp){tp.onclick=e=>{if(e.target.closest('#spTipX')){try{localStorage.setItem('bookly-sp-tip','0')}catch(x){}tp.remove();return}
     const b=lb.querySelector('.shf [data-bk]');if(b){b.scrollIntoView({block:'center',behavior:RMQ.matches?'auto':'smooth'});setTimeout(()=>pullBook(b),RMQ.matches?0:350)}}}}
 /* under the shelf, until there's a spine photo in the library or it's closed: how to put a real spine on it */
