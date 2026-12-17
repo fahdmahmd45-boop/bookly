@@ -1687,7 +1687,12 @@ svg.pro{display:inline-block;width:.75em;height:.75em;min-width:12px;min-height:
 .shc-pv.lib canvas{width:113px;height:200px;border-radius:10px;box-shadow:0 10px 24px -10px rgba(0,0,0,.6)}
 .shc-pv.lib canvas.post{width:150px}
 .shlib-ch [hidden]{display:none}
-.shlib .shc-h{margin-bottom:-4px}
+/* the sheet reads as sections: a clear heading, its choices right under it, and one even step between sections */
+.shlib{gap:0}.shlib .shc-size{margin-bottom:14px}
+.shlib .shc-h{font-size:15px;line-height:1.4;color:var(--ink);margin:20px 0 8px}
+.shlib .chip{min-height:38px;font-size:13.5px;padding:5px 14px;color:var(--mut)}.shlib .chip[aria-pressed=true]{color:var(--bg)}
+.shlib .shc-tg{margin-top:0}.shlib-per,.shlib-arr{gap:0!important}
+.shlib .shc-save{margin-top:24px}.shlib .shc-go{margin-top:12px}
 .shlib-ch{align-self:stretch;display:flex;gap:8px}
 .shlib-ch.chips{margin-inline-end:-18px}
 .shlib-per,.shlib-arr{align-self:stretch;display:flex;flex-direction:column;gap:12px}

@@ -459,10 +459,10 @@ async function openLib(o,ui){
   ui.openSheet(ui.shHead('شارك مكتبتك')+`<div class="shc shlib">
     <div class="seg shc-size" role="radiogroup" aria-label="مقاس الصورة">${[['story','ستوري 9:16'],['post','بوست 3:4']].map(([k,l])=>`<button type="button" role="radio" data-size="${k}" aria-pressed="${k===st.size}" aria-checked="${k===st.size}">${l}</button>`).join('')}</div>
     <div class="shc-pv lib"><canvas id="shcC" role="img" aria-label="معاينة الصورة"></canvas></div>
-    <div class="shc-h">شكل الصورة</div><div class="chips scroll shlib-ch" role="radiogroup" aria-label="شكل الصورة">${radio('look',LOOKS_LIB,st.look)}</div>
     <div class="shc-h">الرف</div><div class="chips scroll shlib-ch" role="radiogroup" aria-label="الرف">${radio('shelf',o.shelves,st.shelf)}</div>
     <div class="shlib-per"><div class="shc-h">الفترة</div><div class="shlib-ch" role="radiogroup" aria-label="الفترة">${radio('per',o.periods,st.period)}</div></div>
     ${o.arrs?`<div class="shlib-arr"><div class="shc-h">ترتيب الرف</div><div class="shlib-ch" role="radiogroup" aria-label="ترتيب الرف">${radio('arr',o.arrs,st.arr)}</div></div>`:''}
+    <div class="shc-h">شكل الصورة</div><div class="chips scroll shlib-ch" role="radiogroup" aria-label="شكل الصورة">${radio('look',LOOKS_LIB,st.look)}</div>
     ${o.fields.length?`<div class="shc-h">وش يطلع في الصورة</div><div class="shc-tg">${o.fields.map(([k,t])=>`<button type="button" data-tg="${k}" aria-pressed="true">${TICK}<span>${t}</span></button>`).join('')}</div>`:''}
     <button type="button" class="btn pri wide shc-save" id="shcSave">${DL}حفظ الصورة</button>
     <div class="shc-go ic"><button type="button" data-go="ig"><span>${IG}</span><b id="shcIg">ستوري إنستقرام</b></button><button type="button" data-go="tt"><span>${TT}</span><b>تيك توك</b></button><button type="button" id="shlLink"><span>${LINK}</span><b>رابط مكتبتي</b></button><button type="button" data-go="more"><span>${MOREI}</span><b>المزيد</b></button></div></div>`);
