@@ -233,6 +233,18 @@ function run() {
         if (error) throw error;
         return (data || []).map((r) => ({ id: r.work_id as string, l: r.lang as string, st: r.status as string, u: sb.storage.from('cover-suggestions').getPublicUrl(r.path as string).data.publicUrl }));
       },
+      // A cover photo for a book the reader added themselves (not in the catalogue): theirs alone, so no review.
+      // <user>/own-<book>-<time>.jpg in 'cover-suggestions'; the old photo of the same book goes.
+      async uploadOwnCover(bookId: string, blob: Blob) {
+        const u = await current(); if (!u) throw new Error('auth');
+        const pre = `own-${bookId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 60)}-`, path = `${u.id}/${pre}${Date.now().toString(36)}.jpg`;
+        const { error } = await sb.storage.from('cover-suggestions').upload(path, blob, { contentType: 'image/jpeg', upsert: false, cacheControl: '31536000' });
+        if (error) throw error;
+        const { data: old } = await sb.storage.from('cover-suggestions').list(u.id, { limit: 100, search: pre });
+        const stale = (old || []).filter((f) => f.name.startsWith(pre)).map((f) => `${u.id}/${f.name}`).filter((p) => p !== path);
+        if (stale.length) await sb.storage.from('cover-suggestions').remove(stale);
+        return sb.storage.from('cover-suggestions').getPublicUrl(path).data.publicUrl;
+      },
       coverSugUrl(path: string) { return sb.storage.from('cover-suggestions').getPublicUrl(path).data.publicUrl; },
       async removeSpine(workId: string) {
         const u = await current(); if (!u) return;

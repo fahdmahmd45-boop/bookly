@@ -785,6 +785,7 @@ img.av{object-fit:cover;background:var(--soft);padding:0}
 .adm-h{display:flex;flex-direction:column;gap:3px;margin-bottom:6px}.adm-h b{font-size:15px;font-weight:400}.adm-h small{color:var(--mut);font-size:12px}.adm-h p{margin:6px 0 0;font-size:14px}
 .adm-why{color:#c47d00!important}
 .adm-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.adm-ck{display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.4;align-self:end;min-height:46px}.adm-ck input{width:20px;height:20px;accent-color:#cc3d1c;flex:none}
 .adm-c select{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:0 10px;margin-top:6px}
 .adm-b{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .chk.rem{margin-top:12px}

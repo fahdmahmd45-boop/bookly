@@ -672,6 +672,12 @@ async function loadMyCovers(){if(!ACC||!SA()||!SA().myCovers)return;const me=ACC
   if(JSON.stringify(MYCV)!==was)rmRefresh()}
 function coverSuggest(id,lang){const w=W[id];if(!w)return;
   if(!ACC||!SA()||!SA().suggestCover){toast('سجّل دخول عشان تضيف غلاف');accountSheet('signin');return}
+  if(w.custom){if(!SA().uploadOwnCover){toast('ما قدرنا نحفظ الصورة. تأكد من النت وجرّب مرة ثانية.');return}
+    const done=async img=>{const b=await shrinkCover(img);if(!b||b.size>2e6){toast('ما قدرنا نقرأ الصورة، جرّب ثانية');closeSheet();return}
+      let u;try{u=await SA().uploadOwnCover(id,b)}catch(e){toast('ما قدرنا نحفظ الصورة. تأكد من النت وجرّب مرة ثانية.');closeSheet();return}
+      if(S.custom[id]){S.custom[id].img=u;build();save()}closeSheet();toast('حطّينا الغلاف');rmRefresh()};
+    const back=m=>{if(m){coverSuggest.noCam=1;toast(m)}closeSheet()};
+    if(coverSuggest.noCam)ccPick(f=>coverCropSheet(f,done,back));else coverCam(done,back);return}
   const k=id+':'+lang,mine=myCv(id,lang);
   const shoot=()=>{
     const done=async img=>{const b=await shrinkCover(img);if(!b||b.size>2e6){toast('ما قدرنا نقرأ الصورة، جرّب ثانية');closeSheet();return}
@@ -1161,6 +1167,7 @@ function admDraw(){const tab=adminPage.tab,q=adminPage.q,tt=$('admT'),v=$('admB'
         <label class="field"><span>التصنيف</span><select name="c" required><option value="">اختار…</option>${catOpts}</select></label>
         <div class="adm-2"><label class="field"><span>اللغة</span><select name="l"><option value="ar">عربي</option><option value="en">English</option></select></label><label class="field"><span>سنة النشر</span><input name="y" inputmode="numeric" maxlength="6"></label></div>
         <div class="adm-2"><label class="field"><span>الناشر</span><input name="p"></label><label class="field"><span>ISBN</span><input name="i" value="${esc(r.isbn||'')}" dir="ltr"></label></div>
+        <div class="adm-2"><label class="field"><span>عدد الصفحات</span><input name="pg" inputmode="numeric" maxlength="5" dir="ltr"></label>${r.cover_path?`<label class="adm-ck"><input type="checkbox" name="ph" checked><span>استخدم صورة القارئ كغلاف</span></label>`:''}</div>
         <label class="field"><span>نبذة بدون حرق</span><textarea name="d" rows="3" maxlength="1200" placeholder="الموضوع، الفترة، الأسلوب، لمين يناسب"></textarea></label>
         <label class="field"><span>أو هو موجود أصلًا؟ اكتب رقم الكتاب في Booksle</span><input name="x" dir="ltr" placeholder="مثلًا shaqqa"></label>
         <div class="adm-b"><button class="btn acc" data-ok>اعتمد وأضفه</button><button type="button" class="btn" data-no>ارفض</button></div></form>`).join(''):'<div class="empty"><b>ما فيه طلبات</b></div>')
@@ -1170,7 +1177,7 @@ function admDraw(){const tab=adminPage.tab,q=adminPage.q,tt=$('admT'),v=$('admB'
   {const ar=$('aiRep');if(ar)aiReport(ar,aiReport.d||7)}
   v.querySelectorAll('[data-rq]').forEach(f=>{const id=f.dataset.rq,g=n=>f.elements[n].value.trim();
     f.onsubmit=async e=>{e.preventDefault();const ex=g('x');if(!ex&&(!g('t')||!g('aa')||!g('c'))){toast('العنوان والكاتب والتصنيف لازمة');return}
-      try{const wid=await SA().rpc('admin_approve_request',{p_id:id,p_title:g('t'),p_author_ar:g('aa'),p_author_en:g('ae'),p_cat:g('c'),p_lang:g('l'),p_desc:g('d'),p_year:g('y'),p_publisher:g('p'),p_isbn:g('i'),p_existing_work:ex||null});
+      try{const wid=await SA().rpc('admin_approve_request',{p_id:id,p_title:g('t'),p_author_ar:g('aa'),p_author_en:g('ae'),p_cat:g('c'),p_lang:g('l'),p_desc:g('d'),p_year:g('y'),p_publisher:g('p'),p_isbn:g('i'),p_existing_work:ex||null,p_pages:g('pg')||null,p_use_photo:!!(f.elements.ph&&f.elements.ph.checked)});
         toast('اعتمدناه ('+wid+'). يطلع في الفهرس خلال ٥ دقايق');admReload()}catch(x){toast((x.message||'').includes('no_such_work')?'ما فيه كتاب بهذا الرقم':'ما قدرنا: '+(x.message||''))}};
     f.querySelector('[data-no]').onclick=async()=>{const note=prompt('سبب الرفض (يشوفه صاحب الطلب، اختياري)')||'';try{await SA().rpc('admin_reject_request',{p_id:id,p_note:note});toast('رفضناه');admReload()}catch(x){toast('ما قدرنا')}}});
   v.querySelectorAll('[data-mr]').forEach(c=>c.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;if(a==='remove'&&!confirm('تحذف الرسالة عند الطرفين؟'))return;

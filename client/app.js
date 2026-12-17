@@ -119,7 +119,7 @@ const LS='bookly-v2';
 let S={v:2,lang:'both',likes:[],lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}};
 const clean=d=>{const o={v:2,lang:['ar','en','both'].includes(d.lang)?d.lang:'both',likes:Array.isArray(d.likes)?d.likes.filter(x=>typeof x==='string').slice(0,40):[],
   lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}};
-  if(d.custom&&typeof d.custom==='object')for(const[k,v]of Object.entries(d.custom).slice(0,200))if(/^u[a-z0-9]+$/.test(k)&&v&&v.t)o.custom[k]={t:String(v.t).slice(0,120),a:String(v.a||'').slice(0,80),isbn:String(v.isbn||'').replace(/\D/g,'').slice(0,13),lang:v.lang==='en'?'en':'ar'};
+  if(d.custom&&typeof d.custom==='object')for(const[k,v]of Object.entries(d.custom).slice(0,200))if(/^u[a-z0-9]+$/.test(k)&&v&&v.t)o.custom[k]={t:String(v.t).slice(0,120),a:String(v.a||'').slice(0,80),isbn:String(v.isbn||'').replace(/\D/g,'').slice(0,13),lang:v.lang==='en'?'en':'ar',...(typeof v.img==='string'&&/^https:\/\/[^\s"'<>]{1,400}$/.test(v.img)?{img:v.img}:{}),...(typeof v.pub==='string'&&v.pub?{pub:v.pub.slice(0,120)}:{}),...(+v.pages>0&&+v.pages<20000?{pages:Math.round(+v.pages)}:{})};   /* cover, publisher and pages stay too (they used to be dropped on every load) */
   if(d.lib&&typeof d.lib==='object')for(const[k,v]of Object.entries(d.lib))if(v&&typeof v==='object'){const e={};
     if(['read','reading','want'].includes(v.st))e.st=v.st;if(v.fav)e.fav=1;if(v.own)e.own=1;if(v.ed==='ar'||v.ed==='en')e.ed=v.ed;
     if(typeof v.r==='number'&&Number.isInteger(v.r*2)&&v.r>=1&&v.r<=5)e.r=v.r;if(v.rev)e.rev=String(v.rev).slice(0,5000);if(v.notes)e.notes=String(v.notes).slice(0,5000);
@@ -404,7 +404,8 @@ function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0
 
 /* ================= BOOK PAGE ================= */
 /* under a cover the catalogue lacks: take its photo (or change / remove yours) */
-function cvSugHTML(w,ed){if(w.custom||ed.img)return '';const m=myCv(w.id,ed.lang);
+function cvSugHTML(w,ed){if(w.custom)return `<button type="button" class="btn sm cv-sug" id="cvSug">${CAM}${ed.img?'غيّر صورة الغلاف':'صوّر غلاف الكتاب'}</button>${ed.img?'':'<p class="cv-sug-n">كتاب أضفته بنفسك، وغلافه يطلع لك أنت.</p>'}`;
+  if(ed.img)return '';const m=myCv(w.id,ed.lang);
   return `<button type="button" class="btn sm cv-sug" id="cvSug">${CAM}${m?'غيّر صورة الغلاف':'صوّر غلاف الكتاب'}</button><p class="cv-sug-n">${m?(m.st==='rejected'?'ما اعتمدناها للكل، تطلع لك أنت بس.':'تطلع لك أنت، ونعتمدها للكل بعد المراجعة.'):'ما عندنا غلاف لهالنسخة. صوّره ويطلع لك على طول.'}</p>`}
 function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<section class="scr"><div class="empty"><b>ما لقينا الكتاب</b><a href="#browse">ارجع للتصفّح</a></div></section>';return}
   addSeen(id);const l=L(id),ed=edOf(w,force),other=Object.values(w.eds).filter(x=>x!==ed);
