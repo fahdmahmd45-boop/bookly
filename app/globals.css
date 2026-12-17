@@ -668,6 +668,9 @@ img.av{object-fit:cover;background:var(--soft);padding:0}
 .tsh-mp.bt{top:calc(var(--s) * 6.8px);transform:translateX(-50%)}
 .tsh-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px}.tsh-h>span{font-size:15px;min-width:0}.tsh-h small{font-size:13px;color:var(--mut)}
 .tsh-hb{display:flex;gap:8px;flex:none}
+/* the year on show on «قرأتها», and its sheet */
+.tsh-h{flex-wrap:wrap;row-gap:8px}.tsh-hb.yr{gap:6px}.tsh-hb.yr .tsh-tb{padding:0 10px}.tsh-yr{gap:4px}.tsh-yr svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.yr-o{display:flex;flex-direction:column;gap:8px}.yr-o button{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}.yr-o button b{font-weight:400}.yr-o button small{font-size:13px;color:var(--mut)}.yr-o button[aria-pressed=true]{border-color:var(--acc)}
 .tsh-tb{position:relative;min-height:36px;display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:0 12px;font-size:13px}.tsh-tb::after{content:"";position:absolute;inset:-4px}
 .tsh-tb svg,.tsh-sh svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tsh-sh{position:relative;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;padding:0;align-self:center}
@@ -1687,8 +1690,8 @@ svg.pro{display:inline-block;width:.75em;height:.75em;min-width:12px;min-height:
 .shlib .shc-h{margin-bottom:-4px}
 .shlib-ch{align-self:stretch;display:flex;gap:8px}
 .shlib-ch.chips{margin-inline-end:-18px}
-.shlib-per{align-self:stretch;display:flex;flex-direction:column;gap:12px}
-.shlib-per[hidden],.shc-tg button[hidden],.shc-go [hidden]{display:none}
+.shlib-per,.shlib-arr{align-self:stretch;display:flex;flex-direction:column;gap:12px}
+.shlib-per[hidden],.shlib-arr[hidden],.shc-tg button[hidden],.shc-go [hidden]{display:none}
 .shc-go.ic{display:flex;gap:0}
 .shc-go.ic button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;border:0;background:none;color:var(--ink);font-size:12px;cursor:pointer}
 .shc-go.ic span{width:48px;height:48px;border-radius:50%;background:var(--soft);display:grid;place-items:center}

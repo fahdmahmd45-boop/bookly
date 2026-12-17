@@ -593,18 +593,28 @@ function libGroups(ent,k){const when=l=>k==='read'?l.fin:k==='reading'?(l.start|
   const G=new Map();items.sort((a,b)=>b.d.localeCompare(a.d)).forEach(x=>{const m=x.d.slice(0,7);if(!G.has(m))G.set(m,[]);G.get(m).push(x.w)});
   return[...G.entries()].sort((a,b)=>!a[0]?1:!b[0]?-1:b[0].localeCompare(a[0]))}
 const monthLabel=k=>k?MONTHS[+k.slice(5)-1]+' '+num(+k.slice(0,4)):'بدون تاريخ';
+/* «قرأتها» shows one year at a time. lyear is the reader's pick for this visit ('all' or a year); with no pick the
+   shelf follows the reader: this year if they finished a book in it, else the last year they did, else everything.
+   Books with no finish date sit under «كل المكتبة» only, so none is lost. */
+let lyear=null;
+const finY=w=>{const y=String(L(w.id).fin||'').slice(0,4);return /^\d{4}$/.test(y)?y:''};
+function shYear(items){const ys=[...new Set(items.map(finY).filter(Boolean))].sort().reverse(),now=String(new Date().getFullYear());
+  return{ys,y:lyear&&(lyear==='all'||ys.includes(lyear))?lyear:ys.includes(now)?now:ys[0]||'all'}}
+function shYearSheet(all,yr){const n=y=>all.filter(w=>finY(w)===y).length;
+  openSheet(shHead('الفترة')+`<div class="yr-o">${yr.ys.map(y=>`<button type="button" data-yr="${y}" aria-pressed="${yr.y===y}"><b>${num(+y)}</b><small>${kutub(n(y))}</small></button>`).join('')}<button type="button" data-yr="all" aria-pressed="${yr.y==='all'}"><b>كل المكتبة</b><small>${kutub(all.length)}</small></button></div>`);
+  $('sheetIn').querySelectorAll('[data-yr]').forEach(b=>b.onclick=()=>{lyear=b.dataset.yr;lmore=0;closeSheet();library()})}
 function libShelf(ent){const lb=$('lb'),F=SIDE_F,th=shTheme();
   const cnt=k=>ent.filter(([,l])=>shelfHas(k,l)).length;
   /* one bookcase filled book after book, newest first: a shelf a month left most shelves nearly empty */
-  const items=libGroups(ent,lfilter).flatMap(g=>g[1]),shown=lmore?items:items.slice(0,SH_PER*6);
+  const all=libGroups(ent,lfilter).flatMap(g=>g[1]),yr=lfilter==='read'?shYear(all):{ys:[],y:'all'},items=yr.y==='all'?all:all.filter(w=>finY(w)===yr.y),shown=lmore?items:items.slice(0,SH_PER*6);
   lb.innerHTML=`<div class="chips scroll">${F.map(([k,t])=>`<button class="chip" data-f="${k}" aria-pressed="${lfilter===k}">${t} <small>${num(cnt(k))}</small></button>`).join('')}</div>
     ${ent.length<15?`<button class="savebar imp-bar" id="impB"><b>عندك مكتبة في تطبيق قراءة ثاني؟</b><span>انقل كتبك وتقييماتك في دقيقة ←</span></button>`:''}
-    <div class="tsh-h"><span>${F.find(x=>x[0]===lfilter)[1]} <small>· ${kutub(items.length)}</small></span><div class="tsh-hb"><button class="btn tsh-tb" id="shTh">${BRUSH}ثيمة الرف: ${SH_N[th]}</button>${items.length?`<button class="tsh-sh" id="shSh" aria-label="شارك مكتبتك">${SHARE}</button>`:''}</div></div>
+    <div class="tsh-h"><span>${F.find(x=>x[0]===lfilter)[1]} <small>· ${kutub(items.length)}</small></span><div class="tsh-hb${yr.ys.length?' yr':''}">${yr.ys.length?`<button class="btn tsh-tb tsh-yr" id="shYr" aria-label="الفترة">${yr.y==='all'?'الكل':num(+yr.y)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`:''}<button class="btn tsh-tb" id="shTh">${BRUSH}ثيمة الرف: ${SH_N[th]}</button>${items.length?`<button class="tsh-sh" id="shSh" aria-label="شارك مكتبتك">${SHARE}</button>`:''}</div></div>
     ${shCase(shown.length?[['',shown]]:[],th,shW(lb))}
     ${items.length&&spTipOn()?spTip():''}
     ${items.length>shown.length?`<button class="btn wide lm-more" id="lmMore">الكتب الأقدم</button>`:''}
     ${items.length?'':`<div class="empty"><b>الرف فاضي</b>${lfilter==='own'?'امسح باركود كتاب عندك، أو افتح أي كتاب واضغط «عندي نسخة ورقية».':'افتح أي كتاب واختر حالته، أو اسأل شريك القراءة.'}</div>`}${shPreviewHTML()}`;
-  lb.classList.toggle('pv-on',!!lb.querySelector('.tsh-pv'));shWatch(lb);$('shTh').onclick=shPick;const shb=$('shSh');if(shb)shb.onclick=()=>libShare(items.length);
+  lb.classList.toggle('pv-on',!!lb.querySelector('.tsh-pv'));shWatch(lb);$('shTh').onclick=shPick;const shb=$('shSh');if(shb)shb.onclick=()=>libShare(yr);{const yb=$('shYr');if(yb)yb.onclick=()=>shYearSheet(all,yr)}
   lb.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{lfilter=b.dataset.f;lmore=0;if(/^#library-shelf-/.test(location.hash))history.replaceState(null,'','#library-shelf');library()});const ib=$('impB');if(ib)ib.onclick=impStart;
   const mo=$('lmMore');if(mo)mo.onclick=()=>{lmore=1;library()};
   lb.querySelectorAll('.shf [data-bk]').forEach(b=>b.onclick=()=>pullBook(b));sampleSpines(shown);pubSpines(shown,lb);

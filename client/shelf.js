@@ -85,14 +85,16 @@ function shPeriodT(per,keys){const ds=keys.filter(Boolean).sort();if(!ds.length)
 function libCard(st){const ent=Object.entries(S.lib).filter(([w])=>W[w]),own=st.shelf==='own',now=new Date(),ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
   /* the paper library is one group: its dates are when you added the book, not when you read it */
   let groups=own?[['',libGroups(ent,'own').flatMap(g=>g[1])]].filter(g=>g[1].length):libGroups(ent,st.shelf);
-  if(!own&&st.period==='month')groups=groups.filter(g=>g[0]===ym);else if(!own&&st.period==='year')groups=groups.filter(g=>g[0].slice(0,4)===ym.slice(0,4));
+  if(!own&&st.period==='month')groups=groups.filter(g=>g[0]===ym);else if(!own&&st.period==='year')groups=groups.filter(g=>g[0].slice(0,4)===(st.year||ym.slice(0,4)));
+  /* st.arr: 'months' keeps a shelf and a plate per month; anything else fills the case book after book, like the shelf on the site */
+  const keys=groups.map(g=>g[0]),flow=!own&&st.arr!=='months';if(flow)groups=[['',groups.flatMap(g=>g[1])]].filter(g=>g[1].length);
   const n=groups.reduce((a,g)=>a+g[1].length,0),p=ACC&&PROF||{},name=(p.display_name||p.username||'').trim();
   /* rows that fit, newest first; anything left over is counted on the last plate */
   const all=shRows(groups.map(([k,ws])=>[monthLabel(k),ws]),SH_PER),keep=all.slice(0,SH_KEEP[st.size]),shown=keep.reduce((a,r)=>a+r.b.length,0);
   const rows=keep.map((r,i)=>{const last=i===keep.length-1,more=last&&n>shown;
     return{books:r.b.map((w,j)=>({...spineData(w),lean:j===r.b.length-1&&r.b.length>1&&r.b.length<SH_PER})),
-      plate:more?(st.on.count?plusN(n-shown):null):own?(last&&st.on.count?kutub(n):null):r.end||last?(st.on.count?shPlateT(r):r.label):null}});
-  const per=!own&&st.on.period?shPeriodT(st.period,groups.map(g=>g[0])):'';
+      plate:more?(st.on.count?plusN(n-shown):null):flow?null:own?(last&&st.on.count?kutub(n):null):r.end||last?(st.on.count?shPlateT(r):r.label):null}});
+  const per=!own&&st.on.period?shPeriodT(st.period,keys):'';
   const cnt=st.on.count,tt=SH_TITLE[st.shelf];
   const title=cnt?(n===1?'كتاب واحد '+tt[1]:kutub(n)+' '+(n===2?tt[2]:tt[0])):SH_TITLE0[st.shelf];
   /* the story shows the count on its own, big, from 3 books up: «٢٢» over «كتاب قرأتها»; otherwise the whole title */
@@ -105,10 +107,12 @@ function libCard(st){const ent=Object.entries(S.lib).filter(([w])=>W[w]),own=st.
     sub:[st.on.name?name:'',per].filter(Boolean).join(' · '),period:per,name:st.on.name?name:'',username:st.on.name?(p.username||''):'',
     avatar:st.on.name?(p.avatar_url||null):null,initial:((name||'?')[0]||'?').toUpperCase(),host:location.host,
     link:(st.shelf==='read'||st.shelf==='want')&&p.username&&!p.is_private?location.origin+'/#shelf-'+st.shelf+'-'+p.username:null,
-    own,rtl:document.documentElement.dir!=='ltr',slug:'library-'+st.shelf}}
-async function libShare(){const p=ACC&&PROF||{},now=new Date();
-  const opts={shelves:SIDE_F,shelf:lfilter,size:'story',period:'year',
-    periods:[['month',MONTHS[now.getMonth()]],['year',num(now.getFullYear())],['all','كل المكتبة']],
+    own,months:new Set(keys.filter(Boolean)).size,rtl:document.documentElement.dir!=='ltr',slug:'library-'+st.shelf}}
+/* yr: the year on show on the shelf (shYear), so the picture starts from what the reader is looking at */
+async function libShare(yr){const p=ACC&&PROF||{},now=new Date(),cur=String(now.getFullYear()),y=yr&&/^\d{4}$/.test(yr.y)?yr.y:cur;
+  const opts={shelves:SIDE_F,shelf:lfilter,size:'story',period:yr&&yr.y==='all'?'all':'year',year:y,arr:'flow',
+    periods:[...(y===cur?[['month',MONTHS[now.getMonth()]]]:[]),['year',num(+y)],['all','كل المكتبة']],
+    arrs:[['flow','ورا بعض'],['months','كل شهر برف']],
     fields:[['name','اسمك',!!(p.display_name||p.username)],['count','عدد الكتب',true],['period','الفترة',true]].filter(f=>f[2]),
     make:libCard};
   try{await loadShare();await window.BooklyShare.openLib(opts,{openSheet,shHead,toast,closeSheet})}catch(e){toast('ما قدرنا نفتح المشاركة، جرّب مرة ثانية')}}

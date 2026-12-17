@@ -454,7 +454,7 @@ const MOREI='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" 
 async function openLib(o,ui){
   try{FONT=getComputedStyle(document.body).fontFamily||FONT;await document.fonts.load(f(24),'مكتبة ريم '+APP+' ٤٧')}catch(e){}
   let saved='glow';try{saved=localStorage.getItem('bookly-share-look')||'glow'}catch(e){}
-  const st={shelf:o.shelf,size:o.size,period:o.period,look:LOOKS_LIB.some(x=>x[0]===saved)?saved:'glow',on:{name:true,count:true,period:true}};o.fields.forEach(([k])=>st.on[k]=true);if(!o.fields.some(x=>x[0]==='name'))st.on.name=false;
+  const st={shelf:o.shelf,size:o.size,period:o.period,year:o.year,arr:o.arr||'flow',look:LOOKS_LIB.some(x=>x[0]===saved)?saved:'glow',on:{name:true,count:true,period:true}};o.fields.forEach(([k])=>st.on[k]=true);if(!o.fields.some(x=>x[0]==='name'))st.on.name=false;
   const radio=(attr,items,cur,cls)=>items.map(([k,l])=>`<button type="button" class="chip${cls||''}" role="radio" data-${attr}="${k}" aria-pressed="${k===cur}" aria-checked="${k===cur}">${l}</button>`).join('');
   ui.openSheet(ui.shHead('شارك مكتبتك')+`<div class="shc shlib">
     <div class="seg shc-size" role="radiogroup" aria-label="مقاس الصورة">${[['story','ستوري 9:16'],['post','بوست 3:4']].map(([k,l])=>`<button type="button" role="radio" data-size="${k}" aria-pressed="${k===st.size}" aria-checked="${k===st.size}">${l}</button>`).join('')}</div>
@@ -462,6 +462,7 @@ async function openLib(o,ui){
     <div class="shc-h">شكل الصورة</div><div class="chips scroll shlib-ch" role="radiogroup" aria-label="شكل الصورة">${radio('look',LOOKS_LIB,st.look)}</div>
     <div class="shc-h">الرف</div><div class="chips scroll shlib-ch" role="radiogroup" aria-label="الرف">${radio('shelf',o.shelves,st.shelf)}</div>
     <div class="shlib-per"><div class="shc-h">الفترة</div><div class="shlib-ch" role="radiogroup" aria-label="الفترة">${radio('per',o.periods,st.period)}</div></div>
+    ${o.arrs?`<div class="shlib-arr"><div class="shc-h">ترتيب الرف</div><div class="shlib-ch" role="radiogroup" aria-label="ترتيب الرف">${radio('arr',o.arrs,st.arr)}</div></div>`:''}
     ${o.fields.length?`<div class="shc-h">وش يطلع في الصورة</div><div class="shc-tg">${o.fields.map(([k,t])=>`<button type="button" data-tg="${k}" aria-pressed="true">${TICK}<span>${t}</span></button>`).join('')}</div>`:''}
     <button type="button" class="btn pri wide shc-save" id="shcSave">${DL}حفظ الصورة</button>
     <div class="shc-go ic"><button type="button" data-go="ig"><span>${IG}</span><b id="shcIg">ستوري إنستقرام</b></button><button type="button" data-go="tt"><span>${TT}</span><b>تيك توك</b></button><button type="button" id="shlLink"><span>${LINK}</span><b>رابط مكتبتي</b></button><button type="button" data-go="more"><span>${MOREI}</span><b>المزيد</b></button></div></div>`);
@@ -475,10 +476,12 @@ async function openLib(o,ui){
     const[,tops]=await Promise.all([photos(d),st.look==='top'?Promise.all(d.tops.map(t=>load(t.img))):[]]);if(me!==seq)return;im.tops=tops;
     drawLib(cv,d,im,st.size,st.look);cv.classList.toggle('post',st.size==='post');
     box.querySelector('.shlib-per').hidden=d.own;const pt=box.querySelector('[data-tg="period"]');if(pt)pt.hidden=d.own;
+    /* a shelf a month only means something when the picture holds more than one month */
+    {const ar=box.querySelector('.shlib-arr');if(ar)ar.hidden=d.own||d.months<2}
     document.getElementById('shlLink').hidden=!d.link;document.getElementById('shcIg').textContent=st.size==='post'?'إنستقرام':'ستوري إنستقرام'};
   await draw();
   const pick=(attr,key)=>box.querySelectorAll(`[data-${attr}]`).forEach(b=>b.onclick=()=>{st[key]=b.dataset[attr];box.querySelectorAll(`[data-${attr}]`).forEach(x=>{x.setAttribute('aria-pressed',x===b);x.setAttribute('aria-checked',x===b)});draw()});
-  pick('size','size');pick('shelf','shelf');pick('per','period');pick('look','look');
+  pick('size','size');pick('shelf','shelf');pick('per','period');pick('look','look');pick('arr','arr');
   box.querySelectorAll('[data-look]').forEach(b=>b.addEventListener('click',()=>{try{localStorage.setItem('bookly-share-look',b.dataset.look)}catch(e){}}));
   box.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const k=b.dataset.tg;st.on[k]=!st.on[k];b.setAttribute('aria-pressed',st.on[k]);draw()});
   document.getElementById('shlLink').onclick=async()=>{const u=d.link;if(!u)return;let ok=false;
