@@ -528,6 +528,7 @@ try {
   else if (cmd === 'promote') await promote();
   else if (cmd === 'match-test') await matchTest();
   else if (cmd === 'covers') await (await import('./covercheck.mjs')).checkCovers();
+  else if (cmd === 'cover-fix') await (await import('./coverfix.mjs')).fixCovers();   // data/picks/cover-fixes.json
   else if (cmd === 'files') { for (const s of sources) { await crawl(s); await refreshIsbns(s); } await enrich(sources); await promote(); }   // books that come with their own file: crawl + free ISBN lookup + import, no cover review by a model
   else if (cmd === 'descs') await (await import('./descs.mjs')).fillDescs(Number(args.limit) || 200);
   else if (cmd === 'dedupe') { log('dedupe by model is switched off: it merged different books by the same author'); }
