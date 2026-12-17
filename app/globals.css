@@ -1426,6 +1426,7 @@ svg.pro{display:inline-block;width:.75em;height:.75em;min-width:12px;min-height:
 .cov>.fc{border-radius:4px 10px 10px 4px}
 /* a cover the catalogue lacks: the reader can photograph it (cvSugHTML) */
 .cv-sug{display:flex;margin:12px auto 0}.cv-sug svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cv-ask{display:block;margin:8px auto 0;font-size:13px}
 .cv-sug-n{margin:6px 0 0;font-size:12px;line-height:1.5;color:var(--mut);text-align:center}
 .cov-p{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:10px;font-size:13px;color:var(--mut);text-align:center}
 .cov-p b{font-weight:400;font-size:15px;color:var(--ink)}.cov-p .linkb{min-height:44px;font-size:14px}

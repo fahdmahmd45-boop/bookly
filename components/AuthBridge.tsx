@@ -245,6 +245,11 @@ function run() {
         if (stale.length) await sb.storage.from('cover-suggestions').remove(stale);
         return sb.storage.from('cover-suggestions').getPublicUrl(path).data.publicUrl;
       },
+      // a cover photo the reader already uploaded (for a book they added themselves) offered for a catalogue edition
+      async suggestCoverPath(workId: string, lang: string, path: string) {
+        const { error } = await sb.rpc('suggest_cover', { p_work: workId, p_lang: lang === 'en' ? 'en' : 'ar', p_path: path });
+        if (error) throw error;
+      },
       coverSugUrl(path: string) { return sb.storage.from('cover-suggestions').getPublicUrl(path).data.publicUrl; },
       async removeSpine(workId: string) {
         const u = await current(); if (!u) return;
@@ -292,8 +297,9 @@ function run() {
           const { error: ue } = await sb.storage.from('requests').upload(path, req.cover, { contentType: 'image/jpeg', upsert: false, cacheControl: '31536000' });
           if (!ue) cover_path = path;
         }
-        const { error } = await sb.from('book_requests').insert({ user_id: u.id, title: req.title, author: req.author || null, isbn: req.isbn || null, note: req.note || null, cover_path });
+        const { data, error } = await sb.from('book_requests').insert({ user_id: u.id, title: req.title, author: req.author || null, isbn: req.isbn || null, note: req.note || null, cover_path }).select('id').single();
         if (error) { const e: any = new Error(error.message); e.code = error.code; throw e; }
+        return (data?.id as string) || null;   // the reader's own copy of the book remembers its request (reqSync)
       },
       requestCoverUrl(path: string) { return sb.storage.from('requests').getPublicUrl(path).data.publicUrl; },
       async myRequests() {

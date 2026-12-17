@@ -35,7 +35,7 @@ const MON=['يناير','فبراير','مارس','أبريل','مايو','يو�
 
 /* callers that ask while a load is on its way share it (launch used to fetch the profile 3 times) */
 function loadProfile(){if(!ACC||!SA())return Promise.resolve();return loadProfile.p||(loadProfile.p=loadProfile1().finally(()=>{loadProfile.p=null}))}
-async function loadProfile1(){if(!ACC||!SA())return;loadMyCovers();try{const was=JSON.stringify(PROF);PROF=await SA().me();if(PROF){profCache.set(PROF);if(ACC)ACC.pl=true;rmFlush()}if(route.cur!=='u'&&JSON.stringify(PROF)!==was)render(true)}catch(e){}}
+async function loadProfile1(){if(!ACC||!SA())return;loadMyCovers();try{const was=JSON.stringify(PROF);PROF=await SA().me();if(PROF){profCache.set(PROF);if(ACC)ACC.pl=true;rmFlush();setTimeout(reqSync,2500)}if(route.cur!=='u'&&JSON.stringify(PROF)!==was)render(true)}catch(e){}}
 // Pro mark (spec 4E): one shared mark after a reader's name, wherever a name is shown. is_pro is set by an admin only.
 const PRO='<svg viewBox="0 0 16 16" class="pro" role="img" aria-label="Pro"><circle cx="8" cy="8" r="8"/><path d="M4 3h8v10l-4-2.8L4 13z"/></svg>';
 const BUGI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2"/><circle cx="12" cy="16.8" r=".6" style="fill:currentColor"/></svg>';
@@ -693,6 +693,33 @@ function coverSuggest(id,lang){const w=W[id];if(!w)return;
   if(d)d.onclick=async()=>{d.disabled=true;try{await SA().unsuggestCover(id,lang)}catch(e){d.disabled=false;toast('ما قدرنا. تأكد من النت وجرّب مرة ثانية.');return}
     delete MYCV[k];cvSave();closeSheet();toast('شلنا صورتك');rmRefresh()}}
 
+/* ---------- a book the reader added themselves also comes to us ----------
+   It is theirs at once (S.custom), and a request goes out with it so we can review it. If we add it to the catalogue,
+   their own copy becomes the catalogue's book: status, rating, notes, lists and their cover photo move over.
+   Only books added through the forms are sent (ask), never a whole imported library; five requests a day (the server's limit). */
+let reqBusy=false;
+async function reqMove(cid,w){const c=S.custom[cid],old=S.lib[cid]||{},lang=w.eds[c.lang]?c.lang:Object.keys(w.eds)[0],ed=w.eds[lang],cur=S.lib[w.id]||{};
+  S.lib[w.id]={...old,...cur,ed:cur.ed||lang};if(S.gone)delete S.gone[w.id];
+  S.lists.forEach(l=>{l.ws=[...new Set(l.ws.map(x=>x===cid?w.id:x))]});
+  /* their own photo of the cover follows them, and goes to review as this edition's cover */
+  const m=/\/cover-suggestions\/([\w-]+\/[\w-]+\.jpg)$/.exec(c.img||'');
+  if(m&&!ed.img&&SA().suggestCoverPath){try{await SA().suggestCoverPath(w.id,lang,m[1]);MYCV[w.id+':'+lang]={u:c.img,st:'pending'};cvSave()}catch(e){}}
+  delete S.custom[cid];delete S.lib[cid];(S.gone=S.gone||{})[cid]=Date.now();return w}
+async function reqSync(){if(reqBusy||!ACC||!SA()||!PROF||!PROF.username||!SA().requestBook||!SA().myRequests)return;reqBusy=true;const me=ACC.id,same=()=>ACC&&ACC.id===me;
+  try{let ch=false;
+    for(const[id,c]of Object.entries(S.custom)){if(!c.ask||c.rq||c.pending||!S.lib[id])continue;
+      let rid=null;try{rid=await SA().requestBook({title:c.t,author:c.a,isbn:c.isbn,note:'أضافه القارئ لمكتبته'})}catch(e){if(/too_many/.test(e&&e.message||''))break;continue}
+      if(!same())return;if(S.custom[id]){delete S.custom[id].ask;if(rid)S.custom[id].rq=rid;ch=true}}
+    const linked=Object.entries(S.custom).filter(([,c])=>c.rq&&!c.rj);let moved=null;
+    if(linked.length){let list=null;try{list=await SA().myRequests()}catch(e){}if(!same())return;
+      for(const[id,c]of list?linked:[]){const r=list.find(x=>x.id===c.rq);if(!r||!S.custom[id])continue;
+        if(r.status==='rejected'){S.custom[id].rj=1;ch=true;continue}
+        if(r.status!=='approved'||!r.work_id)continue;const w=W[r.work_id];if(!w||w.custom)continue;   /* this device's catalogue has not got it yet: next visit */
+        const here=location.hash==='#book-'+id;moved=await reqMove(id,w);ch=true;if(!same())return;if(here)location.hash='#book-'+w.id}}
+    if(ch){build();save();rmRefresh()}
+    if(moved)toast('«'+edOf(moved).t+'» انضاف لـBooksle، ونقلنا كتابك له')
+  }finally{reqBusy=false}}
+
 /* ---------- ask for a book that isn't in the catalogue (a person checks it before it goes in) ---------- */
 /* request a book: title required; author, ISBN (typed or scanned), a cover photo and a note are optional */
 async function shrinkCover(file){try{const bm=await createImageBitmap(file),k=Math.min(1,1200/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
@@ -955,7 +982,7 @@ function spineDrop(id){const sp=L(id).sp;if(!sp)return;setL(id,{sp:null});closeS
 function requestSheet(title,msg,draft){if(!ACC){toast('سجّل دخول عشان تطلب كتاب');accountSheet('signin');return}if(!needUser(()=>requestSheet(title)))return;
   const d=draft||{title:title||'',author:'',isbn:'',note:'',cover:null};
   if(requestSheet.url){URL.revokeObjectURL(requestSheet.url);requestSheet.url=null}const cu=d.cover?(requestSheet.url=URL.createObjectURL(d.cover)):'';
-  openSheet(shHead('اطلب إضافة كتاب')+`<p class="sub" style="margin-top:0">نراجع البيانات ونتأكد منها، وإذا اعتمدناه يصير في Booksle للكل وتقدر تقيّمه.</p>
+  openSheet(shHead('اطلب إضافة كتاب')+`<p class="sub" style="margin-top:0">ينضاف لمكتبتك على طول. ونراجع بياناته، وإذا اعتمدناه يصير في Booksle للكل.</p>
     <form id="rqf"><label class="field"><span>اسم الكتاب</span><input id="rqt" maxlength="160" value="${esc(d.title)}" dir="auto" required></label>
     <label class="field"><span>الكاتب <small>اختياري</small></span><input id="rqa" maxlength="120" value="${esc(d.author)}" dir="auto"></label>
     <div class="rq-cv">${cu?`<img src="${cu}" alt="صورة الغلاف"><span><b>صورة الغلاف</b><small>تسرّع إضافته</small></span><button type="button" class="btn sm" id="rqcx">شيلها</button>`
@@ -978,7 +1005,12 @@ function requestSheet(title,msg,draft){if(!ACC){toast('سجّل دخول عشا�
     const dup=catalog().find(w=>!w.custom&&Object.values(w.eds).some(x=>norm(x.t)===norm(c.title)));
     if(dup&&!c._dup)return requestSheet(null,'فيه كتاب بنفس الاسم في Booksle: «'+edOf(dup).t+'» لـ'+aName(dup,'ar')+'. إذا هو غيره اضغط أرسل مرة ثانية.',{...c,_dup:1});
     busyBtn('rqb',c.cover?'نرفع الصورة ونرسل…':'نرسل…');
-    try{await SA().requestBook(c);closeSheet();toast('وصل طلبك. تلقاه في «الإعدادات» ← طلبات الكتب')}
+    try{const rid=await SA().requestBook(c);
+      /* the book is theirs right away, as a book they added themselves; reqSync swaps it for the catalogue's once we add it */
+      const id='u'+Date.now().toString(36),lang=/[\u0600-\u06FF]/.test(c.title)?'ar':'en';let img='';
+      if(c.cover&&SA().uploadOwnCover){try{img=await SA().uploadOwnCover(id,c.cover)}catch(e){}}
+      S.custom[id]={t:c.title.slice(0,120),a:c.author.slice(0,80),isbn:c.isbn.replace(/\D/g,'').slice(0,13),lang,...(img?{img}:{}),...(rid?{rq:rid}:{})};build();setL(id,{st:'want',ed:lang});
+      closeSheet();toast('أضفناه لمكتبتك، ووصلنا طلبك للمراجعة');location.hash='#book-'+id}
     catch(x){requestSheet(null,/too_many/.test(x.message)?'وصلت حد الطلبات اليوم، جرّب بكرة.':'ما قدرنا نرسله. جرّب مرة ثانية.',c)}}}
 async function myRequestsSheet(){openSheet(shHead('طلباتي')+'<div class="up-load"><i></i></div>');let list=[];try{list=await SA().myRequests()}catch(e){}
   const st={pending:['تنتظر المراجعة','p'],approved:['انضاف','a'],rejected:['ما انضاف','r']};

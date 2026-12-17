@@ -119,7 +119,7 @@ const LS='bookly-v2';
 let S={v:2,lang:'both',likes:[],lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}};
 const clean=d=>{const o={v:2,lang:['ar','en','both'].includes(d.lang)?d.lang:'both',likes:Array.isArray(d.likes)?d.likes.filter(x=>typeof x==='string').slice(0,40):[],
   lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}};
-  if(d.custom&&typeof d.custom==='object')for(const[k,v]of Object.entries(d.custom).slice(0,200))if(/^u[a-z0-9]+$/.test(k)&&v&&v.t)o.custom[k]={t:String(v.t).slice(0,120),a:String(v.a||'').slice(0,80),isbn:String(v.isbn||'').replace(/\D/g,'').slice(0,13),lang:v.lang==='en'?'en':'ar',...(typeof v.img==='string'&&/^https:\/\/[^\s"'<>]{1,400}$/.test(v.img)?{img:v.img}:{}),...(typeof v.pub==='string'&&v.pub?{pub:v.pub.slice(0,120)}:{}),...(+v.pages>0&&+v.pages<20000?{pages:Math.round(+v.pages)}:{})};   /* cover, publisher and pages stay too (they used to be dropped on every load) */
+  if(d.custom&&typeof d.custom==='object')for(const[k,v]of Object.entries(d.custom).slice(0,200))if(/^u[a-z0-9]+$/.test(k)&&v&&v.t)o.custom[k]={t:String(v.t).slice(0,120),a:String(v.a||'').slice(0,80),isbn:String(v.isbn||'').replace(/\D/g,'').slice(0,13),lang:v.lang==='en'?'en':'ar',...(typeof v.img==='string'&&/^https:\/\/[^\s"'<>]{1,400}$/.test(v.img)?{img:v.img}:{}),...(typeof v.pub==='string'&&v.pub?{pub:v.pub.slice(0,120)}:{}),...(+v.pages>0&&+v.pages<20000?{pages:Math.round(+v.pages)}:{}),...(/^[0-9a-f-]{36}$/.test(v.rq||'')?{rq:v.rq}:{}),...(v.ask?{ask:1}:{}),...(v.rj?{rj:1}:{})};   /* cover, publisher and pages stay too (they used to be dropped on every load) */
   if(d.lib&&typeof d.lib==='object')for(const[k,v]of Object.entries(d.lib))if(v&&typeof v==='object'){const e={};
     if(['read','reading','want'].includes(v.st))e.st=v.st;if(v.fav)e.fav=1;if(v.own)e.own=1;if(v.ed==='ar'||v.ed==='en')e.ed=v.ed;
     if(typeof v.r==='number'&&Number.isInteger(v.r*2)&&v.r>=1&&v.r<=5)e.r=v.r;if(v.rev)e.rev=String(v.rev).slice(0,5000);if(v.notes)e.notes=String(v.notes).slice(0,5000);
@@ -139,7 +139,7 @@ let ACC=null,busy=false,again=false,tm=null;
 /* things held in memory for one signed-in reader (chat, other readers' pages, my page): dropped when the account changes */
 const RESETS=[];const resetSession=()=>RESETS.forEach(f=>{try{f()}catch(e){}});
 const freshS=()=>({v:2,lang:S.lang,likes:[],lib:{},nope:[],seen:[],lists:[],goals:{},custom:{},gone:{}});
-function persisted(){for(const id in S.custom){const c=S.custom[id];if(c.pending&&S.lib[id]&&Object.keys(S.lib[id]).some(k=>k!=='ed'&&S.lib[id][k]))delete c.pending}
+function persisted(){for(const id in S.custom){const c=S.custom[id];if(c.pending&&S.lib[id]&&Object.keys(S.lib[id]).some(k=>k!=='ed'&&S.lib[id][k])){delete c.pending;if(!c.rq)c.ask=1}}   /* kept for real now: it also goes to us for review (reqSync) */
   const gone=goneClean(S.gone);for(const id in S.lib)delete gone[id];
   return {...S,custom:Object.fromEntries(Object.entries(S.custom).filter(([,c])=>!c.pending)),gone}}
 /* changes made on this device that the account hasn't received yet (weak signal, app closed mid-save).
@@ -220,7 +220,7 @@ function hayWarm(){const list=WORKS;let i=0;const step=d=>{if(list!==WORKS)retur
   while(i<list.length&&performance.now()<end)hayOf(list[i++]);if(i<list.length)idle(step)};idle(step)}
 function build(){W={};WORKS=[];
   WL.forEach(w=>{const o={...w,eds:{}};if(w.ar)o.eds.ar={...w.ar,lang:'ar',img:w.ar.img||null};if(w.en)o.eds.en={...w.en,lang:'en',img:w.en.img||null};W[w.id]=o;WORKS.push(o)});
-  Object.entries(S.custom).forEach(([id,c])=>{const o={id,custom:1,aName:c.a,ak:null,s:[],m:[],th:[],y:null,ol:c.lang,dif:null,d:'كتاب أضفته بنفسك إلى مكتبتك.',eds:{}};
+  Object.entries(S.custom).forEach(([id,c])=>{const o={id,custom:1,aName:c.a,ak:null,s:[],m:[],th:[],y:null,ol:c.lang,dif:null,d:c.rq&&!c.rj?'كتاب أضفته بنفسك إلى مكتبتك. وصلنا، وإذا راجعناه واعتمدناه يصير في Booksle للكل.':'كتاب أضفته بنفسك إلى مكتبتك.',eds:{}};
     o.eds[c.lang]={t:c.t,lang:c.lang,isbn:c.isbn||null,img:c.img||null,pub:c.pub||undefined,pages:c.pages||undefined};W[id]=o;WORKS.push(o)});hayWarm()}
 build();
 const catalog=()=>WORKS.filter(w=>!w.custom);
@@ -404,7 +404,7 @@ function home(){const v=$('view');const p=profile(),hasP=Object.keys(p).length>0
 
 /* ================= BOOK PAGE ================= */
 /* under a cover the catalogue lacks: take its photo (or change / remove yours) */
-function cvSugHTML(w,ed){if(w.custom)return `<button type="button" class="btn sm cv-sug" id="cvSug">${CAM}${ed.img?'غيّر صورة الغلاف':'صوّر غلاف الكتاب'}</button>${ed.img?'':'<p class="cv-sug-n">كتاب أضفته بنفسك، وغلافه يطلع لك أنت.</p>'}`;
+function cvSugHTML(w,ed){if(w.custom)return `<button type="button" class="btn sm cv-sug" id="cvSug">${CAM}${ed.img?'غيّر صورة الغلاف':'صوّر غلاف الكتاب'}</button>${ed.img?'':'<p class="cv-sug-n">كتاب أضفته بنفسك، وغلافه يطلع لك أنت.</p>'}${ACC&&S.custom[w.id]&&!S.custom[w.id].rq&&!S.custom[w.id].ask?'<button type="button" class="linkb cv-ask" id="cvAsk">اطلب إضافته لـBooksle للكل</button>':''}`;
   if(ed.img)return '';const m=myCv(w.id,ed.lang);
   return `<button type="button" class="btn sm cv-sug" id="cvSug">${CAM}${m?'غيّر صورة الغلاف':'صوّر غلاف الكتاب'}</button><p class="cv-sug-n">${m?(m.st==='rejected'?'ما اعتمدناها للكل، تطلع لك أنت بس.':'تطلع لك أنت، ونعتمدها للكل بعد المراجعة.'):'ما عندنا غلاف لهالنسخة. صوّره ويطلع لك على طول.'}</p>`}
 function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<section class="scr"><div class="empty"><b>ما لقينا الكتاب</b><a href="#browse">ارجع للتصفّح</a></div></section>';return}
@@ -441,7 +441,7 @@ function bookPage(id,force){const w=W[id],v=$('view');if(!w){v.innerHTML='<secti
    ${w.custom?'':`<div class="sec"><h2>كتب تشبهه</h2></div><div class="hrow">${similar(w,10).map(card).join('')}</div>`}
   </div></div></section>`;
   v.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{setL(id,{ed:b.dataset.ed});bookPage(id)});
-  {const cs=$('cvSug');if(cs)cs.onclick=()=>coverSuggest(id,ed.lang)}
+  {const cs=$('cvSug');if(cs)cs.onclick=()=>coverSuggest(id,ed.lang);const ca=$('cvAsk');if(ca)ca.onclick=()=>{if(!S.custom[id])return;S.custom[id].ask=1;save();ca.remove();toast('وصلنا، نراجعه ونرد عليك');reqSync()}}
   $('askB').onclick=()=>{if(!ACC){toast('سجّل دخول عشان تسأل شريك القراءة');accountSheet('signin');return}send('وش رأيك في «'+ed.t+'» لـ'+aName(w,'ar')+'؟ عن وش هو، وأسلوبه، ويناسبني ولا لا؟',{focus:id})};
   v.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{if(L(id).st===b.dataset.st)return;setSt(id,b.dataset.st,ed.lang);bookPage(id,force)});
   const rmB=$('bkRmB');if(rmB)rmB.onclick=()=>bookRemove(id);const pe=$('pgEd');if(pe)pe.onclick=()=>pageSheet(id);
@@ -856,11 +856,11 @@ const acts5=id=>{const l=L(id);
    <div class="pick-g">${[['own','عندي نسخة ورقية'],['fav','من المفضّلة']].map(([k,t])=>row(k,1,t,!!l[k],0)).join('')}</div><button class="btn pri wide" data-close>تم</button></div>`};
 function wire5(id,lang){$('sheetIn').querySelectorAll('[data-a5]').forEach(b=>b.onclick=()=>{const k=b.dataset.a5,v=b.dataset.v,l=L(id);
   if(k==='st'){const st=l.st===v?null:v;setL(id,{st,ed:l.ed||lang,fin:st==='read'?(l.fin||today()):null,start:st==='reading'?(l.start||today()):l.start})}else setL(id,{[k]:l[k]?null:1,ed:l.ed||lang});
-  const box=b.closest('.acts5');box.outerHTML=acts5(id);wire5(id,lang);render(true)})}
+  const box=b.closest('.acts5');box.outerHTML=acts5(id);wire5(id,lang);render(true);if(W[id]&&W[id].custom)setTimeout(reqSync,1200)})}
 function customForm(is,title,g,editId){openSheet(shHead(g?'لقينا الكتاب':'مو موجود في Booksle للحين')+`${g&&g.cover?`<div class="cf-cov"><img src="${esc(g.cover)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></div>`:''}<p class="sub" style="margin-top:0">${g?'لقينا بياناته الأساسية، راجعها وأضفه لمكتبتك. ':is?'ISBN '+is+' ما عندنا بياناته. أضفه بنفسك. ':''}نضيف بياناته الكاملة لما يدخل الفهرس.</p>
   <form id="cf"><label class="field"><span>العنوان</span><input id="ct" required maxlength="120" value="${esc(title)}"></label><label class="field"><span>الكاتب</span><input id="ca" maxlength="80" value="${esc(g&&g.author||'')}"></label>
   <label class="field"><span>اللغة</span><select id="cl"><option value="ar">العربية</option><option value="en"${g&&g.lang==='en'?' selected':''}>English</option></select></label><button class="btn acc" style="width:100%;margin-top:14px">أضفه</button></form>${is?`<div class="lk"><b>هو موجود عندنا باسم ثاني؟</b><input class="search" id="lkq" placeholder="اكتب اسم الكتاب أو الكاتب" style="margin:8px 0 0;height:46px" value="${esc(title||'')}"><div id="lkr"></div></div>`:''}`);
-  $('cf').onsubmit=e=>{e.preventDefault();const t=$('ct').value.trim();if(!t)return;const id=editId||('u'+Date.now().toString(36));S.custom[id]={t,a:$('ca').value.trim(),isbn:is||'',lang:$('cl').value,img:g&&/^https:\/\//.test(g.cover||'')?g.cover:'',pub:g&&g.publisher||'',pages:g&&+g.pages||0};if(!editId)S.lib[id]={own:1,ed:$('cl').value};build();save();found(W[id],null,is);render(true)}
+  $('cf').onsubmit=e=>{e.preventDefault();const t=$('ct').value.trim();if(!t)return;const id=editId||('u'+Date.now().toString(36));const was=S.custom[id]||{};S.custom[id]={...(was.rq?{rq:was.rq}:{ask:1}),...(was.rj?{rj:1}:{}),t,a:$('ca').value.trim(),isbn:is||'',lang:$('cl').value,img:g&&/^https:\/\//.test(g.cover||'')?g.cover:'',pub:g&&g.publisher||'',pages:g&&+g.pages||0};if(!editId)S.lib[id]={own:1,ed:$('cl').value};build();save();found(W[id],null,is);render(true);setTimeout(reqSync,1200)}
   const lkq=$('lkq');if(lkq){const show=()=>{const n=norm(lkq.value.trim());const r=n.length<2?[]:WORKS.filter(w=>!w.custom&&norm(Object.values(w.eds).map(e=>e.t).join(' ')+' '+aName(w,'ar')+' '+aName(w,'en')).includes(n)).slice(0,4);
       $('lkr').innerHTML=r.map(w=>{const ed=edOf(w);return`<button class="lk-row" data-w="${w.id}"><span class="lk-cov">${face(w,ed)}</span><span><b>${esc(ed.t)}</b><small>${esc(aName(w,'ar'))}</small></span><em>هذا هو</em></button>`}).join('');
       $('lkr').querySelectorAll('[data-w]').forEach(b=>b.onclick=async()=>{const w=W[b.dataset.w],ed=edOf(w),lang=ed.lang;let saved=false;
