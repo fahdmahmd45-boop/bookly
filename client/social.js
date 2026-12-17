@@ -686,13 +686,13 @@ function ccWorker(){if(CCW!==null)return CCW;
     CCW.onmessage=e=>{const p=CCW_P.get(e.data&&e.data.id);if(p){CCW_P.delete(e.data.id);p({corners:e.data.corners,dark:!!e.data.dark})}};
     CCW.onerror=()=>{CCW=false;const ps=[...CCW_P.values()];CCW_P.clear();ps.forEach(p=>p(null))}}
   catch(e){CCW=false}return CCW}
-async function ccFind(src,live){/* src: a canvas or the <video>; live frames are sent at 480px */
+async function ccFind(src,live,spine){/* src: a canvas or the <video>; live frames are sent at 480px; spine: the full photo of a spine */
   const w=src.videoWidth||src.width,h=src.videoHeight||src.height,k=live?Math.min(1,480/Math.max(w,h)):1;
   const bmp=await createImageBitmap(src,k<1?{resizeWidth:Math.round(w*k),resizeHeight:Math.round(h*k)}:{}).catch(()=>null);if(!bmp)return {corners:null,dark:false};
   const sx=bmp.width/w,back=r=>r&&r.corners?{corners:ccMap(r.corners,p=>({x:p.x/sx,y:p.y/sx})),dark:false}:{corners:null,dark:!!(r&&r.dark)};
   const wk=ccWorker();
-  if(wk){const r=await new Promise(res=>{const id=++CCW_N;CCW_P.set(id,res);wk.postMessage({id,bmp,live},[bmp])});if(r)return back(r)}
-  try{const m=await import(ccUrl());return back(await m.find(bmp,live))}catch(e){return {corners:null,dark:false}}finally{try{bmp.close()}catch(e){}}}
+  if(wk){const r=await new Promise(res=>{const id=++CCW_N;CCW_P.set(id,res);wk.postMessage({id,bmp,live,spine:!!spine},[bmp])});if(r)return back(r)}
+  try{const m=await import(ccUrl());return back(await m.find(bmp,live,!!spine))}catch(e){return {corners:null,dark:false}}finally{try{bmp.close()}catch(e){}}}
 const ccPick=then=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.style.cssText='position:fixed;left:-9999px;opacity:0';document.body.appendChild(i);
   i.onchange=()=>{const f=i.files&&i.files[0];i.remove();if(f)then(f)};i.click()};
 
@@ -835,7 +835,7 @@ async function coverCropSheet(img,done,back,init,opt,fromGuide){const T=CCT(opt)
   /* the full picture is looked at again, also after the camera: the live frame is small, so the full-size
      result replaces it (unless the reader already moved a corner) */
   let msg=given?'':fromGuide?T.sure:T.none;
-  let d=ccFit((await ccFind(src,false)).corners,opt);
+  let d=ccFit((await ccFind(src,false,spine)).corners,opt);
   if(!d&&spine)try{d=spineFind(src,init?q:null)}catch(e){d=null}   /* a spine: our own finder, around the aiming frame when there is one */
   if(d&&!touched){q=d;msg=T.sure}
   if($('cc')!==box)return;   /* the reader left the sheet meanwhile */
