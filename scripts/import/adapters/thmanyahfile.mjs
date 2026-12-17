@@ -23,7 +23,7 @@ async function* handFileBooks(folder, prefix, { known = new Set(), limit = 2000 
       yield {
         source_id: id, url: b.source_url || null, title: b.title, author: b.author || null, publisher: b.publisher || null,
         isbn13: b.isbn13 || null, lang: 'ar', store_cats: [],
-        cover_src: b.cover_file ? `file:data/${folder}/covers/${b.cover_file}` : null,
+        cover_src: b.cover_file ? `file:data/${folder}/covers/${b.cover_file}` : (b.cover_url || null),   // a file we straightened, or the publisher's own image
         raw: { trusted: true, desc_src: 'manual', year: b.year || null, pages: b.pages || null, ext_publisher: b.publisher || null, ext_pages: b.pages || null,
           store_title: b.full_title || b.title, pub_desc: b.desc || null, desc_tidy: true, pre: b.pre }
       };
