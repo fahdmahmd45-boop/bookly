@@ -995,6 +995,10 @@ async function dmPage(u){const v=$('view');u=String(u||'').toLowerCase();if(!ACC
     <div class="dm-list" id="dml">${t.messages.length?bubbles(t.messages):'<p class="sub dm-empty">ابدأ المحادثة عن كتاب. الرسائل نص بس.</p>'}</div>
     ${why?`<p class="dm-no">${why}</p>`:`<form class="composer dm-c" id="dmf"><input id="dmi" dir="auto" maxlength="2000" placeholder="اكتب رسالة…" autocomplete="off" aria-label="رسالة"><button class="send" id="dms" aria-label="أرسل"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>`}</section>`;
   const list=$('dml'),toEnd=()=>{scrollTo(0,document.body.scrollHeight)};toEnd();
+  /* like the reading partner's chat: tapping the field keeps it (and the newest message) right above the keyboard. The
+     field is sticky at the page's end; when the keyboard comes up with the page not at its end, the phone leaves the
+     field under the keyboard. Twice: the keyboard takes a moment to finish coming up. */
+  {const di=$('dmi');if(di)di.onfocus=()=>{if(TOUCH.matches)[320,700].forEach(t=>setTimeout(()=>{if(document.activeElement===di)toEnd()},t))}}
   let last=t.messages.length?t.messages[t.messages.length-1].id:0;
   $('dmMore').onclick=()=>userMenu(o.username,t.i_blocked,()=>dmPage(u));
   /* tap a message you received to report it (the admin page gets it with its text; the sender is not told) */

@@ -1058,7 +1058,9 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(!typing())kbOff()},1
 if(window.visualViewport){let full=visualViewport.height;visualViewport.addEventListener('resize',()=>{const h=visualViewport.height;
   if(!HTML.classList.contains('kb')&&!typing())full=Math.max(h,innerHeight*.9);
   if(h>=full-60&&HTML.classList.contains('kb')&&!typing())kbOff();
-  else if(h>=full-60&&HTML.classList.contains('kb'))requestAnimationFrame(()=>scrollTo(scrollX,scrollY))})}
+  else if(h>=full-60&&HTML.classList.contains('kb'))requestAnimationFrame(()=>scrollTo(scrollX,scrollY));
+  /* the keyboard has just come up (or changed height: emoji, suggestions) while typing in a chat field: keep the field in view */
+  else if(typing()&&document.activeElement.closest('.composer'))requestAnimationFrame(()=>scrollTo(0,document.body.scrollHeight))})}
 /* Pull to refresh on home (DESIGN_SYSTEM §4F), phones only. The browser's own pull-to-refresh is switched off on home
    (html.ptr-on: overscroll-behavior-y) so only this one runs. It re-syncs the library and profile and checks for a newer
    version (offered with the usual «حدّث» toast), then redraws home in place: no page reload. */
