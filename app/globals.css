@@ -1690,8 +1690,8 @@ svg.pro{display:inline-block;width:.75em;height:.75em;min-width:12px;min-height:
 .shlib .shc-h{margin-bottom:-4px}
 .shlib-ch{align-self:stretch;display:flex;gap:8px}
 .shlib-ch.chips{margin-inline-end:-18px}
-.shlib-per,.shlib-arr{align-self:stretch;display:flex;flex-direction:column;gap:12px}
-.shlib-per[hidden],.shlib-arr[hidden],.shc-tg button[hidden],.shc-go [hidden]{display:none}
+.shlib-per{align-self:stretch;display:flex;flex-direction:column;gap:12px}
+.shlib-per[hidden],.shc-tg button[hidden],.shc-go [hidden]{display:none}
 .shc-go.ic{display:flex;gap:0}
 .shc-go.ic button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;border:0;background:none;color:var(--ink);font-size:12px;cursor:pointer}
 .shc-go.ic span{width:48px;height:48px;border-radius:50%;background:var(--soft);display:grid;place-items:center}
