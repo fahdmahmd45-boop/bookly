@@ -498,7 +498,7 @@ function catPage(k,si){const c=CATBY[k],v=$('view');if(!c){location.hash='#brows
 
 /* ================= LIBRARY ================= */
 let ltab='sess',lfilter='read',lmore=0,statYear=new Date().getFullYear();
-const SIDE_F=[['read','قرأتها'],['reading','أقرأها الحين'],['want','أبي أقرأها'],['fav','المفضّلة'],['own','مكتبتي الورقية']];   /* the shelves: chips in «رفّي», «رفوفي» in the side panel */
+const SIDE_F=[['read','قرأتها'],['own','مكتبتي الورقية'],['fav','المفضّلة'],['reading','أقرأها الحين'],['want','أبي أقرأها']];   /* the shelves: chips in «رفّي», «رفوفي» in the side panel */
 /* ---------- bookcase: ten books to a shelf, a fresh shelf whenever one fills ---------- */
 const SPC=(()=>{try{return JSON.parse(localStorage.getItem('bookly-spc')||'{}')}catch(e){return{}}})();let spcT=0;
 function spineCol(w){const u=edOf(w).img;return u&&SPC[u]?SPC[u]:col(w)}
