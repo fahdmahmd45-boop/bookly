@@ -1,0 +1,14 @@
+name: cover-peek
+on: { push: { branches: [cover-peek] } }
+jobs:
+  peek:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          mkdir c && cd c
+          B=https://zreeujxmqdlelgqjgzhu.supabase.co/storage/v1/object/public/covers
+          for f in pick/pick-02.webp pick/pick-03.webp gr/gr:5948912.webp gr/9781855165373.webp; do curl -sf "$B/$f" -o "$(echo $f | tr '/:' '__')"; done
+          curl -sf "https://lefennec.com/wp-content/uploads/2020/08/Zamane-al-akhatae-1000.jpg" -o fennec-front.jpg || true
+          ls -la
+      - uses: actions/upload-artifact@v4
+        with: { name: covers, path: c }
