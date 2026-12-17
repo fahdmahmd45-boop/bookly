@@ -249,8 +249,12 @@ const col=w=>PAL[hash(w.id)%PAL.length];
 const stars=r=>{r=Math.max(0,Math.min(5,+r||0));if(!r)return '';return `<span class="stc" style="--v:${r/5*100}%" role="img" aria-label="${num(r)} من ٥">★★★★★</span>`};
 /* covers: lists use the small thumbnail; big=1 (book page, shelf pop-up, scan result) uses the full cover. The first few covers of each screen load straight away, the rest when scrolled near. */
 let FACE_N=0;
+/* Covers already shown once in this visit. When a screen is drawn again (fresh data arrives, coming back to a tab) the
+   cover is a new element; with decoding="async" the phone paints the drawn stand-in for a few frames before the picture
+   it already holds, so the books flicker. A cover seen before is asked for at once and decoded with the frame. */
+const SEEN=new Set;document.addEventListener('load',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.parentNode&&t.parentNode.classList.contains('bk'))SEEN.add(t.getAttribute('src'))},true);
 const rr=ed=>ed.rare?'<span class="rr" aria-label="طبعة نادرة">نادرة</span>':'';
-function face(w,ed,big){ed=ed||edOf(w);if(ed.img){const src=!big&&ed.th||ed.img,n=FACE_N++,ld=big||n<4?'loading="eager" fetchpriority="high"':'loading="lazy"';const c=col(w),c2=PAL[(hash(w.id)>>>3)%PAL.length];return `<div class="bk" ${ed.lang==='en'?'dir="ltr"':''} style="background:linear-gradient(160deg,${c},${c2})"><div class="r"></div><div class="t">${esc(ed.t)}</div><div class="a">${esc(aName(w,ed.lang))}</div><img src="${esc(src)}" alt="غلاف ${esc(ed.t)}" ${ld} decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">${rr(ed)}</div>`}
+function face(w,ed,big){ed=ed||edOf(w);if(ed.img){const src=!big&&ed.th||ed.img,n=FACE_N++,seen=SEEN.has(src),ld=seen?'loading="eager"':big||n<4?'loading="eager" fetchpriority="high"':'loading="lazy"';const c=col(w),c2=PAL[(hash(w.id)>>>3)%PAL.length];return `<div class="bk" ${ed.lang==='en'?'dir="ltr"':''} style="background:linear-gradient(160deg,${c},${c2})"><div class="r"></div><div class="t">${esc(ed.t)}</div><div class="a">${esc(aName(w,ed.lang))}</div><img src="${esc(src)}" alt="غلاف ${esc(ed.t)}" ${ld} decoding="${seen?'sync':'async'}" referrerpolicy="no-referrer" onerror="this.remove()">${rr(ed)}</div>`}
   const c=col(w),c2=PAL[(hash(w.id)>>>3)%PAL.length];
   return `<div class="bk" ${ed.lang==='en'?'dir="ltr"':''} style="background:linear-gradient(160deg,${c},${c2})"><div class="r"></div><div class="t">${esc(ed.t)}</div><div class="a">${esc(aName(w,ed.lang))}</div>${rr(ed)}</div>`}
 const RIB='<svg viewBox="0 0 14 16" aria-hidden="true"><path d="M1.5 1.5h11v13L7 10.8 1.5 14.5z"/></svg>';
