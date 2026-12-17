@@ -30,7 +30,7 @@ const TRASH='<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-1
 const GLOBEI='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"/></svg>';
 const SHIELD='<svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></svg>';
 function rvParts(r,full){const cut=t=>{t=String(t);return esc(full||t.length<=200?t:t.slice(0,200)+'…')};
-  return (r.body?`<p class="rv-p">${cut(r.body)}</p>`:'')+(r.liked?`<p class="rv-q"><b>عجبني</b> ${cut(r.liked)}</p>`:'')+(r.disliked?`<p class="rv-q"><b>ما عجبني</b> ${cut(r.disliked)}</p>`:'')+(r.for_whom?`<p class="rv-q"><b>أنصح فيه</b> ${cut(r.for_whom)}</p>`:'')}
+  return (r.body?`<p class="rv-p" dir="auto">${cut(r.body)}</p>`:'')+(r.liked?`<p class="rv-q"><b>عجبني</b> <bdi>${cut(r.liked)}</bdi></p>`:'')+(r.disliked?`<p class="rv-q"><b>ما عجبني</b> <bdi>${cut(r.disliked)}</bdi></p>`:'')+(r.for_whom?`<p class="rv-q"><b>أنصح فيه</b> <bdi>${cut(r.for_whom)}</bdi></p>`:'')}
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 
 /* callers that ask while a load is on its way share it (launch used to fetch the profile 3 times) */
@@ -296,22 +296,41 @@ document.addEventListener('pointermove',e=>{if(LP&&!LP.f&&Math.hypot(e.clientX-L
 document.addEventListener('click',e=>{if(LP&&LP.f){if(e.target.closest&&e.target.closest('[data-lp]')===LP.h){e.preventDefault();e.stopPropagation()}LP=null}},true);
 document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-lp],img.av'))e.preventDefault()});
 
-function diaryHTML(diary,me){
+/* all: the address of the reader's full list (#reviews-username). With it the page shows a taste only, two written
+   reviews and one row of rated covers, and a button to the rest; without it, everything (reviewsPage). */
+function diaryHTML(diary,me,all){
   /* written reviews as quote cards, rating-only books as a cover shelf: each book shows once */
   const rows=diary.filter(r=>W[r.work_id]),wrote=r=>r.spoiler||r.body||r.liked||r.disliked||r.for_whom;
   const cards=rows.filter(wrote),shelf=rows.filter(r=>!wrote(r));
   if(!rows.length)return `<div class="empty sm"><b>${me?'يومياتك فاضية':'ما فيه شي للحين'}</b>${me?'<span>قيّم كتاب قرأته أو اكتب عنه ريفيو، ويطلع هنا.</span>':''}</div>`;
-  const cardHTML=r=>{const w=W[r.work_id],ed=edOf(w),q=r.spoiler?'<p class="rq-sp">فيه حرق للأحداث، افتحه من صفحة الكتاب</p>':r.body?`<p class="rq-q">${esc(r.body)}</p>`+rvParts({liked:r.liked,disliked:r.disliked,for_whom:r.for_whom}):rvParts(r);
+  const cardHTML=r=>{const w=W[r.work_id],ed=edOf(w),q=r.spoiler?'<p class="rq-sp">فيه حرق للأحداث، افتحه من صفحة الكتاب</p>':r.body?`<p class="rq-q" dir="auto">${esc(r.body)}</p>`+rvParts({liked:r.liked,disliked:r.disliked,for_whom:r.for_whom}):rvParts(r);
     /* your own review: the share button sits on the card. Someone else's: a row under the card, outside the link:
        the date, then «أبي أقرأه» | the heart and its count (claude/want-button.md) */
     if(!me){const wb=wantBtn(r.work_id,'rq-want',1),lk=r.id?`<button type="button" class="rq-lk" data-lk="${esc(r.id)}" aria-pressed="${!!r.liked_by_me}" aria-label="أعجبتني مراجعة ${esc(ed.t)}">${HEART}<span data-n="${r.likes||0}">${r.likes?num(r.likes):''}</span></button>`:'';
-      return `<div class="rq-w ot"><a class="rq" href="#book-${w.id}"><span class="rq-c">${face(w,ed)}</span><span class="rq-t"><b>${esc(ed.t)}</b>${r.rating?starsHTML(r.rating):''}${q}</span></a>
+      return `<div class="rq-w ot"><a class="rq" href="#book-${w.id}"><span class="rq-c">${face(w,ed)}</span><span class="rq-t"><b dir="auto">${esc(ed.t)}</b>${r.rating?starsHTML(r.rating):''}${q}</span></a>
         <div class="rq-ft"><small>${dShort(r.read_on||r.created_at)}</small><span class="rq-acts">${wb}${wb&&lk?'<span class="rq-sep" aria-hidden="true"></span>':''}${lk}</span></div></div>`}
     const sh=canShare(r)?`<button type="button" class="rq-sh" data-sh="${esc(r.id)}" aria-label="شارك تقييمك لـ${esc(ed.t)}">${SHARE}<span>شارك</span></button>`:'';
-    return `${sh?'<div class="rq-w">':''}<a class="rq" href="#book-${w.id}"><span class="rq-c">${face(w,ed)}</span><span class="rq-t"><b>${esc(ed.t)}</b>${r.rating?starsHTML(r.rating):''}${q}<small class="rq-f"><span>${dShort(r.read_on||r.created_at)}</span>${r.likes?`<span class="rq-l">${HEART}${num(r.likes)}</span>`:''}${r.status==='pending'?'<span class="dy-pend">تنتظر المراجعة</span>':''}</small></span></a>${sh?sh+'</div>':''}`};
+    return `${sh?'<div class="rq-w">':''}<a class="rq" href="#book-${w.id}"><span class="rq-c">${face(w,ed)}</span><span class="rq-t"><b dir="auto">${esc(ed.t)}</b>${r.rating?starsHTML(r.rating):''}${q}<small class="rq-f"><span>${dShort(r.read_on||r.created_at)}</span>${r.likes?`<span class="rq-l">${HEART}${num(r.likes)}</span>`:''}${r.status==='pending'?'<span class="dy-pend">تنتظر المراجعة</span>':''}</small></span></a>${sh?sh+'</div>':''}`};
   const shelfHTML=r=>{const w=W[r.work_id],ed=edOf(w);return `<a class="rs" href="#book-${w.id}" aria-label="${esc(ed.t)}، ${num(r.rating||0)} من ٥"><span class="rs-c">${face(w,ed)}</span>${r.rating?`<span class="rs-b">★ ${fmtR(r.rating)}</span>`:''}</a>`};
-  return (cards.length?`<div class="rq-list">${cards.map(cardHTML).join('')}</div>`:'')+
-    (shelf.length?`<div class="rs-h">${cards.length?'قيّمها بدون مراجعة':''}</div><div class="rs-grid">${shelf.map(shelfHTML).join('')}</div>`:'')}
+  const cs=all?cards.slice(0,2):cards,ss=all?shelf.slice(0,cards.length?4:8):shelf,more=rows.length-cs.length-ss.length;
+  return (cs.length?`<div class="rq-list${all?' pv':''}">${cs.map(cardHTML).join('')}</div>`:'')+
+    (ss.length?`<div class="rs-h">${cards.length?'قيّمها بدون مراجعة':''}</div><div class="rs-grid">${ss.map(shelfHTML).join('')}</div>`:'')+
+    (more>0?`<a class="btn wide rq-all" href="${esc(all)}">عرض الكل <span>${num(rows.length)}</span></a>`:'')}
+
+/* ---------- everything a reader reviewed and rated: #reviews-username ---------- */
+async function reviewsPage(u){const v=$('view');u=String(u||'').toLowerCase();const me=!!(PROF&&PROF.username&&PROF.username===u),title=me?'يومياتي':'مراجعاته وتقييماته';
+  const here=()=>route.cur==='reviews'&&location.hash.slice(9).toLowerCase()===encodeURIComponent(u).toLowerCase();
+  let p=me?{...PROF,me:true,can_view:true}:UCACHE[u];
+  if(!p||!p.diary)v.innerHTML=`<section class="scr rvs">${topbar({back:1,title})}<div class="up-load"><i></i></div></section>`;
+  if(!SA()){addEventListener('bookly-auth-ready',()=>{if(here())reviewsPage(u)},{once:true});return}
+  const who=ACC&&ACC.id;
+  if(!p){try{p=await SA().rpc('profile_page',{p_username:u})}catch(e){p=null}if(!here()||(ACC&&ACC.id)!==who)return;if(p&&p.username)UCACHE[p.username]=p}
+  if(!p||!p.can_view){v.innerHTML=`<section class="scr rvs">${topbar({back:1,title})}<div class="up-lock">${LOCK}<b>${p?'هذا الحساب خاص':'ما لقينا هذا القارئ'}</b><span>${p?'تابِعه، وإذا وافق تشوف مراجعاته.':''}</span></div></section>`;return}
+  let diary=p.diary;if(!diary){try{diary=await SA().diary(p.id)}catch(e){diary=[]}if(!here()||(ACC&&ACC.id)!==who)return;if(!me)p.diary=diary}
+  const rows=diary.filter(r=>W[r.work_id]),wr=rows.filter(r=>r.spoiler||r.body||r.liked||r.disliked||r.for_whom).length;
+  v.innerHTML=`<section class="scr rvs">${topbar({back:1,title})}
+    <p class="rvs-h"><a href="#u-${esc(p.username)}" dir="ltr">@${esc(p.username)}</a><span>${wr?'المراجعات '+num(wr):''}${wr&&rows.length-wr?' · ':''}${rows.length-wr?'التقييمات '+num(rows.length-wr):''}</span></p>${diaryHTML(diary,me)}</section>`;
+  if(me)v.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{const r=diary.find(x=>String(x.id)===b.dataset.sh);if(r)shareReview(r.work_id,r)})}
 
 /* the hero's backdrop: the reader's own covers first, then the catalogue */
 function myWall(){let imgs=[...new Set(Object.keys(S.lib).map(id=>W[id]).filter(w=>w&&!w.custom&&edOf(w).img).map(w=>edOf(w).img))];
@@ -339,7 +358,7 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
     ${reqs.length?`<div class="sec"><h2>طلبات المتابعة <span class="sec-n">${num(reqs.length)}</span></h2></div><div class="grp-b me-req">${reqs.map(x=>`<div class="ul-row"><a href="#u-${esc(x.username)}">${avatarHTML(x)}<span><b>${nameHTML(x,'قارئ')}</b><small dir="ltr">${x.username?'@'+esc(x.username):''}</small></span></a><span class="ul-act"><button class="btn sm acc" data-ok="${x.id}">وافق</button><button class="btn sm" data-no="${x.id}">لا</button></span></div>`).join('')}</div>`:''}
     <a class="me-pv" href="#settings">${p.is_private?LOCK+'<span>حسابك <b>خاص</b>: يومياتك يشوفها بس اللي توافق عليهم.</span>':GLOBE+'<span>حسابك <b>عام</b>: أي أحد يشوف يومياتك.</span>'}<em>غيّر</em></a>
     <div class="shelves">${shelvesHTML(p,shTab(p))}</div>
-    <div class="sec" id="diary"><h2>يومياتي</h2><span class="sub">مراجعاتك وتقييماتك</span></div>${diaryHTML(diary,true)}
+    <div class="sec" id="diary"><h2>يومياتي</h2><span class="sub">مراجعاتك وتقييماتك</span></div>${diaryHTML(diary,true,'#reviews-'+encodeURIComponent(p.username||''))}
     </section>`;
     v.querySelector('[data-ul=diary]').onclick=e=>{e.preventDefault();$('diary').scrollIntoView({behavior:'smooth'})};wireShelves(v,p);
     v.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{const r=(diary||[]).find(x=>String(x.id)===b.dataset.sh);if(r)shareReview(r.work_id,r)});
@@ -498,7 +517,7 @@ async function userPage(u){const v=$('view');u=String(u||'').toLowerCase();const
    ${p.can_view?`
     <div class="shelves">${shelvesHTML(p,shTab(p))}</div>
     <div class="sec" id="diary"><h2>مراجعاته وتقييماته</h2></div>
-    ${diaryHTML(diary,p.me)}`
+    ${diaryHTML(diary,p.me,'#reviews-'+encodeURIComponent(p.username))}`
    :`<div class="up-lock">${LOCK}<b>هذا الحساب خاص</b><span>${p.follow==='pending'?'أرسلت طلب متابعة. إذا وافق تشوف يومياته وريفيوهاته.':'تابِعه، وإذا وافق تشوف يومياته وريفيوهاته.'}</span></div>`}
   </section>`;
   if(p.can_view)wireShelves(v,p);if(p.me)coverWire(()=>{delete UCACHE[u];userPage(u)});
