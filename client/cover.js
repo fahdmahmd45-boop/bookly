@@ -14,8 +14,9 @@ const cvImg=(url,q,id)=>`<img class="ph-photo"${id?` id="${id}"`:''} src="${esc(
 function coverHTML(p,own){const c=cvOf(p);let inner='';
   if(c&&c.kind==='books'){const ws=(c.books||[]).map(id=>W[id]).filter(w=>w&&!w.custom).slice(0,CV_MAX);if(ws.length)inner=`<div class="ph-books">${ws.map(w=>`<span class="ph-bk">${face(w)}</span>`).join('')}</div>`}
   else if(c&&c.kind==='photo'&&c.url)inner=cvImg(c.url,cvPos(c));
-  if(!inner&&own)inner=`<button type="button" class="ph-add" id="cvAdd">${CAM}<span>أضف غلاف</span></button>`;
-  return `<div class="ph-cv">${inner}${own&&c?`<button type="button" class="ph-cam" id="cvBtn" aria-label="غلاف الصفحة">${CAM}</button>`:''}</div>`}
+  const none=!inner;/* no cover yet: a slim strip, not an empty box */
+  if(none&&own)inner=`<button type="button" class="ph-add" id="cvAdd">${CAM}<span>أضف غلاف</span></button>`;
+  return `<div class="ph-cv${none?' none':''}">${inner}${own&&c?`<button type="button" class="ph-cam" id="cvBtn" aria-label="غلاف الصفحة">${CAM}</button>`:''}</div>`}
 /* the profile head: cover, avatar over its edge, the main button, then name and username on the page background */
 function profHead(p,o){o=o||{};const name=p.display_name||p.username;
   return `<div class="ph">${coverHTML(p,o.own)}

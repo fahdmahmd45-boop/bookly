@@ -18,7 +18,6 @@ const SHARE='<svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M
 const BELL='<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>';
 const ADDP='<svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>';
 const PEOPLE='<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg>';
-const GLOBE='<svg viewBox="0 0 24 24" class="lock"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"/></svg>';
 const SPARK='<svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg>';
 const MAIL='<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
 const KEY='<svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></svg>';
@@ -169,7 +168,7 @@ function shelfRow(p,list,kind){const n=list.length;
 function shelvesHTML(p,tab){const sh=shelvesOf(p),t4=top4Of(p,sh);
   const tb=(k,label,n,ico)=>`<button type="button" role="tab" class="sht sht-${k}" data-sht="${k}" aria-selected="${tab===k}">${ico}<span>${label}</span><small>${num(n)}</small></button>`;
   const panel=tab==='want'?shelfRow(p,sh.want,'want')
-    :`${t4.length||p.me?`<div class="shs-h">أفضل ٤</div>${t4HTML(p,t4)}`:''}<div class="shs-h">كل اللي قرأتها${p.me&&sh.read.length?`<button type="button" class="shs-ed${SH_ED?' on':''}" data-shed aria-pressed="${SH_ED}">${SH_ED?'تمّ':PEN_I+'عدّل'}</button>`:''}</div>${shelfRow(p,sh.read,'read')}`;
+    :`${t4.length?`<div class="shs-h">أفضل ٤</div>${t4HTML(p,t4)}`:p.me&&sh.read.length?`<a class="t4-ask" href="#edit"><b>+</b>اختر أفضل ٤ كتب عندك</a>`:''}<div class="shs-h">كل اللي قرأتها${p.me&&sh.read.length?`<button type="button" class="shs-ed${SH_ED?' on':''}" data-shed aria-pressed="${SH_ED}">${SH_ED?'تمّ':PEN_I+'عدّل'}</button>`:''}</div>${shelfRow(p,sh.read,'read')}`;
   return `<div class="shtabs" role="tablist" aria-label="قوائم القارئ">${tb('read','قرأتها',sh.read.length,ST_I)}${tb('want','أبي أقرأها',sh.want.length,RB_I)}</div><div class="shpan" role="tabpanel">${panel}</div>`}
 /* the chosen tab is remembered per reader while you browse */
 const SHT={};const shTab=p=>SHT[p.username]||'read';
@@ -352,12 +351,11 @@ async function mePage(){const v=$('view');const tb=topbar({title:'حسابي',no
       <div class="me-cta"><button class="btn acc" id="meUn">اختار يوزرك</button></div></div></div></section>`;$('meUn').onclick=()=>usernameSheet(()=>mePage());return}
   const draw=(p,reqs,diary)=>{const c=p.counts||{},name=p.display_name||p.username;
     v.innerHTML=`<section class="scr me">${tb}
-    ${profHead(p,{own:1,av:`<button type="button" class="ph-avb" id="meAv" aria-label="صورة الحساب">${avatarHTML(p,'xl',1)}</button>`,act:`<a class="btn" href="#edit">عدّل الملف</a>`})}
-    ${p.bio?`<p class="up-bio">${esc(p.bio)}</p>`:`<a class="me-addbio" href="#edit">+ أضف نبذة عنك</a>`}
+    ${profHead(p,{own:1,av:`<button type="button" class="ph-avb" id="meAv" aria-label="صورة الحساب">${avatarHTML(p,'xl',1)}</button>`,act:`<a class="btn" href="#edit">عدّل الملف</a>`,tag:p.bio?'':`<a class="me-addbio" href="#edit">+ أضف نبذة عنك</a>`})}
+    ${p.bio?`<p class="up-bio">${esc(p.bio)}</p>`:''}
     <div class="up-st"><button data-ul="diary"><b>${num(c.reviews||0)}</b> في يومياتك</button><button data-ul="followers"><b>${num(c.followers||0)}</b> متابِع</button><button data-ul="following"><b>${num(c.following||0)}</b> تتابع</button></div>
     <div class="me-act"><button class="btn acc" id="meRev">اكتب مراجعة</button><button class="btn sq" id="meShare" aria-label="شارك صفحتك">${SHARE}</button><button class="btn sq" id="meFind" aria-label="ابحث عن قرّاء">${ADDP}</button></div>
     ${reqs.length?`<div class="sec"><h2>طلبات المتابعة <span class="sec-n">${num(reqs.length)}</span></h2></div><div class="grp-b me-req">${reqs.map(x=>`<div class="ul-row"><a href="#u-${esc(x.username)}">${avatarHTML(x)}<span><b>${nameHTML(x,'قارئ')}</b><small dir="ltr">${x.username?'@'+esc(x.username):''}</small></span></a><span class="ul-act"><button class="btn sm acc" data-ok="${x.id}">وافق</button><button class="btn sm" data-no="${x.id}">لا</button></span></div>`).join('')}</div>`:''}
-    <a class="me-pv" href="#settings">${p.is_private?LOCK+'<span>حسابك <b>خاص</b>: يومياتك يشوفها بس اللي توافق عليهم.</span>':GLOBE+'<span>حسابك <b>عام</b>: أي أحد يشوف يومياتك.</span>'}<em>غيّر</em></a>
     <div class="shelves">${shelvesHTML(p,shTab(p))}</div>
     <div class="sec" id="diary"><h2>يومياتي</h2><span class="sub">مراجعاتك وتقييماتك</span></div>${diaryHTML(diary,true,'#reviews-'+encodeURIComponent(p.username||''))}
     </section>`;
