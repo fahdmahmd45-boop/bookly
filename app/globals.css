@@ -85,6 +85,9 @@ a.chip{color:inherit;text-decoration:none}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--soft);border-radius:12px;padding:3px;gap:3px}
 .seg button{min-height:38px;border:0;border-radius:10px;background:none;font-size:14px;color:var(--mut);padding:4px 8px}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+/* a bar with more tabs than one row holds (admin, six): three to a row on a phone, one row where there is room; every tab the same size, its words on one line */
+.seg.seg-x{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}.seg.seg-x button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;padding:4px 4px}
+@media(min-width:700px){.seg.seg-x{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .btn{min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:15px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:inherit}
 .btn svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}

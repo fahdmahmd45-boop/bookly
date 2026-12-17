@@ -1172,7 +1172,8 @@ async function adminPage(tab){const v=$('view');tab=tab||adminPage.tab||'req';ad
   let q=null;try{q=await SA().rpc('admin_queue')}catch(e){}if(route.cur!=='admin')return;
   if(!q){v.innerHTML=`<section class="scr adm">${tb}<div class="empty"><b>هذي الصفحة للإدارة بس</b><a href="#home">الرئيسية</a></div></section>`;return}
   adminPage.q=q;
-  v.innerHTML=`<section class="scr adm">${tb}<div class="seg" role="group" id="admT" style="margin-top:6px"></div><div id="admB"></div></section>`;
+  v.innerHTML=`<section class="scr adm">${tb}<div class="seg seg-x" role="group" id="admT" style="margin-top:6px"></div><div id="admB"></div></section>`;
+  /* six tabs do not fit one row on a phone: .seg-x lays them out three to a row, all in sight */
   $('admT').onclick=e=>{const b=e.target.closest('[data-at]');if(b&&b.dataset.at!==adminPage.tab){adminPage.tab=b.dataset.at;admDraw()}};
   admDraw()}
 /* fresh counts after an action, drawn in place (the page stays where it is) */
