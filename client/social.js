@@ -296,9 +296,10 @@ document.addEventListener('pointermove',e=>{if(LP&&!LP.f&&Math.hypot(e.clientX-L
 document.addEventListener('click',e=>{if(LP&&LP.f){if(e.target.closest&&e.target.closest('[data-lp]')===LP.h){e.preventDefault();e.stopPropagation()}LP=null}},true);
 document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-lp],img.av'))e.preventDefault()});
 
-/* all: the address of the reader's full list (#reviews-username). With it the page shows a taste only, two written
-   reviews and one row of rated covers, and a button to the rest; without it, everything (reviewsPage). */
-function diaryHTML(diary,me,all){
+/* all: the address of the reader's full list of written reviews (#reviews-username). With it the page shows two of
+   them and a button to the rest; the books rated without a review stay as they were, all of them.
+   only: 'rv' draws the written reviews alone (reviewsPage). */
+function diaryHTML(diary,me,all,only){
   /* written reviews as quote cards, rating-only books as a cover shelf: each book shows once */
   const rows=diary.filter(r=>W[r.work_id]),wrote=r=>r.spoiler||r.body||r.liked||r.disliked||r.for_whom;
   const cards=rows.filter(wrote),shelf=rows.filter(r=>!wrote(r));
@@ -312,13 +313,13 @@ function diaryHTML(diary,me,all){
     const sh=canShare(r)?`<button type="button" class="rq-sh" data-sh="${esc(r.id)}" aria-label="شارك تقييمك لـ${esc(ed.t)}">${SHARE}<span>شارك</span></button>`:'';
     return `${sh?'<div class="rq-w">':''}<a class="rq" href="#book-${w.id}"><span class="rq-c">${face(w,ed)}</span><span class="rq-t"><b dir="auto">${esc(ed.t)}</b>${r.rating?starsHTML(r.rating):''}${q}<small class="rq-f"><span>${dShort(r.read_on||r.created_at)}</span>${r.likes?`<span class="rq-l">${HEART}${num(r.likes)}</span>`:''}${r.status==='pending'?'<span class="dy-pend">تنتظر المراجعة</span>':''}</small></span></a>${sh?sh+'</div>':''}`};
   const shelfHTML=r=>{const w=W[r.work_id],ed=edOf(w);return `<a class="rs" href="#book-${w.id}" aria-label="${esc(ed.t)}، ${num(r.rating||0)} من ٥"><span class="rs-c">${face(w,ed)}</span>${r.rating?`<span class="rs-b">★ ${fmtR(r.rating)}</span>`:''}</a>`};
-  const cs=all?cards.slice(0,2):cards,ss=all?shelf.slice(0,cards.length?4:8):shelf,more=rows.length-cs.length-ss.length;
+  const cs=all?cards.slice(0,2):cards,ss=only==='rv'?[]:shelf;
   return (cs.length?`<div class="rq-list${all?' pv':''}">${cs.map(cardHTML).join('')}</div>`:'')+
-    (ss.length?`<div class="rs-h">${cards.length?'قيّمها بدون مراجعة':''}</div><div class="rs-grid">${ss.map(shelfHTML).join('')}</div>`:'')+
-    (more>0?`<a class="btn wide rq-all" href="${esc(all)}">عرض الكل <span>${num(rows.length)}</span></a>`:'')}
+    (cards.length>cs.length?`<a class="btn wide rq-all" href="${esc(all)}">عرض كل المراجعات <span>${num(cards.length)}</span></a>`:'')+
+    (ss.length?`<div class="rs-h">${cards.length?'قيّمها بدون مراجعة':''}</div><div class="rs-grid">${ss.map(shelfHTML).join('')}</div>`:'')}
 
-/* ---------- everything a reader reviewed and rated: #reviews-username ---------- */
-async function reviewsPage(u){const v=$('view');u=String(u||'').toLowerCase();const me=!!(PROF&&PROF.username&&PROF.username===u),title=me?'يومياتي':'مراجعاته وتقييماته';
+/* ---------- every review a reader wrote: #reviews-username ---------- */
+async function reviewsPage(u){const v=$('view');u=String(u||'').toLowerCase();const me=!!(PROF&&PROF.username&&PROF.username===u),title=me?'مراجعاتي':'مراجعاته';
   const here=()=>route.cur==='reviews'&&location.hash.slice(9).toLowerCase()===encodeURIComponent(u).toLowerCase();
   let p=me?{...PROF,me:true,can_view:true}:UCACHE[u];
   if(!p||!p.diary)v.innerHTML=`<section class="scr rvs">${topbar({back:1,title})}<div class="up-load"><i></i></div></section>`;
@@ -329,7 +330,7 @@ async function reviewsPage(u){const v=$('view');u=String(u||'').toLowerCase();co
   let diary=p.diary;if(!diary){try{diary=await SA().diary(p.id)}catch(e){diary=[]}if(!here()||(ACC&&ACC.id)!==who)return;if(!me)p.diary=diary}
   const rows=diary.filter(r=>W[r.work_id]),wr=rows.filter(r=>r.spoiler||r.body||r.liked||r.disliked||r.for_whom).length;
   v.innerHTML=`<section class="scr rvs">${topbar({back:1,title})}
-    <p class="rvs-h"><a href="#u-${esc(p.username)}" dir="ltr">@${esc(p.username)}</a><span>${wr?'المراجعات '+num(wr):''}${wr&&rows.length-wr?' · ':''}${rows.length-wr?'التقييمات '+num(rows.length-wr):''}</span></p>${diaryHTML(diary,me)}</section>`;
+    <p class="rvs-h"><a href="#u-${esc(p.username)}" dir="ltr">@${esc(p.username)}</a><span>${'المراجعات '+num(wr)}</span></p>${wr?diaryHTML(diary,me,'','rv'):`<div class="empty sm"><b>ما فيه مراجعات مكتوبة للحين</b></div>`}</section>`;
   if(me)v.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{const r=diary.find(x=>String(x.id)===b.dataset.sh);if(r)shareReview(r.work_id,r)})}
 
 /* the hero's backdrop: the reader's own covers first, then the catalogue */
