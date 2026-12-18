@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import { isbn13 } from '@/lib/catalog';
+import { vetCover } from '@/lib/cover-vet';
 
 export const runtime = 'nodejs';
+export const maxDuration = 20;
 
 import { SB_URL, SB_KEY, sbHeaders } from '@/lib/supabase';
 
@@ -41,5 +43,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ isbn: string }
   const hit = await fromDb(is).catch(() => null);
   if (hit) return NextResponse.json({ isbn: is, work: hit.work_id, lang: hit.lang });
   const ext = (await fromGoogle(is).catch(() => null)) || (await fromOpenLibrary(is).catch(() => null));
+  // the store's picture is shown only if it looks like a book front (not a publisher's logo or an «image not available»);
+  // if it doesn't, Open Library's cover for the same ISBN gets the same check, and failing that the book has no cover yet
+  if (ext) ext.cover = (await vetCover(ext.cover)) || (await vetCover(`https://covers.openlibrary.org/b/isbn/${is}-L.jpg?default=false`));
   return NextResponse.json({ isbn: is, work: null, guess: ext }, { headers: { 'Cache-Control': 's-maxage=86400' } });
 }
