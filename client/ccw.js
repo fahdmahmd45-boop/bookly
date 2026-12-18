@@ -126,10 +126,10 @@ function maskQuad(m, spine) {
   return out || box();
 }
 /* each side onto the nearest clear edge of the photo; Q: four corners going round, in img pixels */
-function edges(img, Q) {
+function edges(img, Q, frac) {
   const W = img.width, H = img.height, k = Math.min(1, 900 / Math.max(W, H)), w = Math.max(2, Math.round(W * k)), h = Math.max(2, Math.round(H * k));
   const cv = new OffscreenCanvas(w, h), x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h);
-  const d = x.getImageData(0, 0, w, h).data, P = Q.map(p => ({ x: p.x * k, y: p.y * k })), cx = (P[0].x + P[1].x + P[2].x + P[3].x) / 4, cy = (P[0].y + P[1].y + P[2].y + P[3].y) / 4, B = Math.hypot(w, h) * .022;
+  const d = x.getImageData(0, 0, w, h).data, P = Q.map(p => ({ x: p.x * k, y: p.y * k })), cx = (P[0].x + P[1].x + P[2].x + P[3].x) / 4, cy = (P[0].y + P[1].y + P[2].y + P[3].y) / 4, B = Math.hypot(w, h) * (frac || .022);
   const at = (X, Y) => { X = X < 0 ? 0 : X > w - 1 ? w - 1 : X | 0; Y = Y < 0 ? 0 : Y > h - 1 ? h - 1 : Y | 0; return (Y * w + X) * 4 };
   const score = (ax, ay, bx, by, nx, ny) => { let hit = 0, sum = 0; const N = 48;
     for (let i = 0; i < N; i++) { const t = .06 + .88 * i / (N - 1), px = ax + (bx - ax) * t, py = ay + (by - ay) * t; let r = 0, g = 0, b = 0;
@@ -151,12 +151,24 @@ function isSpine(c, w, h) { const P = K.map(k => c[k]); if (P.some(p => !Number.
   return Math.min(a, b) > Math.hypot(w, h) * .008 && Math.max(a, b) / Math.max(1, Math.min(a, b)) >= 3 }
 export async function shape(img, spine) {
   const w = img.width, h = img.height, q = maskQuad(await segMask(img), spine); if (!q) return null;
-  let Q = edges(img, q.map(p => ({ x: p.x * w / SG, y: p.y * h / SG })));
-  /* named corners: going round from the one nearest the picture's top-left */
+  const c = named(edges(img, q.map(p => ({ x: p.x * w / SG, y: p.y * h / SG }))));
+  return (spine ? isSpine(c, w, h) : isCover(c, w, h)) ? c : null;
+}
+/* four points going round, as named corners: going round from the one nearest the picture's top-left, clockwise on screen */
+function named(Q) {
   let s = 0; for (let i = 1; i < 4; i++) if (Q[i].x + Q[i].y < Q[s].x + Q[s].y) s = i; Q = [0, 1, 2, 3].map(i => Q[(s + i) % 4]);
   if ((Q[1].x - Q[0].x) * (Q[2].y - Q[1].y) - (Q[1].y - Q[0].y) * (Q[2].x - Q[1].x) < 0) Q = [Q[0], Q[3], Q[2], Q[1]];
-  const c = Object.fromEntries(K.map((k, i) => [k, Q[i]]));
-  return (spine ? isSpine(c, w, h) : isCover(c, w, h)) ? c : null;
+  return Object.fromEntries(K.map((k, i) => [k, Q[i]]));
+}
+/* The reader aimed at the cover (the frame on the camera screen, or the corners the live finder gave when they sat in the
+   frame): the corners stay where they put them, and each side is only moved onto the clear edge close to it, first
+   with a wide reach and then a narrow one. Nothing is looked for elsewhere in the picture, so another book or the
+   table's pattern can't pull the cover away; with no clear edge near a side, the side stays on the frame. */
+export function refine(img, q) {
+  let Q = K.map(k => ({ x: q[k].x, y: q[k].y }));
+  Q = edges(img, Q, .07); Q = edges(img, Q, .02);
+  const c = named(Q);
+  return isCover(c, img.width, img.height) ? c : null;
 }
 
 /* img: an ImageBitmap or a canvas; corners in its pixels. spine: looking for a book's spine (the full photo only) */
@@ -179,8 +191,8 @@ export async function find(img, live, spine) {
 
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
   self.onmessage = async e => {
-    const { id, bmp, live, spine } = e.data || {}; let out = { corners: null, dark: false };
-    try { out = await find(bmp, live, spine) } catch (x) {}
+    const { id, bmp, live, spine, region } = e.data || {}; let out = { corners: null, dark: false };
+    try { out = region ? { corners: refine(bmp, region), dark: false } : await find(bmp, live, spine) } catch (x) {}
     try { bmp.close() } catch (x) {}
     self.postMessage({ id, ...out });
   };

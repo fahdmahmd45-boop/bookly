@@ -763,13 +763,13 @@ function ccWorker(){if(CCW!==null)return CCW;
     CCW.onmessage=e=>{const p=CCW_P.get(e.data&&e.data.id);if(p){CCW_P.delete(e.data.id);p({corners:e.data.corners,dark:!!e.data.dark})}};
     CCW.onerror=()=>{CCW=false;const ps=[...CCW_P.values()];CCW_P.clear();ps.forEach(p=>p(null))}}
   catch(e){CCW=false}return CCW}
-async function ccFind(src,live,spine){/* src: a canvas or the <video>; live frames are sent at 480px; spine: the full photo of a spine */
+async function ccFind(src,live,spine,region){/* src: a canvas or the <video>; live frames are sent at 480px; spine: the full photo of a spine; region: corners the reader aimed at (the finder only moves them onto the nearest edges) */
   const w=src.videoWidth||src.width,h=src.videoHeight||src.height,k=live?Math.min(1,480/Math.max(w,h)):1;
   const bmp=await createImageBitmap(src,k<1?{resizeWidth:Math.round(w*k),resizeHeight:Math.round(h*k)}:{}).catch(()=>null);if(!bmp)return {corners:null,dark:false};
   const sx=bmp.width/w,back=r=>r&&r.corners?{corners:ccMap(r.corners,p=>({x:p.x/sx,y:p.y/sx})),dark:false}:{corners:null,dark:!!(r&&r.dark)};
   const wk=ccWorker();
-  if(wk){const r=await new Promise(res=>{const id=++CCW_N;CCW_P.set(id,res);wk.postMessage({id,bmp,live,spine:!!spine},[bmp])});if(r)return back(r)}
-  try{const m=await import(ccUrl());return back(await m.find(bmp,live,!!spine))}catch(e){return {corners:null,dark:false}}finally{try{bmp.close()}catch(e){}}}
+  if(wk){const r=await new Promise(res=>{const id=++CCW_N;CCW_P.set(id,res);wk.postMessage({id,bmp,live,spine:!!spine,region:region||null},[bmp])});if(r)return back(r)}
+  try{const m=await import(ccUrl());return back(region?{corners:m.refine(bmp,ccMap(region,p=>({x:p.x*sx,y:p.y*sx})))}:await m.find(bmp,live,!!spine))}catch(e){return {corners:null,dark:false}}finally{try{bmp.close()}catch(e){}}}
 const ccPick=then=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.style.cssText='position:fixed;left:-9999px;opacity:0';document.body.appendChild(i);
   i.onchange=()=>{const f=i.files&&i.files[0];i.remove();if(f)then(f)};i.click()};
 
@@ -779,13 +779,13 @@ const ccPick=then=>{const i=document.createElement('input');i.type='file';i.acce
 const ccLong=q=>{const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),h=(d(q.topLeft,q.bottomLeft)+d(q.topRight,q.bottomRight))/2,w=(d(q.topLeft,q.topRight)+d(q.bottomLeft,q.bottomRight))/2;return Math.max(h,w)/Math.max(1,Math.min(h,w))};
 const ccFit=(q,opt)=>q&&(!opt||!opt.spine||ccLong(q)>=3)?q:null;
 const CCT=opt=>opt&&opt.spine?{title:'صوّر كعب الكتاب',hint:'خلّ كعب الكتاب داخل الإطار، من أوله لآخره',found:'لقينا الكعب، ثبّت الجوال شوي',lost:'صوّر الكعب، وبعدها تضبط الحدود',pick:'اختر صورة الكعب من الصور.',edge:'حدود الكعب',corner:'زاوية الكعب',cut:'قص الكعب',cutting:'نقص الكعب…',sure:'تأكد إن الزوايا على حواف الكعب، وحرّكها لو تحتاج',look:'ندوّر على حواف الكعب…',none:'ما لقينا الحواف، حرّك الزوايا على حواف الكعب'}
-  :{title:'صوّر غلاف الكتاب',hint:'خلّ الكتاب كامل في الصورة، على سطح لونه غير لون الغلاف',found:'لقينا الغلاف، ثبّت الجوال شوي',lost:'صوّر الغلاف، وبعدها تضبط الحدود',pick:'اختر صورة الغلاف من الصور.',edge:'حدود الغلاف',corner:'زاوية الغلاف',cut:'قص الغلاف',cutting:'نقص الغلاف…',sure:'تأكد إن الزوايا على حواف الغلاف، وحرّكها لو تحتاج',look:'ندوّر على حواف الغلاف…',none:'ما لقينا الحواف، حرّك الزوايا على حواف الغلاف'};
+  :{title:'صوّر غلاف الكتاب',hint:'ضع الغلاف داخل الإطار، على سطح لونه غير لون الغلاف',found:'لقينا الغلاف، ثبّت الجوال شوي',lost:'صوّر الغلاف، وبعدها تضبط الحدود',pick:'اختر صورة الغلاف من الصور.',edge:'حدود الغلاف',corner:'زاوية الغلاف',cut:'قص الغلاف',cutting:'نقص الغلاف…',sure:'تأكد إن الزوايا على حواف الغلاف، وحرّكها لو تحتاج',look:'ندوّر على حواف الغلاف…',none:'ما لقينا الحواف، حرّك الزوايا على حواف الغلاف'};
 async function coverCam(done,back,opt){const T=CCT(opt);
   const gallery=()=>{stopScan();ccPick(f=>coverCropSheet(f,done,back,null,opt))};
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){back('المتصفح ما يدعم الكاميرا المباشرة. '+T.pick);return}
   stopScan();closeSheet();
   const o=document.createElement('div');o.className='scanx ccam';o.id='scanx';o.setAttribute('role','dialog');o.setAttribute('aria-label',T.title);
-  o.innerHTML=`<video id="ccv" playsinline muted></video>${opt&&opt.spine?'<div class="ccam-g" id="ccGd" aria-hidden="true"></div>':''}<svg class="ccam-f" id="ccF" aria-hidden="true"><path id="ccFp"/></svg>
+  o.innerHTML=`<video id="ccv" playsinline muted></video><div class="ccam-g${opt&&opt.spine?'':' cv'}" id="ccGd" aria-hidden="true"></div><svg class="ccam-f" id="ccF" aria-hidden="true"><path id="ccFp"/></svg>
    <div class="scanx-top"><button class="scanx-b" id="ccX" aria-label="إغلاق">×</button><span>${T.title}</span><button class="scanx-b" id="lt" hidden aria-label="الفلاش">⚡</button></div>
    <div class="scanx-bot"><p id="ccT">نفتح الكاميرا…</p><div class="ccam-acts"><button type="button" id="ccG">من الصور</button><button type="button" class="ccam-sh" id="ccShot" aria-label="صوّر"></button><span></span></div></div>`;
   document.body.appendChild(o);requestAnimationFrame(()=>o.classList.add('in'));
@@ -805,12 +805,14 @@ async function coverCam(done,back,opt){const T=CCT(opt);
   const guide=()=>{const g=$('ccGd');if(!g||!v.videoWidth)return null;const r=g.getBoundingClientRect(),b=o.getBoundingClientRect(),W0=o.clientWidth,H0=o.clientHeight,vw=v.videoWidth,vh=v.videoHeight,s=Math.max(W0/vw,H0/vh),ox=(W0-vw*s)/2,oy=(H0-vh*s)/2;
     const P=(x,y)=>({x:Math.min(vw,Math.max(0,(x-b.left-ox)/s)),y:Math.min(vh,Math.max(0,(y-b.top-oy)/s))});
     return {topLeft:P(r.left,r.top),topRight:P(r.right,r.top),bottomRight:P(r.right,r.bottom),bottomLeft:P(r.left,r.bottom)}};
+  /* a cover: only an outline that sits in the frame counts, so a book beside it or the table's pattern can't take the frame */
+  const near=q=>{if(!q||(opt&&opt.spine))return q;const g=guide();if(!g)return q;const dg=Math.hypot(v.videoWidth,v.videoHeight);return CC_K.every(k2=>Math.hypot(q[k2].x-g[k2].x,q[k2].y-g[k2].y)<dg*.045)?q:null};   /* a live outline counts only when it sits on the aiming frame; one that grabbed just part of the cover is ignored */
   const shoot=()=>{if(c.stop||!v.videoWidth)return;const g0=!cur&&guide();c.stop=true;const vw=v.videoWidth,vh=v.videoHeight,k=Math.min(1,2000/Math.max(vw,vh)),full=document.createElement('canvas');
     full.width=Math.round(vw*k);full.height=Math.round(vh*k);full.getContext('2d').drawImage(v,0,0,full.width,full.height);
     try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}const f0=cur||g0,init=f0&&ccMap(f0,p=>({x:p.x*k,y:p.y*k}));stopScan();coverCropSheet(full,done,back,init,opt,!cur&&!!g0)};
   $('ccShot').onclick=shoot;
   const loop=async()=>{if(c.stop)return;
-    try{if(v.readyState>=2&&v.videoWidth){const vw=v.videoWidth,vh=v.videoHeight,r=await ccFind(v,true);if(c.stop)return;const q=ccFit(r.corners,opt);
+    try{if(v.readyState>=2&&v.videoWidth){const vw=v.videoWidth,vh=v.videoHeight,r=await ccFind(v,true);if(c.stop)return;const q=near(ccFit(r.corners,opt));
       if(q){misses=0;const diag=Math.hypot(vw,vh),move=cur?Math.max(...CC_K.map(k2=>Math.hypot(q[k2].x-cur[k2].x,q[k2].y-cur[k2].y)))/diag:1;
         cur=cur?Object.fromEntries(CC_K.map(k2=>[k2,{x:cur[k2].x*.4+q[k2].x*.6,y:cur[k2].y*.4+q[k2].y*.6}])):q;   /* a little smoothing so the frame doesn't shake */
         still=move<.02?still+1:0;last=Date.now();
@@ -912,7 +914,9 @@ async function coverCropSheet(img,done,back,init,opt,fromGuide){const T=CCT(opt)
   /* the full picture is looked at again, also after the camera: the live frame is small, so the full-size
      result replaces it (unless the reader already moved a corner) */
   let msg=given?'':fromGuide?T.sure:T.none;
-  let d=ccFit((await ccFind(src,false,spine)).corners,opt);
+  /* a cover from the camera: the reader aimed at it, so the corners are only moved onto the edges next to them; a photo
+     from the library has no aim, and the whole picture is searched */
+  let d=!spine&&init?(await ccFind(src,false,false,q)).corners:ccFit((await ccFind(src,false,spine)).corners,opt);
   if(!d&&spine)try{d=spineFind(src,init?q:null)}catch(e){d=null}   /* a spine: our own finder, around the aiming frame when there is one */
   if(d&&!touched){q=d;msg=T.sure}
   if($('cc')!==box)return;   /* the reader left the sheet meanwhile */
