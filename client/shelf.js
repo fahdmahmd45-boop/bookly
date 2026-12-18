@@ -32,6 +32,16 @@ function shGeo(t,w){const S=SHELVES,T=S.themes[t],s=w/S.canvasWidth,r=Math.round
 /* months → rows of ten; a month always starts a fresh row. groups: [[label, works]] */
 function shRows(groups,per){const rows=[];groups.forEach(([label,ws])=>{for(let i=0;i<ws.length;i+=per)rows.push({b:ws.slice(i,i+per),end:i+per>=ws.length,label,n:ws.length})});return rows}
 const shPlateT=r=>r.label+' · '+kutub(r.n);
+/* The picture's «بالشهور»: months share a shelf while they fit, each going on whole, and the plate names the span
+   («أكتوبر – ديسمبر ٢٠٢٦»). A shelf a month used to leave near-empty shelves and most of a year out of the picture for
+   a reader with a few books a month. A month longer than a shelf, and the books with no date, keep shelves of their own. */
+function shPack(groups,per){const rows=[];let cur=null;
+  const span=ks=>{const a=ks[ks.length-1],b=ks[0];return a===b?monthLabel(a):a.slice(0,4)===b.slice(0,4)?MONTHS[+a.slice(5)-1]+' – '+monthLabel(b):monthLabel(a)+' – '+monthLabel(b)};
+  groups.forEach(([k,ws])=>{
+    if(!k||ws.length>per){cur=null;for(let i=0;i<ws.length;i+=per)rows.push({b:ws.slice(i,i+per),end:i+per>=ws.length,label:monthLabel(k),n:ws.length});return}
+    if(cur&&cur.b.length+ws.length<=per){cur.b=cur.b.concat(ws);cur.ks.push(k)}else rows.push(cur={b:ws.slice(),end:true,ks:[k]});
+    cur.label=span(cur.ks);cur.n=cur.b.length});
+  return rows}
 const shPlateCSS=T=>{const m=T.monthPlate;return`background:${m.background};color:${m.color}${m.border?';border:1px solid '+m.border:''}`};
 const shF=x=>+x.toFixed(1);
 /* a shelf picture's link, with the pictures' version: the service worker keeps versioned files on the phone */
@@ -86,11 +96,11 @@ function libCard(st){const ent=Object.entries(S.lib).filter(([w])=>W[w]),own=st.
   /* the paper library is one group: its dates are when you added the book, not when you read it */
   let groups=own?[['',libGroups(ent,'own').flatMap(g=>g[1])]].filter(g=>g[1].length):libGroups(ent,st.shelf);
   if(!own&&st.period==='month')groups=groups.filter(g=>g[0]===ym);else if(!own&&st.period==='year')groups=groups.filter(g=>g[0].slice(0,4)===(st.year||ym.slice(0,4)));
-  /* st.arr: 'months' keeps a shelf and a plate per month; anything else fills the case book after book, like the shelf on the site */
+  /* st.arr: 'months' keeps the months apart, with their plates (shPack); anything else fills the case book after book, like the shelf on the site */
   const keys=groups.map(g=>g[0]),flow=!own&&st.arr!=='months';if(flow)groups=[['',groups.flatMap(g=>g[1])]].filter(g=>g[1].length);
   const n=groups.reduce((a,g)=>a+g[1].length,0),p=ACC&&PROF||{},name=(p.display_name||p.username||'').trim();
   /* rows that fit, newest first; anything left over is counted on the last plate */
-  const all=shRows(groups.map(([k,ws])=>[monthLabel(k),ws]),SH_PER),keep=all.slice(0,SH_KEEP[st.size]),shown=keep.reduce((a,r)=>a+r.b.length,0);
+  const all=flow||own?shRows(groups.map(([k,ws])=>[monthLabel(k),ws]),SH_PER):shPack(groups,SH_PER),keep=all.slice(0,SH_KEEP[st.size]),shown=keep.reduce((a,r)=>a+r.b.length,0);
   const rows=keep.map((r,i)=>{const last=i===keep.length-1,more=last&&n>shown;
     return{books:r.b.map((w,j)=>({...spineData(w),lean:j===r.b.length-1&&r.b.length>1&&r.b.length<SH_PER})),
       plate:more?(st.on.count?plusN(n-shown):null):flow?null:own?(last&&st.on.count?kutub(n):null):r.end||last?(st.on.count?shPlateT(r):r.label):null}});
@@ -112,7 +122,7 @@ function libCard(st){const ent=Object.entries(S.lib).filter(([w])=>W[w]),own=st.
 async function libShare(yr){const p=ACC&&PROF||{},now=new Date(),cur=String(now.getFullYear()),y=yr&&/^\d{4}$/.test(yr.y)?yr.y:cur;
   const opts={shelves:SIDE_F,shelf:lfilter,size:'story',period:yr&&yr.y==='all'?'all':'year',year:y,arr:'flow',
     periods:[...(y===cur?[['month','الشهر الحالي']]:[]),['year',num(+y)],['all','كل المكتبة']],
-    arrs:[['flow','ورا بعض'],['months','كل شهر برف']],
+    arrs:[['flow','ورا بعض'],['months','بالشهور']],
     fields:[['name','اسمك',!!(p.display_name||p.username)],['count','عدد الكتب',true],['period','الفترة',true]].filter(f=>f[2]),
     make:libCard};
   try{await loadShare();await window.BooklyShare.openLib(opts,{openSheet,shHead,toast,closeSheet})}catch(e){toast('ما قدرنا نفتح المشاركة، جرّب مرة ثانية')}}
