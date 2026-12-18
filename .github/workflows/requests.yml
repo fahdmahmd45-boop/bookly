@@ -2,7 +2,8 @@ name: Book requests
 
 # Handles readers' book requests without a person where the facts allow it (scripts/import/requests.mjs):
 # catalogue → Open Library → Google Books → cover checks → category from the source's tags → AI only for what is left.
-# A request that can't be added on its own stays in the admin page with the reason. Runs three times an hour and
+# A request that can't be added on its own stays in the admin page with the reason. A new request starts it at once
+# from the database (supabase/migrations/20261218_requests_kick.sql); the schedule here is a net under that and
 # stops at once when nothing is waiting.
 on:
   schedule:
