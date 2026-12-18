@@ -507,10 +507,10 @@ async function userPage(u){const v=$('view');u=String(u||'').toLowerCase();const
     :p.follow==='accepted'?`<button class="btn" id="upFollow">تتابعه ✓</button>`:p.follow==='pending'?`<button class="btn" id="upFollow">أرسلت طلب</button>`
     :`<button class="btn acc" id="upFollow">${p.follows_me?'تابِعه بالمقابل':'تابِع'}</button>`;
   v.innerHTML=`<section class="scr up">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(p.username)+'</bdi>'})}
-   ${profHead(p,{own:p.me,act:p.me?'':act,tag:p.follows_me&&!p.me?'<em>يتابعك</em>':''})}
+   ${profHead(p,{own:p.me,tag:p.follows_me&&!p.me?'<em>يتابعك</em>':''})}
    ${p.bio?`<p class="up-bio">${esc(p.bio)}</p>`:''}
    <div class="up-st"><button data-ul="followers"><b>${c.followers==null?'—':num(c.followers)}</b> متابِع</button><button data-ul="following"><b>${c.following==null?'—':num(c.following)}</b> يتابع</button><button data-ul="diary"><b>${num(c.reviews||0)}</b> مراجعة</button></div>
-   <div class="up-act">${p.me?act:''}${p.i_blocked?'':dm}${more}</div>
+   <div class="up-act">${act}${p.i_blocked?'':dm}${more}</div>
    ${p.i_blocked?`<p class="up-note">حظرت هذا الحساب: ما يقدر يتابعك ولا يراسلك.</p>`:''}
    ${p.me&&p.is_private?`<p class="up-note">${LOCK} حسابك خاص: يومياتك وريفيوهاتك يشوفها بس اللي توافق عليهم.</p>`:''}
    ${p.can_view?`
