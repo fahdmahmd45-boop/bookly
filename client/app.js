@@ -546,7 +546,7 @@ function spineData(w){const ed=edOf(w),hs=hash(w.id),sp=L(w.id).sp||PUBSP[w.id];
 function spineHTML(w,lean,fc){const d=spineData(w);
   /* turned a little towards you, the way a shop stands a book out: its cover going back, its spine's edge beside it
      (on the right for an Arabic book, on the left for an English one). The same figures draw it in the shared picture (faceOut in client/share.js). */
-  if(fc&&d.cv)return `<button class="shf-b fc${d.en?' en':''}" data-bk="${d.id}" style="--hf:.96;--c:${d.c}"${d.img?` data-spu="${esc(d.img)}"`:''} aria-label="${esc(d.t)}"><b class="fc3"><img src="${esc(d.cv)}" alt="" loading="lazy" decoding="async" draggable="false"><i></i></b></button>`;
+  if(fc&&d.cv)return `<button class="shf-b fc${d.en?' en':''}" data-bk="${d.id}" style="--hf:.96;--c:${d.c}"${d.img?` data-spu="${esc(d.img)}"`:''} aria-label="${esc(d.t)}"><b class="fc3"><u><img src="${esc(d.cv)}" alt="" loading="lazy" decoding="async" draggable="false"></u><i></i></b></button>`;
   /* your own photo of its spine: as wide as the photo says next to its height (its real thickness) */
   if(d.sp)return `<button class="shf-b ph${lean?' lean':''}" data-bk="${d.id}" style="--hf:${d.hf};--a:${d.sp.a}" aria-label="${esc(d.t)}"><img src="${esc(d.sp.u)}" alt="" loading="lazy" decoding="async" draggable="false"></button>`;
   return `<button class="shf-b s${d.sty}${lean?' lean':''}" data-bk="${d.id}" style="--w:${d.wd};--hf:${d.hf};--c:${d.c}"${d.img?` data-spu="${esc(d.img)}"`:''} aria-label="${esc(d.t)}"><span${d.en?' dir="ltr"':''}>${esc(d.t)}</span></button>`}
