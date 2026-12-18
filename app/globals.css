@@ -709,28 +709,11 @@ img.av{object-fit:cover;background:var(--soft);padding:0}
 .shf-b.out{visibility:hidden}
 /* a spine from your own photo: as wide as the photo says next to its height (the book's real thickness), lit like the
    drawn ones: a little shade at the edges, a soft shine down the middle */
-/* a book the reader stood with its cover out, turned 35° towards you and seen from a little above the shelf, like the
-   case itself: the cover goes back from the hinge, the spine's edge shows beside it, the light falls from the hinge side
-   and it leaves a shadow where it stands. --H is its height; a cover is .667 H wide flat, the book .17 H thick, seen
-   from 2.667 H away with the eye .3 H down from its top. It takes .571 H of the shelf, never squeezed by its neighbours.
-   The same figures draw it in the shared picture (faceOut in client/share.js). */
-.shf-b.fc{--H:calc((var(--rh) - 6px) * var(--hf));--sv:calc(var(--H) * .0927);flex:0 0 auto;width:calc(var(--H) * .571);margin-inline:2px;background:none;box-shadow:none;overflow:visible;border-radius:0;filter:drop-shadow(3px 1px 3px rgba(0,0,0,.55))}
-.shf-b.fc::before{display:none}
-.shf-b.fc::after{top:auto;bottom:-3px;left:-8%;right:-4%;height:9px;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,0))}
-.fc3{display:block;position:absolute;inset:0;font-weight:400;perspective:calc(var(--H) * 2.667);perspective-origin:calc(100% - var(--sv)) 30%;pointer-events:none}
-.fc3 u,.fc3 i{position:absolute;bottom:0;height:100%;overflow:hidden}
-.fc3 u{right:var(--sv);width:calc(var(--H) * .667);border-radius:1px 0 0 1px;transform-origin:100% 50%;transform:rotateY(-35deg);background:#2a1d12}
-.fc3 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-/* the light on the cover: the groove beside the hinge, a soft shine after it, and the far edge falling into shade */
-.fc3 u::after{content:"";position:absolute;inset:0;background:linear-gradient(to left,rgba(0,0,0,.42),rgba(0,0,0,.1) 2.5%,rgba(255,255,255,.26) 5%,rgba(255,255,255,.05) 13%,rgba(0,0,0,0) 40%,rgba(0,0,0,.34))}
-.fc3 i{left:calc(100% - var(--sv));width:calc(var(--H) * .17);transform-origin:0 50%;transform:rotateY(55deg);transition:background-color .6s;
-  background:linear-gradient(rgba(255,255,255,.3),rgba(255,255,255,0) 2%,rgba(0,0,0,0) 97%,rgba(0,0,0,.4)),linear-gradient(90deg,rgba(255,255,255,.3),rgba(255,255,255,.08) 22%,rgba(0,0,0,.3) 60%,rgba(0,0,0,.62)),var(--c,#2a1d12)}
-.shf-b.fc.en .fc3{perspective-origin:var(--sv) 30%}
-.shf-b.fc.en .fc3 u{right:auto;left:var(--sv);border-radius:0 1px 1px 0;transform-origin:0 50%;transform:rotateY(35deg)}
-.shf-b.fc.en .fc3 u::after{background:linear-gradient(to right,rgba(0,0,0,.42),rgba(0,0,0,.1) 2.5%,rgba(255,255,255,.26) 5%,rgba(255,255,255,.05) 13%,rgba(0,0,0,0) 40%,rgba(0,0,0,.34))}
-.shf-b.fc.en .fc3 i{left:auto;right:calc(100% - var(--sv));transform-origin:100% 50%;transform:rotateY(-55deg);
-  background:linear-gradient(rgba(255,255,255,.3),rgba(255,255,255,0) 2%,rgba(0,0,0,0) 97%,rgba(0,0,0,.4)),linear-gradient(270deg,rgba(255,255,255,.3),rgba(255,255,255,.08) 22%,rgba(0,0,0,.3) 60%,rgba(0,0,0,.62)),var(--c,#2a1d12)}
-.shf-b.fc.en{filter:drop-shadow(-3px 1px 3px rgba(0,0,0,.55))}.shf-b.fc.en::after{left:-4%;right:-8%}
+/* a book the reader stood with its cover out: drawn on a canvas (faceOut in client/shelf.js). It takes .565 of its
+   height along the shelf, never squeezed by its neighbours; the canvas reaches past it for its shadow. */
+.shf-b.fc{flex:0 0 auto;width:calc((var(--rh) - 6px) * var(--hf) * .565);margin-inline:2px;background:none;box-shadow:none;overflow:visible;border-radius:0}
+.shf-b.fc::before,.shf-b.fc::after{display:none}
+.fc-cv{position:absolute;left:-14%;top:-7%;width:128%;height:114%;pointer-events:none}
 .shf-b.ph{flex:0 0 auto;width:clamp(9px,calc((var(--rh) - 6px) * var(--hf) * var(--a)),72px);background:#2a1d12;overflow:hidden}
 .shf-b.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none}
 .shf-b.ph::after{top:0;bottom:0;background:linear-gradient(90deg,rgba(0,0,0,.32),rgba(255,255,255,.07) 45%,rgba(0,0,0,0) 60%,rgba(0,0,0,.3))}

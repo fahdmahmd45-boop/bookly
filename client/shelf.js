@@ -19,7 +19,7 @@ async function pubSpines(ws,root){const ids=ws.map(w=>w.id).filter(id=>!pubAsked
   if(!ch.size)return;try{localStorage.setItem('bookly-pubsp',JSON.stringify({t:Date.now(),m:PUBSP}))}catch(e){}
   if(!root||!root.isConnected)return;   /* redraw only the spines that changed, where they stand */
   root.querySelectorAll('.shf-b[data-bk]').forEach(b=>{const id=b.dataset.bk;if(!ch.has(id)||L(id).sp||!W[id])return;
-    const t=document.createElement('div');t.innerHTML=spineHTML(W[id],b.classList.contains('lean'),b.classList.contains('fc'));const nb=t.firstElementChild;b.replaceWith(nb);nb.onclick=()=>pullBook(nb)});
+    const t=document.createElement('div');t.innerHTML=spineHTML(W[id],b.classList.contains('lean'),b.classList.contains('fc'));const nb=t.firstElementChild;b.replaceWith(nb);nb.onclick=()=>pullBook(nb);fcDraw(nb)});
   sampleSpines([...ch].filter(id=>!PUBSP[id]&&W[id]).map(id=>W[id]))}
 
 /* a name too long for its plate gets a smaller size (about half its size per letter), down to 11; past that it ends in «…» */
@@ -39,6 +39,51 @@ function shCut(ws,per){const rows=[];let b=[],f=[],u=0,n=0;const push=()=>{rows.
   if(b.length)push();return rows}
 /* the last book of a shelf that is not full leans (never one standing cover out) */
 const shLean=(r,j,per)=>j===r.b.length-1&&r.b.length>1&&r.u<=per-1&&!r.f[j];
+/* ---------- a book standing with its cover out ----------
+   Drawn, not a tilted picture: the book is turned 35° towards you and seen from a little above its top, the way the
+   case's own shelves are. From the hinge (its near, upright edge) the cover goes back to one side and the spine's
+   edge to the other; between them you see the top of its pages. Light comes from the hinge's side; it throws a shadow
+   on the shelf. Sizes are in its height h: a cover is .667 wide, the book .15 thick, the eye 2.8 away and .1 above its
+   top. It takes FC.w of its height along the shelf. Drawn from (0,0) down to h; the hinge is near the right for an
+   Arabic book, near the left for an English one. img may be missing: the cover is then its colour.
+   One drawing for the shelf on the site (fcDraw, on a canvas in the book's button) and the shared picture (bookRow in
+   client/share.js gets it as window.BooklyFace). */
+const FC={w:.565,sv:.0824,cw:.667,th:.15,p:2.8,sin:.5736,cos:.8192,eye:-.1},FC_H=300,FC_PX=.14,FC_PY=.07,FC_CW=Math.round(FC_H*FC.w*(1+2*FC_PX)),FC_CH=Math.round(FC_H*(1+2*FC_PY));
+function faceOut(ctx,img,h,col,en){const W=h*FC.w,hinge=en?h*FC.sv:W-h*FC.sv,dir=en?1:-1,P=h*FC.p,y0=h*FC.eye;col=col||'#5b4a3a';
+  /* a point X to the side of the hinge and z behind it: where it is drawn, its top and its height */
+  const pt=(X,z)=>{const sc=P/(P+z);return{x:hinge+X*sc,top:y0*(1-sc),hh:h*sc}},cov=u=>pt(dir*u*FC.cos,u*FC.sin),spn=v=>pt(-dir*v*FC.sin,v*FC.cos);
+  const cw=h*FC.cw,th=h*FC.th,A={x:hinge,top:0,hh:h},B=cov(cw),D=spn(th),C=pt(dir*(cw*FC.cos-th*FC.sin),cw*FC.sin+th*FC.cos),bot=p=>p.top+p.hh;
+  const path=(ps,f)=>{ctx.beginPath();ps.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();if(f){ctx.fillStyle=f;ctx.fill()}};
+  const side=(a,b)=>[[a.x,a.top],[b.x,b.top],[b.x,bot(b)],[a.x,bot(a)]],lin=(x0,y0_,x1,y1,stops)=>{const g=ctx.createLinearGradient(x0,y0_,x1,y1);stops.forEach(([o,c])=>g.addColorStop(o,c));return g};
+  /* its shadow on the shelf: the shape it stands on, thrown back and to the cover's side */
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.75)';ctx.shadowBlur=h*.05;ctx.shadowOffsetX=dir*h*.03;ctx.shadowOffsetY=-h*.008;path([[A.x,bot(A)],[B.x,bot(B)],[C.x,bot(C)],[D.x,bot(D)]],'rgba(0,0,0,.55)');ctx.restore();
+  /* the top of the pages */
+  path([[A.x,A.top],[B.x,B.top],[C.x,C.top],[D.x,D.top]],'#efe7d6');ctx.save();ctx.clip();
+  ctx.fillStyle=lin(A.x,0,C.x,0,[[0,'rgba(0,0,0,0)'],[1,'rgba(0,0,0,.22)']]);ctx.fillRect(Math.min(B.x,D.x),Math.min(B.top,C.top)-1,Math.abs(D.x-B.x),h*.1);
+  ctx.strokeStyle='rgba(60,40,20,.22)';ctx.lineWidth=Math.max(.35,h*.003);for(let i=1;i<6;i++){const t=i/6;ctx.beginPath();ctx.moveTo(A.x+(D.x-A.x)*t,A.top+(D.top-A.top)*t);ctx.lineTo(B.x+(C.x-B.x)*t,B.top+(C.top-B.top)*t);ctx.stroke()}ctx.restore();
+  /* the spine's edge: rounded by its light, with the two gilt lines the other spines carry */
+  path(side(A,D),col);ctx.save();ctx.clip();ctx.fillStyle=lin(A.x,0,D.x,0,[[0,'rgba(255,255,255,.34)'],[.25,'rgba(255,255,255,.1)'],[.6,'rgba(0,0,0,.28)'],[1,'rgba(0,0,0,.62)']]);ctx.fillRect(Math.min(A.x,D.x),-h*.05,Math.abs(D.x-A.x),h*1.1);
+  ctx.strokeStyle='rgba(240,205,140,.6)';ctx.lineWidth=Math.max(.5,h*.007);[.085,.115,.885,.915].forEach(t=>{ctx.beginPath();ctx.moveTo(A.x,A.top+A.hh*t);ctx.lineTo(D.x,D.top+D.hh*t);ctx.stroke()});ctx.restore();
+  /* the cover: its picture cropped to a cover's shape and laid on in upright strips, each as tall as it looks from there */
+  path(side(A,B),col);
+  if(img&&img.width){const k=Math.max(cw/img.width,h/img.height),sw=cw/k,sH=h/k,sx0=(img.width-sw)/2,sy0=(img.height-sH)/2,N=Math.max(48,Math.ceil(cw*2));
+    for(let i=0;i<N;i++){const a=cov(cw*i/N),b=cov(cw*(i+1)/N);   /* strip i counts from the hinge: the picture's right edge for an Arabic book */
+      ctx.drawImage(img,en?sx0+sw*i/N:sx0+sw*(N-1-i)/N,sy0,sw/N,sH,Math.min(a.x,b.x)-.3,a.top,Math.abs(b.x-a.x)+.6,a.hh)}}
+  /* the light on it: the groove beside the hinge, a shine after it, the far edge in shade; brighter above than below */
+  ctx.save();path(side(A,B));ctx.clip();const x0=Math.min(A.x,B.x),xw=Math.abs(B.x-A.x);
+  ctx.fillStyle=lin(A.x,0,B.x,0,[[0,'rgba(0,0,0,.45)'],[.022,'rgba(0,0,0,.12)'],[.045,'rgba(255,255,255,.3)'],[.12,'rgba(255,255,255,.06)'],[.42,'rgba(0,0,0,0)'],[1,'rgba(0,0,0,.36)']]);ctx.fillRect(x0,-h*.05,xw,h*1.1);
+  ctx.fillStyle=lin(0,0,0,h,[[0,'rgba(255,255,255,.1)'],[.5,'rgba(0,0,0,0)'],[1,'rgba(0,0,0,.16)']]);ctx.fillRect(x0,-h*.05,xw,h*1.1);ctx.restore();
+  /* the board's edge catching the light along the top, and a fine dark line round the cover */
+  ctx.lineWidth=Math.max(.4,h*.004);ctx.strokeStyle='rgba(255,255,255,.45)';ctx.beginPath();ctx.moveTo(A.x,A.top);ctx.lineTo(B.x,B.top);ctx.stroke();
+  ctx.strokeStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.moveTo(B.x,B.top);ctx.lineTo(B.x,bot(B));ctx.lineTo(A.x,bot(A));ctx.stroke()}
+faceOut.w=FC.w;window.BooklyFace=faceOut;
+/* the site's shelf: draw every cover-out book under `root` on its canvas (its picture is kept once loaded, so drawing
+   the shelf again doesn't blink) */
+const FC_IM=new Map();
+function fcDraw(root){(root.matches&&root.matches('canvas.fc-cv')?[root]:[...root.querySelectorAll('canvas.fc-cv')]).forEach(c=>{const u=c.dataset.cv,
+  go=im=>{const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.translate(FC_H*FC.w*FC_PX,FC_H*FC_PY);
+    faceOut(x,im,FC_H,getComputedStyle(c.parentNode).getPropertyValue('--c').trim(),!!c.dataset.en)};
+  if(FC_IM.has(u)){go(FC_IM.get(u));return}go(null);const im=new Image();im.decoding='async';im.onload=()=>{FC_IM.set(u,im);if(c.isConnected)go(im)};im.onerror=()=>FC_IM.set(u,null);im.src=u})}
 function shRows(groups,per){const rows=[];groups.forEach(([label,ws])=>{const cs=shCut(ws,per);cs.forEach((c,i)=>rows.push({...c,end:i===cs.length-1,label,n:ws.length}))});return rows}
 const shPlateT=r=>r.label+' · '+kutub(r.n);
 /* The picture's «بالشهور»: months share a shelf while they fit, each going on whole, and the plate names the span

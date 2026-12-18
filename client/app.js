@@ -533,7 +533,7 @@ function sampleSpines(ws){ws.forEach(w=>{const u=edOf(w).img;if(!u||u in SPC)ret
     const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,dd=mx-mn;let h=0,s=dd?dd/(1-Math.abs(2*l-1)):0;
     if(dd){h=mx===r?((g-b)/dd)%6:mx===g?(b-r)/dd+2:(r-g)/dd+4;h=Math.round(h*60+360)%360}
     const v=`hsl(${h} ${Math.round(Math.min(.62,s)*100)}% ${Math.round(Math.max(.2,Math.min(.44,l*.8))*100)}%)`;SPC[u]=v;
-    document.querySelectorAll('.shf-b[data-spu]').forEach(e=>{if(e.dataset.spu===u)e.style.setProperty('--c',v)});
+    document.querySelectorAll('.shf-b[data-spu]').forEach(e=>{if(e.dataset.spu===u){e.style.setProperty('--c',v);if(e.classList.contains('fc'))fcDraw(e)}});
     clearTimeout(spcT);spcT=setTimeout(()=>{try{localStorage.setItem('bookly-spc',JSON.stringify(SPC))}catch(e){}},400)}catch(e){}};
   im.src=u})}
 /* one spine's look, fixed per book: width (×1/10.7 of the row), height (×(row − 6), the tallest is 1), style s0–s3, colour,
@@ -544,9 +544,8 @@ function spineData(w){const ed=edOf(w),hs=hash(w.id),sp=L(w.id).sp||PUBSP[w.id];
   return{id:w.id,t:ed.t,en:ed.lang==='en',img:ed.img||'',cv:own?own.u:ed.th||ed.img||'',wd:+(.84+(hs%9)*.045).toFixed(3),hf:+((79+(hs>>>4)%19)/97).toFixed(3),sty:(hs>>>9)%4,c:spineCol(w),sp:sp&&sp.u?sp:null}}
 /* fc: this one stands with its cover out (the reader's choice, two to a shelf: shCut in client/shelf.js) */
 function spineHTML(w,lean,fc){const d=spineData(w);
-  /* turned a little towards you, the way a shop stands a book out: its cover going back, its spine's edge beside it
-     (on the right for an Arabic book, on the left for an English one). The same figures draw it in the shared picture (faceOut in client/share.js). */
-  if(fc&&d.cv)return `<button class="shf-b fc${d.en?' en':''}" data-bk="${d.id}" style="--hf:.96;--c:${d.c}"${d.img?` data-spu="${esc(d.img)}"`:''} aria-label="${esc(d.t)}"><b class="fc3"><u><img src="${esc(d.cv)}" alt="" loading="lazy" decoding="async" draggable="false"></u><i></i></b></button>`;
+  /* standing cover out: drawn on a canvas by faceOut (client/shelf.js), the same drawing the shared picture uses */
+  if(fc&&d.cv)return `<button class="shf-b fc" data-bk="${d.id}" style="--hf:.93;--c:${d.c}"${d.img?` data-spu="${esc(d.img)}"`:''} aria-label="${esc(d.t)}"><canvas class="fc-cv" width="${FC_CW}" height="${FC_CH}" data-cv="${esc(d.cv)}"${d.en?' data-en="1"':''}></canvas></button>`;
   /* your own photo of its spine: as wide as the photo says next to its height (its real thickness) */
   if(d.sp)return `<button class="shf-b ph${lean?' lean':''}" data-bk="${d.id}" style="--hf:${d.hf};--a:${d.sp.a}" aria-label="${esc(d.t)}"><img src="${esc(d.sp.u)}" alt="" loading="lazy" decoding="async" draggable="false"></button>`;
   return `<button class="shf-b s${d.sty}${lean?' lean':''}" data-bk="${d.id}" style="--w:${d.wd};--hf:${d.hf};--c:${d.c}"${d.img?` data-spu="${esc(d.img)}"`:''} aria-label="${esc(d.t)}"><span${d.en?' dir="ltr"':''}>${esc(d.t)}</span></button>`}
@@ -630,7 +629,7 @@ function libShelf(ent){const lb=$('lb'),F=SIDE_F,th=shTheme();
   lb.classList.toggle('pv-on',!!lb.querySelector('.tsh-pv'));shWatch(lb);$('shTh').onclick=shPick;const shb=$('shSh');if(shb)shb.onclick=()=>libShare(yr);{const yb=$('shYr');if(yb)yb.onclick=()=>shYearSheet(all,yr)}
   lb.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{lfilter=b.dataset.f;lmore=0;if(/^#library-shelf-/.test(location.hash))history.replaceState(null,'','#library-shelf');library()});const ib=$('impB');if(ib)ib.onclick=impStart;
   const mo=$('lmMore');if(mo)mo.onclick=()=>{lmore=1;library()};
-  lb.querySelectorAll('.shf [data-bk]').forEach(b=>b.onclick=()=>pullBook(b));sampleSpines(shown);pubSpines(shown,lb);
+  lb.querySelectorAll('.shf [data-bk]').forEach(b=>b.onclick=()=>pullBook(b));sampleSpines(shown);fcDraw(lb);pubSpines(shown,lb);
   const tp=$('spTip');if(tp){tp.onclick=e=>{if(e.target.closest('#spTipX')){try{localStorage.setItem('bookly-sp-tip','0')}catch(x){}tp.remove();return}
     const b=lb.querySelector('.shf [data-bk]');if(b){b.scrollIntoView({block:'center',behavior:RMQ.matches?'auto':'smooth'});setTimeout(()=>pullBook(b),RMQ.matches?0:350)}}}}
 /* under the shelf, until there's a spine photo in the library or it's closed: how to put a real spine on it */
