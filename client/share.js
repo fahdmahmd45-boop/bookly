@@ -355,21 +355,32 @@ function spine(ctx,b,w,h,photo){ctx.save();rr(ctx,0,0,w,h,[2,2,1,1]);ctx.clip();
   else{ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=1;ctx.shadowOffsetX=1;ctx.fillStyle='rgba(255,255,255,.92)'}
   ctx.fillText(t,0,1);ctx.restore();
   ctx.save();rr(ctx,0,0,w,h,[2,2,1,1]);ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=.5;ctx.stroke();ctx.restore()}
-/* a book standing with its cover out: the picture filling it, a soft shadow to its side and the hinge's shade */
-function faceOut(ctx,img,w,h){ctx.save();ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=5;ctx.shadowOffsetX=2;rr(ctx,0,0,w,h,[2,3,3,2]);ctx.fillStyle='#2a1d12';ctx.fill();ctx.restore();
-  ctx.save();rr(ctx,0,0,w,h,[2,3,3,2]);ctx.clip();const k=Math.max(w/img.width,h/img.height),iw=img.width*k,ih=img.height*k;ctx.drawImage(img,(w-iw)/2,(h-ih)/2,iw,ih);
-  const g=ctx.createLinearGradient(0,0,w*.14,0);g.addColorStop(0,'rgba(0,0,0,.28)');g.addColorStop(.43,'rgba(255,255,255,.1)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,w*.14,h);ctx.restore();
-  ctx.save();rr(ctx,0,0,w,h,[2,3,3,2]);ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=.5;ctx.stroke();ctx.restore()}
+/* a book standing with its cover out, turned 32° towards you (the site's .shf-b.fc, with the same figures): the cover
+   goes back from the hinge in upright strips, each as tall as it looks from 2.667 h away, and the spine's edge beside it.
+   Drawn from (0,0) down to h, .574 h wide; the hinge is near the right for an Arabic book, near the left for an English one. */
+const FC={w:.574,sv:.0743,cw:.667,th:.1467,p:2.667,sin:.5299,cos:.848};
+function faceOut(ctx,img,h,col,en){const W=h*FC.w,hinge=en?h*FC.sv:W-h*FC.sv,dir=en?1:-1,P=h*FC.p;
+  const at=(x,sn,cs)=>{const sc=P/(P+x*sn);return{dx:x*cs*sc,sc}};   /* a point x along a face turned by (sn,cs): how far from the hinge it is drawn, and how tall */
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=4;ctx.shadowOffsetX=2;ctx.shadowOffsetY=2;
+  /* the spine's edge: a face turned the other way (58°) */
+  const e=at(h*FC.th,FC.cos,FC.sin);ctx.beginPath();ctx.moveTo(hinge,0);ctx.lineTo(hinge-dir*e.dx,h-h*e.sc);ctx.lineTo(hinge-dir*e.dx,h);ctx.lineTo(hinge,h);ctx.closePath();
+  ctx.fillStyle=col||'#2a1d12';ctx.fill();ctx.shadowColor='transparent';
+  const g=ctx.createLinearGradient(hinge,0,hinge-dir*e.dx,0);g.addColorStop(0,'rgba(255,255,255,.14)');g.addColorStop(.3,'rgba(0,0,0,.18)');g.addColorStop(1,'rgba(0,0,0,.5)');ctx.fillStyle=g;ctx.fill();ctx.restore();
+  /* the cover, cropped to a cover's shape, strip by strip */
+  const cw=h*FC.cw,k=Math.max(cw/img.width,h/img.height),sw=cw/k,sh=h/k,sx0=(img.width-sw)/2,sy0=(img.height-sh)/2,N=Math.max(24,Math.ceil(cw));
+  for(let i=0;i<N;i++){const a=at(cw*i/N,FC.sin,FC.cos),b=at(cw*(i+1)/N,FC.sin,FC.cos),x0=hinge+dir*a.dx,x1=hinge+dir*b.dx,hh=h*a.sc;
+    /* strip i counts from the hinge: the picture's right edge for an Arabic book, its left for an English one */
+    const sx=en?sx0+sw*i/N:sx0+sw*(N-1-i)/N;ctx.drawImage(img,sx,sy0,sw/N,sh,Math.min(x0,x1)-.3,h-hh,Math.abs(x1-x0)+.6,hh)}}
 /* a row of books standing on `base`: ten across the inside, wider ones giving way like flex-shrink */
 function bookRow(ctx,books,g,base,rtl,im){const avail=g.iw-12,maxH=g.bay-6,unit=avail/10.7;
   /* b.fc: the reader stood this one with its cover out (as on the site: .shf-b.fc). Without its picture it is a spine. */
   const cvs=im.cv||{},FH=.96;
-  const ws=books.map(b=>{const ph=b.sp&&im.sp[b.sp.u];return b.fc&&cvs[b.fc]?{fix:1,cv:cvs[b.fc],w:maxH*FH*.667}:ph?{fix:1,w:Math.max(9,Math.min(72,maxH*b.hf*b.sp.a))}:{w:unit*b.wd}});
+  const ws=books.map(b=>{const ph=b.sp&&im.sp[b.sp.u];return b.fc&&cvs[b.fc]?{fix:1,cv:cvs[b.fc],w:maxH*FH*FC.w}:ph?{fix:1,w:Math.max(9,Math.min(72,maxH*b.hf*b.sp.a))}:{w:unit*b.wd}});
   const over=ws.reduce((a,x)=>a+x.w,0)+Math.max(0,ws.length-1)-avail,flex=ws.filter(x=>!x.fix).reduce((a,x)=>a+x.w,0);
   if(over>0&&flex)ws.forEach(x=>{if(!x.fix)x.w=Math.max(0,x.w-over*x.w/flex)});
   let x=rtl?g.il+g.iw-6:g.il+6;
   books.forEach((b,i)=>{const w=ws[i].w,cv=ws[i].cv,h=maxH*(cv?FH:b.hf),left=rtl?x-w:x;ctx.save();
-    if(cv){const gap=2;ctx.translate(rtl?left-gap:left+gap,base-h);faceOut(ctx,cv,w,h);ctx.restore();x=rtl?left-1-gap*2:left+w+1+gap*2;return}
+    if(cv){const gap=2;ctx.translate(rtl?left-gap:left+gap,base-h);faceOut(ctx,cv,h,b.c,b.en);ctx.restore();x=rtl?left-1-gap*2:left+w+1+gap*2;return}
     if(b.lean){ctx.translate(left+w,base-h+h*.012);ctx.rotate(7*Math.PI/180);ctx.translate(-w,0)}else ctx.translate(left,base-h);
     spine(ctx,b,w,h,b.sp&&im.sp[b.sp.u]);ctx.restore();x=rtl?left-1:left+w+1})}
 /* the bookcase, `k` times the size it has on a 390 phone, its top-left at x0,y0 */

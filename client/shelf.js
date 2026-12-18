@@ -30,10 +30,10 @@ function shGeo(t,w){const S=SHELVES,T=S.themes[t],s=w/S.canvasWidth,r=Math.round
   return{t,T,w,s,crH:r(T.crownHeight*s),tlH:tl,bay,lastH:r(bay),btH:r(T.bottomHeight*s),il:S.interiorLeft*s,iw:S.interiorWidth*s,
     np:{x:T.nameplate.x*s,y:T.nameplate.y*s,w:T.nameplate.w*s,h:T.nameplate.h*s},mpY:bay+(tl-bay)/2}}
 /* months → rows of ten; a month always starts a fresh row. groups: [[label, works]] */
-/* A book the reader stood with its cover out takes the room of FC_U spines, and a shelf takes FC_MAX of them: a third
+/* A book the reader stood with its cover out takes the room of FC_U spines (it stands turned: .574 of its height, see .shf-b.fc), and a shelf takes FC_MAX of them: a third
    on the same shelf is drawn as a spine (its choice stays). shCut fills shelves of `per` spines' room from a list of
    books: rows of {b: the books, f: which stand cover out, u: the room taken}. */
-const FC_U=2.6,FC_MAX=2,shFc=w=>!!(L(w.id).fc&&spineData(w).cv);
+const FC_U=2.4,FC_MAX=2,shFc=w=>!!(L(w.id).fc&&spineData(w).cv);
 function shCut(ws,per){const rows=[];let b=[],f=[],u=0,n=0;const push=()=>{rows.push({b,f,u});b=[];f=[];u=0;n=0};
   ws.forEach(w=>{const want=shFc(w);let fc=want&&n<FC_MAX;if(b.length&&u+(fc?FC_U:1)>per+.3){push();fc=want}b.push(w);f.push(fc);u+=fc?FC_U:1;if(fc)n++});
   if(b.length)push();return rows}

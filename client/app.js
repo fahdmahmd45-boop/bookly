@@ -544,7 +544,9 @@ function spineData(w){const ed=edOf(w),hs=hash(w.id),sp=L(w.id).sp||PUBSP[w.id];
   return{id:w.id,t:ed.t,en:ed.lang==='en',img:ed.img||'',cv:own?own.u:ed.th||ed.img||'',wd:+(.84+(hs%9)*.045).toFixed(3),hf:+((79+(hs>>>4)%19)/97).toFixed(3),sty:(hs>>>9)%4,c:spineCol(w),sp:sp&&sp.u?sp:null}}
 /* fc: this one stands with its cover out (the reader's choice, two to a shelf: shCut in client/shelf.js) */
 function spineHTML(w,lean,fc){const d=spineData(w);
-  if(fc&&d.cv)return `<button class="shf-b fc" data-bk="${d.id}" style="--hf:.96" aria-label="${esc(d.t)}"><img src="${esc(d.cv)}" alt="" loading="lazy" decoding="async" draggable="false"></button>`;
+  /* turned a little towards you, the way a shop stands a book out: its cover going back, its spine's edge beside it
+     (on the right for an Arabic book, on the left for an English one). The same figures draw it in the shared picture (faceOut in client/share.js). */
+  if(fc&&d.cv)return `<button class="shf-b fc${d.en?' en':''}" data-bk="${d.id}" style="--hf:.96;--c:${d.c}"${d.img?` data-spu="${esc(d.img)}"`:''} aria-label="${esc(d.t)}"><b class="fc3"><img src="${esc(d.cv)}" alt="" loading="lazy" decoding="async" draggable="false"><i></i></b></button>`;
   /* your own photo of its spine: as wide as the photo says next to its height (its real thickness) */
   if(d.sp)return `<button class="shf-b ph${lean?' lean':''}" data-bk="${d.id}" style="--hf:${d.hf};--a:${d.sp.a}" aria-label="${esc(d.t)}"><img src="${esc(d.sp.u)}" alt="" loading="lazy" decoding="async" draggable="false"></button>`;
   return `<button class="shf-b s${d.sty}${lean?' lean':''}" data-bk="${d.id}" style="--w:${d.wd};--hf:${d.hf};--c:${d.c}"${d.img?` data-spu="${esc(d.img)}"`:''} aria-label="${esc(d.t)}"><span${d.en?' dir="ltr"':''}>${esc(d.t)}</span></button>`}

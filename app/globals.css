@@ -709,10 +709,18 @@ img.av{object-fit:cover;background:var(--soft);padding:0}
 .shf-b.out{visibility:hidden}
 /* a spine from your own photo: as wide as the photo says next to its height (the book's real thickness), lit like the
    drawn ones: a little shade at the edges, a soft shine down the middle */
-/* a book the reader stood with its cover out: as wide as a cover of that height, never squeezed by its neighbours */
-.shf-b.fc{flex:0 0 auto;width:calc((var(--rh) - 6px) * var(--hf) * .667);margin-inline:2px;background:#2a1d12;border-radius:2px 3px 3px 2px;box-shadow:0 0 0 .5px rgba(0,0,0,.35),2px 0 5px -1px rgba(0,0,0,.45)}
-.shf-b.fc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none}
-.shf-b.fc::before{display:none}.shf-b.fc::after{top:0;bottom:0;right:auto;width:14%;background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(255,255,255,.1) 43%,rgba(0,0,0,0))}
+/* a book the reader stood with its cover out, turned 32° towards you: the cover goes back from the hinge and the spine's
+   edge shows beside it. --H is its height; a cover is .667 H wide flat, the book .147 H thick, seen from 2.667 H away
+   with both feet on the shelf. It takes .574 H of the shelf and is never squeezed by its neighbours. */
+.shf-b.fc{--H:calc((var(--rh) - 6px) * var(--hf));flex:0 0 auto;width:calc(var(--H) * .574);margin-inline:2px;background:none;box-shadow:none;overflow:visible;border-radius:0;filter:drop-shadow(2px 2px 3px rgba(0,0,0,.5))}
+.shf-b.fc::before,.shf-b.fc::after{display:none}
+.fc3{display:block;position:absolute;inset:0;font-weight:400;perspective:calc(var(--H) * 2.667);perspective-origin:calc(100% - var(--H) * .0743) 100%;pointer-events:none}
+.fc3 img,.fc3 i{position:absolute;bottom:0;height:100%}
+.fc3 img{right:calc(var(--H) * .0743);width:calc(var(--H) * .667);object-fit:cover;border-radius:2px 0 0 2px;transform-origin:100% 50%;transform:rotateY(-32deg);background:#2a1d12}
+.fc3 i{left:calc(100% - var(--H) * .0743);width:calc(var(--H) * .1467);transform-origin:0 50%;transform:rotateY(58deg);background:linear-gradient(90deg,rgba(255,255,255,.14),rgba(0,0,0,.18) 30%,rgba(0,0,0,.5)),var(--c,#2a1d12);transition:background-color .6s}
+.shf-b.fc.en .fc3{perspective-origin:calc(var(--H) * .0743) 100%}
+.shf-b.fc.en .fc3 img{right:auto;left:calc(var(--H) * .0743);border-radius:0 2px 2px 0;transform-origin:0 50%;transform:rotateY(32deg)}
+.shf-b.fc.en .fc3 i{left:auto;right:calc(100% - var(--H) * .0743);transform-origin:100% 50%;transform:rotateY(-58deg);background:linear-gradient(270deg,rgba(255,255,255,.14),rgba(0,0,0,.18) 30%,rgba(0,0,0,.5)),var(--c,#2a1d12)}
 .shf-b.ph{flex:0 0 auto;width:clamp(9px,calc((var(--rh) - 6px) * var(--hf) * var(--a)),72px);background:#2a1d12;overflow:hidden}
 .shf-b.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none}
 .shf-b.ph::after{top:0;bottom:0;background:linear-gradient(90deg,rgba(0,0,0,.32),rgba(255,255,255,.07) 45%,rgba(0,0,0,0) 60%,rgba(0,0,0,.3))}
