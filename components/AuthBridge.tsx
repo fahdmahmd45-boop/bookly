@@ -95,10 +95,38 @@ function run() {
       },
       /* ---- social: profile, follows, likes, reports, diary ---- */
       async uid() { return (await current())?.id ?? null; },
-      async rpc(fn: string, args: Record<string, unknown> = {}) {
-        const { data, error } = await sb.rpc(fn, args);
-        if (error) throw error;
-        return data;
+      /* ms: give the request up after this long (code 'timeout'). A request that hangs never fails by itself, so
+         without it a page waiting on it would show its loader for ever. */
+      async rpc(fn: string, args: Record<string, unknown> = {}, ms?: number) {
+        if (!ms) {
+          const { data, error } = await sb.rpc(fn, args);
+          if (error) throw error;
+          return data;
+        }
+        const ac = new AbortController();
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const late = new Promise<never>((_, reject) => {
+          timer = setTimeout(() => { ac.abort(); reject(Object.assign(new Error('timeout'), { code: 'timeout' })); }, ms);
+        });
+        try {
+          const { data, error } = await Promise.race([sb.rpc(fn, args).abortSignal(ac.signal), late]);
+          if (error) throw error;
+          return data;
+        } finally { clearTimeout(timer); }
+      },
+      /* Messages sent to this reader, as they arrive (Realtime on public.messages). Only rows the reader may read
+         reach them (policy messages_own_select) and the text in them is encrypted, so this is only a signal to fetch.
+         Returns a function that stops listening. */
+      dmListen(cb: (m: { id: number; sender: string }) => void) {
+        let ch: ReturnType<typeof sb.channel> | null = null, dead = false;
+        current().then((u) => {
+          if (dead || !u) return;
+          ch = sb.channel('dm-' + u.id)
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'recipient=eq.' + u.id },
+              (p: any) => { try { cb({ id: p.new.id, sender: p.new.sender }); } catch { /* the page's own error */ } })
+            .subscribe();
+        }).catch(() => {});
+        return () => { dead = true; if (ch) sb.removeChannel(ch); };
       },
       // Push notifications for messages and follow requests. 'need-install': iPhone/iPad outside the home-screen app.
       async pushState() {

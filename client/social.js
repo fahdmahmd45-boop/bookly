@@ -1055,57 +1055,94 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* ---------- messages: inbox (#inbox) and a conversation (#dm-username) ---------- */
 const MSG='<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>';
 function dmTime(t){const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString(UIL==='en'?'en-US':'ar-SA',{hour:'numeric',minute:'2-digit'}):dShort(t)}
-async function inboxPage(){const v=$('view');if(!ACC){location.replace('#me');return}
-  const tb=topbar({back:1,title:'الرسائل',noProf:1});v.innerHTML=`<section class="scr inb">${tb}<div class="up-load"><i></i></div></section>`;
+async function inboxPage(quiet){const v=$('view');if(!ACC){location.replace('#me');return}
+  const tb=topbar({back:1,title:'الرسائل',noProf:1});if(!quiet){dmStop();v.innerHTML=`<section class="scr inb">${tb}<div class="up-load"><i></i></div></section>`}
   if(!PROF){await loadProfile();if(route.cur!=='inbox')return}
   if(!PROF||!PROF.username){v.innerHTML=`<section class="scr inb">${tb}<div class="empty"><b>اختار يوزر أول</b><span>عشان يقدر القرّاء يراسلونك.</span><button class="btn acc" id="ibu">اختار يوزرك</button></div></section>`;$('ibu').onclick=()=>usernameSheet(()=>inboxPage());return}
-  let list=[];try{list=await SA().rpc('dm_threads')}catch(e){}if(route.cur!=='inbox')return;ucache(list);
+  let list=[],down=false;try{list=await SA().rpc('dm_threads',{},DM_MS)}catch(e){down=true}if(route.cur!=='inbox')return;
+  if(down){if(!quiet){v.innerHTML=`<section class="scr inb">${tb}<div class="empty"><b>ما قدرنا نجيب رسائلك</b><span>تأكد من الاتصال وجرّب مرة ثانية.</span><button class="btn" id="ibTry">جرّب مرة ثانية</button></div></section>`;$('ibTry').onclick=()=>inboxPage()}return}
+  ucache(list||(list=[]));
   v.innerHTML=`<section class="scr inb">${tb}
     ${list.length?`<div class="grp-b">${list.map(t=>`<a class="ib-row${t.unread?' new':''}" href="#dm-${esc(t.username)}">${avatarHTML(t)}<span class="ib-t"><b>${nameHTML(t)}</b><small>${t.from_me?'أنت: ':''}${esc(msgPreview(t.body).slice(0,80))}</small></span><span class="ib-m"><small>${dmTime(t.created_at)}</small>${t.unread?`<i>${num(t.unread)}</i>`:''}</span></a>`).join('')}</div>`
       :`<div class="empty"><b>ما عندك رسائل</b><span>راسل قارئ من صفحته عن كتاب قرأتوه، أو انتظر أحد يراسلك.</span><button class="btn" id="ibf">ابحث عن قرّاء</button></div>`}
     <a class="me-pv" href="#settings">${LOCK}<span>مين يقدر يراسلك؟ <b>${{everyone:'الكل',following:'اللي تتابعهم',nobody:'ولا أحد'}[PROF.dm_policy||'everyone']}</b></span><em>غيّر</em></a></section>`;
-  const f=$('ibf');if(f)f.onclick=()=>findReadersSheet();refreshBadges()}
-let dmPoll=0;
+  const f=$('ibf');if(f)f.onclick=()=>findReadersSheet();refreshBadges(quiet);
+  /* a message that arrives while the list is open shows at once */
+  if(!dmOff)dmHear(()=>{if(route.cur==='inbox')inboxPage(1)})}
+/* A chat request is given up after DM_MS (the page then offers to try again instead of loading for ever). New messages
+   come at once over Realtime (dmListen); the slow poll stays as a net under it and takes away messages deleted by the
+   other reader. dmStop ends both when the reader leaves the messages. */
+const DM_MS=12000;let dmPoll=0,dmOff=null,dmSync=null;
+function dmStop(){clearInterval(dmPoll);dmSync=null;if(dmOff){try{dmOff()}catch(e){}dmOff=null}}
+function dmHear(fn){try{const sa=SA();if(sa&&sa.dmListen)dmOff=sa.dmListen(fn)}catch(e){}}
 async function dmPage(u){const v=$('view');u=String(u||'').toLowerCase();if(!ACC){location.replace('#me');return}
-  clearInterval(dmPoll);v.innerHTML=`<section class="scr dm">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(u)+'</bdi>',noProf:1})}<div class="up-load"><i></i></div></section>`;
-  let t=null;try{t=await SA().rpc('dm_thread',{p_username:u})}catch(e){}
-  if(route.cur!=='dm')return;
+  const here=()=>route.cur==='dm'&&location.hash.slice(4).toLowerCase()===encodeURIComponent(u).toLowerCase();
+  dmStop();v.innerHTML=`<section class="scr dm">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(u)+'</bdi>',noProf:1})}<div class="up-load"><i></i></div></section>`;
+  let t=null,down=false;try{t=await SA().rpc('dm_thread',{p_username:u},DM_MS)}catch(e){down=true}
+  if(!here())return;
+  if(down){v.innerHTML=`<section class="scr dm">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(u)+'</bdi>',noProf:1})}<div class="empty"><b>ما قدرنا نفتح المحادثة</b><span>تأكد من الاتصال وجرّب مرة ثانية.</span><button class="btn" id="dmTry">جرّب مرة ثانية</button></div></section>`;$('dmTry').onclick=()=>dmPage(u);return}
   if(!t){v.innerHTML=`<section class="scr dm">${topbar({back:1,title:'الرسائل',noProf:1})}<div class="empty"><b>ما نقدر نفتح هذي المحادثة</b><a href="#inbox">الرسائل</a></div></section>`;return}
   const o=t.user,why={blocked:t.i_blocked?'حظرت هذا الحساب. فك الحظر عشان تراسله.':'ما تقدر تراسل هذا الحساب.',closed:'هذا القارئ قفل الرسائل.',following_only:'هذا القارئ يستقبل رسائل من اللي يتابعهم بس.',no_username:'اختار يوزر عشان تراسل.'}[t.can];
-  const bubbles=ms=>ms.map(m=>`<div class="bb${m.mine?' me':''}" data-id="${m.id}">${bookMsg(m.body)||`<p dir="auto">${esc(m.body)}</p>`}<small>${dmTime(m.created_at)}</small></div>`).join('');
+  const MS=new Map(),oname=esc(o.display_name||o.username);
+  /* the message a reply answers, above it; tapping it goes to that message */
+  const quote=r=>r?`<button type="button" class="bb-q" data-to="${r.id}"><b>${r.mine?'أنت':oname}</b><span dir="auto">${esc(msgPreview(r.body).slice(0,140))}</span></button>`:'';
+  const bubbles=ms=>ms.map(m=>{MS.set(+m.id,m);return `<div class="bb${m.mine?' me':''}" data-id="${m.id}">${quote(m.reply)}${bookMsg(m.body)||`<p dir="auto">${esc(m.body)}</p>`}<small>${dmTime(m.created_at)}</small></div>`}).join('');
+  const EMPTY='<p class="sub dm-empty">ابدأ المحادثة عن كتاب. الرسائل نص بس.</p>';
   v.innerHTML=`<section class="scr dm">${topbar({back:1,title:'<bdi dir="ltr">@'+esc(o.username)+'</bdi>',noProf:1,extra:`<button class="tb-i" id="dmMore" aria-label="خيارات">${DOTS}</button>`})}
     <a class="dm-who" href="#u-${esc(o.username)}">${avatarHTML(o)}<span><b>${nameHTML(o)}</b><small>شوف صفحته</small></span></a>
-    <div class="dm-list" id="dml">${t.messages.length?bubbles(t.messages):'<p class="sub dm-empty">ابدأ المحادثة عن كتاب. الرسائل نص بس.</p>'}</div>
-    ${why?`<p class="dm-no">${why}</p>`:`<form class="composer dm-c" id="dmf"><input id="dmi" dir="auto" maxlength="2000" placeholder="اكتب رسالة…" autocomplete="off" aria-label="رسالة"><button class="send" id="dms" aria-label="أرسل"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>`}</section>`;
+    <div class="dm-list" id="dml">${t.messages.length?bubbles(t.messages):EMPTY}</div>
+    ${why?`<p class="dm-no">${why}</p>`:`<form class="composer dm-c" id="dmf"><div class="dm-re" id="dmRe" hidden><span><b></b><small dir="auto"></small></span><button type="button" id="dmReX" aria-label="إلغاء الرد">×</button></div><input id="dmi" dir="auto" maxlength="2000" placeholder="اكتب رسالة…" autocomplete="off" aria-label="رسالة"><button class="send" id="dms" aria-label="أرسل"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>`}</section>`;
   const list=$('dml'),toEnd=()=>{scrollTo(0,document.body.scrollHeight)};toEnd();
   /* like the reading partner's chat: tapping the field keeps it (and the newest message) right above the keyboard. The
      field is sticky at the page's end; when the keyboard comes up with the page not at its end, the phone leaves the
      field under the keyboard. Twice: the keyboard takes a moment to finish coming up. */
   {const di=$('dmi');if(di)di.onfocus=()=>{if(TOUCH.matches)[320,700].forEach(t=>setTimeout(()=>{if(document.activeElement===di)toEnd()},t))}}
   let last=t.messages.length?t.messages[t.messages.length-1].id:0;
-  $('dmMore').onclick=()=>userMenu(o.username,t.i_blocked,()=>dmPage(u));
-  /* tap a message you received to report it (the admin page gets it with its text; the sender is not told) */
-  const theirs=b=>{const id=+b.dataset.id,p=b.querySelector('p'),txt=p?p.textContent:'كتاب مرسل';
-    openSheet(shHead('رسالة من <bdi dir="ltr">@'+esc(o.username)+'</bdi>')+`<p class="dm-pv" dir="auto">${esc(txt.length>160?txt.slice(0,160)+'…':txt)}</p><button class="opt danger" id="dmRep"><span><b>بلّغ عن الرسالة</b><small>توصل للإدارة مع نصها، وصاحبها ما يدري إنك بلّغت</small></span></button>`);
-    $('dmRep').onclick=async()=>{try{const ok=await SA().rpc('report_message',{p_id:id});closeSheet();toast(ok?'وصلنا بلاغك، شكرًا':'ما قدرنا')}catch(x){closeSheet();toast((x.message||'').includes('slow_down')?'شوي شوي، جرّب بعد دقيقة':'ما قدرنا')}}};
-  /* tap one of your own messages to delete it (it goes for both of you) */
-  list.onclick=e=>{const got=e.target.closest('.bb:not(.me)[data-id]');if(got&&!e.target.closest('a')){theirs(got);return}
-    const b=e.target.closest('.bb.me[data-id]');if(!b||b.classList.contains('sending'))return;const id=+b.dataset.id,txt=b.querySelector('p').textContent;
-    openSheet(shHead('رسالتك')+`<p class="dm-pv" dir="auto">${esc(txt.length>160?txt.slice(0,160)+'…':txt)}</p><button class="opt danger" id="dmDel"><span><b>احذف الرسالة</b><small>تنحذف عندك وعند <bdi dir="ltr">@${esc(o.username)}</bdi></small></span></button>`);
-    $('dmDel').onclick=async()=>{try{const ok=await SA().rpc('delete_message',{p_id:id});closeSheet();if(ok){b.remove();if(!list.querySelector('.bb'))list.innerHTML='<p class="sub dm-empty">ابدأ المحادثة عن كتاب. الرسائل نص بس.</p>';toast('انحذفت الرسالة')}else toast('ما قدرنا نحذفها')}catch(x){toast('ما قدرنا نحذفها')}}};
-  const f=$('dmf');if(f)f.onsubmit=async e=>{e.preventDefault();const i=$('dmi'),body=i.value.trim();if(!body)return;i.value='';
-    const tmp=document.createElement('div');tmp.className='bb me sending';tmp.innerHTML=`<p dir="auto">${esc(body)}</p><small>…</small>`;const em=list.querySelector('.dm-empty');em&&em.remove();list.appendChild(tmp);toEnd();
-    try{const m=await SA().rpc('send_message',{p_username:o.username,p_body:body});tmp.outerHTML=bubbles([m]);last=Math.max(last,m.id)}
-    catch(x){tmp.remove();i.value=body;const k=(x.message||'').match(/blocked|closed|following_only|slow_down|no_username/);toast(k?{blocked:'ما تقدر تراسله',closed:'قفل الرسائل',following_only:'يستقبل من اللي يتابعهم بس',slow_down:'شوي شوي، جرّب بعد دقيقة',no_username:'اختار يوزر أول'}[k[0]]:'ما وصلت، جرّب مرة ثانية')}};
-  dmPoll=setInterval(async()=>{if(route.cur!=='dm'||document.visibilityState!=='visible'){if(route.cur!=='dm')clearInterval(dmPoll);return}
-    let n=null;try{n=await SA().rpc('dm_thread',{p_username:u})}catch(e){}if(!n||route.cur!=='dm')return;
-    {const have=new Set(n.messages.map(m=>m.id)),lo=n.messages.length?n.messages[0].id:Infinity;list.querySelectorAll('.bb[data-id]').forEach(b=>{const id=+b.dataset.id;if((id>=lo||!n.messages.length)&&!have.has(id))b.remove()})}
-    const fresh=n.messages.filter(m=>m.id>last&&!list.querySelector(`[data-id="${m.id}"]`));if(fresh.length){const em=list.querySelector('.dm-empty');em&&em.remove();list.insertAdjacentHTML('beforeend',bubbles(fresh));last=fresh[fresh.length-1].id;toEnd()}},6000);
+  /* «احذف المحادثة» sits with the block option: it goes for this reader only */
+  $('dmMore').onclick=()=>userMenu(o.username,t.i_blocked,()=>dmPage(u),0,list.querySelector('.bb')?{html:`<button class="opt danger" id="dmClr"><span><b>احذف المحادثة</b><small>تنحذف من عندك بس، وتبقى عند <bdi dir="ltr">@${esc(o.username)}</bdi></small></span></button>`,
+    wire:()=>{$('dmClr').onclick=async()=>{if(!confirm('تحذف المحادثة كلها من عندك؟'))return;try{await SA().rpc('clear_thread',{p_username:o.username},DM_MS);closeSheet();toast('انحذفت المحادثة');location.replace('#inbox')}catch(e){toast('ما قدرنا نحذفها')}}}}:null);
+  /* the reply being written: shown above the field until it is sent or closed */
+  let re=null;const reBox=$('dmRe');
+  const setRe=m=>{re=m;if(!reBox)return;reBox.hidden=!m;if(m){reBox.querySelector('b').innerHTML=m.mine?'ترد على رسالتك':'ترد على '+oname;reBox.querySelector('small').textContent=msgPreview(m.body).slice(0,140);$('dmi').focus()}};
+  if(reBox)$('dmReX').onclick=()=>setRe(null);
+  const jump=id=>{const b=list.querySelector(`.bb[data-id="${id}"]`);if(!b){toast('الرسالة الأصلية أقدم من المعروض هنا');return}b.scrollIntoView({block:'center',behavior:'smooth'});b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),1400)};
+  /* tap a message: reply to it; report it if it is theirs (the admin page gets it with its text, the sender is not
+     told), delete it if it is yours (it goes for both of you) */
+  list.onclick=e=>{const q=e.target.closest('.bb-q');if(q){jump(+q.dataset.to);return}
+    const b=e.target.closest('.bb[data-id]');if(!b||b.classList.contains('sending'))return;const mine=b.classList.contains('me');if(!mine&&e.target.closest('a'))return;
+    const id=+b.dataset.id,m=MS.get(id)||{id,mine,body:''},p=b.querySelector('p'),txt=p?p.textContent:'كتاب مرسل';
+    openSheet(shHead(mine?'رسالتك':'رسالة من <bdi dir="ltr">@'+esc(o.username)+'</bdi>')+`<p class="dm-pv" dir="auto">${esc(txt.length>160?txt.slice(0,160)+'…':txt)}</p>`
+      +(reBox?`<button class="opt" id="dmRp"><span><b>رد على الرسالة</b></span></button>`:'')
+      +(mine?`<button class="opt danger" id="dmDel"><span><b>احذف الرسالة</b><small>تنحذف عندك وعند <bdi dir="ltr">@${esc(o.username)}</bdi></small></span></button>`
+        :`<button class="opt danger" id="dmRep"><span><b>بلّغ عن الرسالة</b><small>توصل للإدارة مع نصها، وصاحبها ما يدري إنك بلّغت</small></span></button>`));
+    const rp=$('dmRp');if(rp)rp.onclick=()=>{closeSheet();setRe(m)};
+    if(mine)$('dmDel').onclick=async()=>{try{const ok=await SA().rpc('delete_message',{p_id:id},DM_MS);closeSheet();if(ok){b.remove();MS.delete(id);if(re&&re.id===id)setRe(null);if(!list.querySelector('.bb'))list.innerHTML=EMPTY;toast('انحذفت الرسالة')}else toast('ما قدرنا نحذفها')}catch(x){toast('ما قدرنا نحذفها')}};
+    else $('dmRep').onclick=async()=>{try{const ok=await SA().rpc('report_message',{p_id:id},DM_MS);closeSheet();toast(ok?'وصلنا بلاغك، شكرًا':'ما قدرنا')}catch(x){closeSheet();toast((x.message||'').includes('slow_down')?'شوي شوي، جرّب بعد دقيقة':'ما قدرنا')}}};
+  /* bring the page in line with the server: add what is new, take away what was deleted. One at a time; a call that
+     comes while one is running runs right after it, so a message that lands in between is not left for the poll. */
+  let busy=false,again=false;
+  const sync=async()=>{if(busy){again=true;return null}busy=true;let n=null;try{n=await SA().rpc('dm_thread',{p_username:u},DM_MS)}catch(e){}busy=false;
+    if(n&&here()&&list.isConnected){
+      const have=new Set(n.messages.map(m=>m.id)),lo=n.messages.length?n.messages[0].id:Infinity;list.querySelectorAll('.bb[data-id]').forEach(b=>{const id=+b.dataset.id;if((id>=lo||!n.messages.length)&&!have.has(id)){b.remove();MS.delete(id)}});
+      const fresh=n.messages.filter(m=>m.id>last&&!list.querySelector(`[data-id="${m.id}"]`));if(fresh.length){const em=list.querySelector('.dm-empty');em&&em.remove();list.insertAdjacentHTML('beforeend',bubbles(fresh));last=fresh[fresh.length-1].id;toEnd()}}
+    if(again){again=false;return sync()}return n};
+  const f=$('dmf');if(f)f.onsubmit=async e=>{e.preventDefault();const i=$('dmi'),body=i.value.trim();if(!body)return;i.value='';const rp=re,was=last;setRe(null);
+    const tmp=document.createElement('div');tmp.className='bb me sending';tmp.innerHTML=`${quote(rp)}<p dir="auto">${esc(body)}</p><small>…</small>`;const em=list.querySelector('.dm-empty');em&&em.remove();list.appendChild(tmp);toEnd();
+    try{const m=await SA().rpc('send_message',rp?{p_username:o.username,p_body:body,p_reply:rp.id}:{p_username:o.username,p_body:body},DM_MS);if(list.querySelector(`[data-id="${m.id}"]`))tmp.remove();else tmp.outerHTML=bubbles([m]);last=Math.max(last,m.id)}
+    catch(x){
+      /* no answer in time: the message may have gone through all the same, so look before saying it didn't */
+      if(x&&x.code==='timeout'){const n=await sync();if(n&&n.messages.some(m=>m.mine&&m.id>was&&m.body===body)){tmp.remove();return}}
+      tmp.remove();if(!i.value){i.value=body;if(rp&&MS.has(rp.id))setRe(rp)}if(!list.querySelector('.bb'))list.innerHTML=EMPTY;
+      const k=(x.message||'').match(/blocked|closed|following_only|slow_down|no_username/);toast(k?{blocked:'ما تقدر تراسله',closed:'قفل الرسائل',following_only:'يستقبل من اللي يتابعهم بس',slow_down:'شوي شوي، جرّب بعد دقيقة',no_username:'اختار يوزر أول'}[k[0]]:'ما وصلت، جرّب مرة ثانية')}};
+  dmSync=sync;dmHear(m=>{if(m.sender===o.id)sync();else refreshBadges(1)});
+  dmPoll=setInterval(()=>{if(!here()){if(route.cur!=='dm')dmStop();return}if(document.visibilityState==='visible')sync()},15000);
   refreshBadges(1)}
-addEventListener('hashchange',()=>{if(!location.hash.startsWith('#dm-'))clearInterval(dmPoll)});
+addEventListener('hashchange',()=>{const h=location.hash;if(!h.startsWith('#dm-')&&h!=='#inbox')dmStop()});
+/* back on the app (from the background, or from a notification): don't wait for the poll */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&route.cur==='dm'&&dmSync)dmSync()});
 
 /* ---------- block / unblock, from a profile or a conversation ---------- */
-function userMenu(username,blocked,after,rmId){openSheet(shHead('<bdi dir="ltr">@'+esc(username)+'</bdi>')+(rmId?`<button class="opt" id="umR"><span><b>شيله من متابعيني</b><small>ما راح يوصله تنبيه. يقدر يتابعك مرة ثانية، وإذا حسابك خاص يحتاج موافقتك.</small></span></button>`:'')+`<button class="opt" id="umB"><span><b>${blocked?'فك الحظر':'احظر هذا الحساب'}</b><small>${blocked?'يقدر يتابعك ويراسلك مرة ثانية حسب إعداداتك.':'ما يقدر يتابعك ولا يراسلك ولا يلقى صفحتك، وتنشال المتابعة بينكم.'}</small></span></button>`);
+function userMenu(username,blocked,after,rmId,more){openSheet(shHead('<bdi dir="ltr">@'+esc(username)+'</bdi>')+(rmId?`<button class="opt" id="umR"><span><b>شيله من متابعيني</b><small>ما راح يوصله تنبيه. يقدر يتابعك مرة ثانية، وإذا حسابك خاص يحتاج موافقتك.</small></span></button>`:'')+`<button class="opt" id="umB"><span><b>${blocked?'فك الحظر':'احظر هذا الحساب'}</b><small>${blocked?'يقدر يتابعك ويراسلك مرة ثانية حسب إعداداتك.':'ما يقدر يتابعك ولا يراسلك ولا يلقى صفحتك، وتنشال المتابعة بينكم.'}</small></span></button>`+(more?more.html:''));if(more)more.wire();
   $('umB').onclick=async()=>{if(!blocked&&!confirm('تحظر @'+username+'؟'))return;try{await SA().rpc('block_user',{p_username:username,p_on:!blocked});closeSheet();toast(blocked?'فكّينا الحظر':'حظرناه');after&&after()}catch(e){toast('ما قدرنا')}};
   if(rmId)$('umR').onclick=async()=>{if(!confirm('تشيل @'+username+' من متابعينك؟'))return;try{await SA().removeFollower(rmId);closeSheet();toast('شلناه من متابعينك');after&&after()}catch(e){toast('ما قدرنا')}}}
 async function blocksSheet(){openSheet(shHead('الحسابات المحظورة')+'<div class="up-load"><i></i></div>');let list=[];try{list=await SA().rpc('my_blocks')}catch(e){}
