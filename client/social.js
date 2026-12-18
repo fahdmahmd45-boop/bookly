@@ -1108,7 +1108,8 @@ async function dmPage(u){const v=$('view');u=String(u||'').toLowerCase();if(!ACC
   const jump=id=>{const b=list.querySelector(`.bb[data-id="${id}"]`);if(!b){toast('الرسالة الأصلية أقدم من المعروض هنا');return}b.scrollIntoView({block:'center',behavior:'smooth'});b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),1400)};
   /* tap a message: reply to it; report it if it is theirs (the admin page gets it with its text, the sender is not
      told), delete it if it is yours (it goes for both of you) */
-  list.onclick=e=>{const q=e.target.closest('.bb-q');if(q){jump(+q.dataset.to);return}
+  let swiped=0;
+  list.onclick=e=>{if(Date.now()-swiped<450)return;const q=e.target.closest('.bb-q');if(q){jump(+q.dataset.to);return}
     const b=e.target.closest('.bb[data-id]');if(!b||b.classList.contains('sending'))return;const mine=b.classList.contains('me');if(!mine&&e.target.closest('a'))return;
     const id=+b.dataset.id,m=MS.get(id)||{id,mine,body:''},p=b.querySelector('p'),txt=p?p.textContent:'كتاب مرسل';
     openSheet(shHead(mine?'رسالتك':'رسالة من <bdi dir="ltr">@'+esc(o.username)+'</bdi>')+`<p class="dm-pv" dir="auto">${esc(txt.length>160?txt.slice(0,160)+'…':txt)}</p>`
@@ -1118,6 +1119,17 @@ async function dmPage(u){const v=$('view');u=String(u||'').toLowerCase();if(!ACC
     const rp=$('dmRp');if(rp)rp.onclick=()=>{closeSheet();setRe(m)};
     if(mine)$('dmDel').onclick=async()=>{try{const ok=await SA().rpc('delete_message',{p_id:id},DM_MS);closeSheet();if(ok){b.remove();MS.delete(id);if(re&&re.id===id)setRe(null);if(!list.querySelector('.bb'))list.innerHTML=EMPTY;toast('انحذفت الرسالة')}else toast('ما قدرنا نحذفها')}catch(x){toast('ما قدرنا نحذفها')}};
     else $('dmRep').onclick=async()=>{try{const ok=await SA().rpc('report_message',{p_id:id},DM_MS);closeSheet();toast(ok?'وصلنا بلاغك، شكرًا':'ما قدرنا')}catch(x){closeSheet();toast((x.message||'').includes('slow_down')?'شوي شوي، جرّب بعد دقيقة':'ما قدرنا')}}};
+  /* drag a message towards the middle to reply to it, as in other chat apps: theirs to the right, yours to the left.
+     The same reply as «رد على الرسالة» in the sheet. The bubbles take up-and-down scrolling only (touch-action), so a
+     sideways drag reaches here; one that turns into a scroll is dropped. */
+  if(reBox){let sw=null;const GO=48,
+    end=e=>{if(!sw)return;const{b,d,on}=sw;sw=null;if(!on)return;b.classList.remove('drag','go');b.style.transform='';swiped=Date.now();
+      if(d>=GO&&e.type==='pointerup'){const m=MS.get(+b.dataset.id);if(m)setRe(m)}};
+    list.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const b=e.target.closest('.bb[data-id]');sw=b&&!b.classList.contains('sending')?{b,x:e.clientX,y:e.clientY,dir:b.classList.contains('me')?-1:1,d:0,on:0}:null});
+    list.addEventListener('pointermove',e=>{if(!sw)return;const dx=(e.clientX-sw.x)*sw.dir,dy=Math.abs(e.clientY-sw.y);
+      if(!sw.on){if(dy>10&&dy>dx){sw=null;return}if(dx<10)return;sw.on=1;sw.b.classList.add('drag')}
+      sw.d=Math.max(0,Math.min(72,dx));sw.b.style.transform=`translateX(${sw.d*sw.dir}px)`;sw.b.classList.toggle('go',sw.d>=GO)});
+    list.addEventListener('pointerup',end);list.addEventListener('pointercancel',end)}
   /* bring the page in line with the server: add what is new, take away what was deleted. One at a time; a call that
      comes while one is running runs right after it, so a message that lands in between is not left for the poll. */
   let busy=false,again=false;
