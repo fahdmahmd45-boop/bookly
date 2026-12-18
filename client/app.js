@@ -129,7 +129,7 @@ const clean=d=>{const o={v:2,lang:['ar','en','both'].includes(d.lang)?d.lang:'bo
   lib:{},nope:[],seen:[],lists:[],goals:{},custom:{}};
   if(d.custom&&typeof d.custom==='object')for(const[k,v]of Object.entries(d.custom).slice(0,200))if(/^u[a-z0-9]+$/.test(k)&&v&&v.t)o.custom[k]={t:String(v.t).slice(0,120),a:String(v.a||'').slice(0,80),isbn:String(v.isbn||'').replace(/\D/g,'').slice(0,13),lang:v.lang==='en'?'en':'ar',...(typeof v.img==='string'&&/^https:\/\/[^\s"'<>]{1,400}$/.test(v.img)?{img:v.img}:{}),...(typeof v.pub==='string'&&v.pub?{pub:v.pub.slice(0,120)}:{}),...(+v.pages>0&&+v.pages<20000?{pages:Math.round(+v.pages)}:{}),...(/^[0-9a-f-]{36}$/.test(v.rq||'')?{rq:v.rq}:{}),...(v.ask?{ask:1}:{}),...(v.rj?{rj:1}:{})};   /* cover, publisher and pages stay too (they used to be dropped on every load) */
   if(d.lib&&typeof d.lib==='object')for(const[k,v]of Object.entries(d.lib))if(v&&typeof v==='object'){const e={};
-    if(['read','reading','want'].includes(v.st))e.st=v.st;if(v.fav)e.fav=1;if(v.own)e.own=1;if(v.ed==='ar'||v.ed==='en')e.ed=v.ed;
+    if(['read','reading','want'].includes(v.st))e.st=v.st;if(v.fav)e.fav=1;if(v.own)e.own=1;if(v.fc)e.fc=1;if(v.ed==='ar'||v.ed==='en')e.ed=v.ed;
     if(typeof v.r==='number'&&Number.isInteger(v.r*2)&&v.r>=1&&v.r<=5)e.r=v.r;if(v.rev)e.rev=String(v.rev).slice(0,5000);if(v.notes)e.notes=String(v.notes).slice(0,5000);
     if(v.sp&&typeof v.sp.u==='string'&&/^https:\/\/[^/]+\/storage\/v1\/object\/public\/spines\/[\w-]+\/[\w-]+\.jpg$/.test(v.sp.u)&&+v.sp.a>0&&+v.sp.a<1)e.sp={u:v.sp.u,a:+v.sp.a,...(v.sp.sh?{sh:1}:{})};   // a photo of its spine (spineCam); sh: also shared with every reader
     if(Number.isInteger(v.pg)&&v.pg>0&&v.pg<=100000)e.pg=v.pg;if(v.ls&&Number.isFinite(+v.ls.at)&&Number.isInteger(v.ls.m)&&v.ls.m>0&&v.ls.m<=1440)e.ls={at:+v.ls.at,m:v.ls.m};   // reading sessions: last page, last session
@@ -539,27 +539,38 @@ function sampleSpines(ws){ws.forEach(w=>{const u=edOf(w).img;if(!u||u in SPC)ret
 /* one spine's look, fixed per book: width (×1/10.7 of the row), height (×(row − 6), the tallest is 1), style s0–s3, colour,
    or your own photo of it. The shelf (spineHTML) and the shared shelf picture (client/share.js) both draw from this. */
 function spineData(w){const ed=edOf(w),hs=hash(w.id),sp=L(w.id).sp||PUBSP[w.id];   /* your own photo, else the one readers shared and we approved */
-  return{id:w.id,t:ed.t,en:ed.lang==='en',img:ed.img||'',wd:+(.84+(hs%9)*.045).toFixed(3),hf:+((79+(hs>>>4)%19)/97).toFixed(3),sty:(hs>>>9)%4,c:spineCol(w),sp:sp&&sp.u?sp:null}}
-function spineHTML(w,lean){const d=spineData(w);
+  /* cv: the cover to stand it face out with (its small picture; a reader's own suggested cover while it has none) */
+  const own=!ed.img&&myCv(w.id,ed.lang);
+  return{id:w.id,t:ed.t,en:ed.lang==='en',img:ed.img||'',cv:own?own.u:ed.th||ed.img||'',wd:+(.84+(hs%9)*.045).toFixed(3),hf:+((79+(hs>>>4)%19)/97).toFixed(3),sty:(hs>>>9)%4,c:spineCol(w),sp:sp&&sp.u?sp:null}}
+/* fc: this one stands with its cover out (the reader's choice, two to a shelf: shCut in client/shelf.js) */
+function spineHTML(w,lean,fc){const d=spineData(w);
+  if(fc&&d.cv)return `<button class="shf-b fc" data-bk="${d.id}" style="--hf:.96" aria-label="${esc(d.t)}"><img src="${esc(d.cv)}" alt="" loading="lazy" decoding="async" draggable="false"></button>`;
   /* your own photo of its spine: as wide as the photo says next to its height (its real thickness) */
   if(d.sp)return `<button class="shf-b ph${lean?' lean':''}" data-bk="${d.id}" style="--hf:${d.hf};--a:${d.sp.a}" aria-label="${esc(d.t)}"><img src="${esc(d.sp.u)}" alt="" loading="lazy" decoding="async" draggable="false"></button>`;
   return `<button class="shf-b s${d.sty}${lean?' lean':''}" data-bk="${d.id}" style="--w:${d.wd};--hf:${d.hf};--c:${d.c}"${d.img?` data-spu="${esc(d.img)}"`:''} aria-label="${esc(d.t)}"><span${d.en?' dir="ltr"':''}>${esc(d.t)}</span></button>`}
 /*@SHELF@*/
 const ST_L={read:'قرأته',reading:'أقرأه الحين',want:'أبي أقرأه'};
-function pullBook(el){const id=el.dataset.bk,w=W[id];if(!w||document.querySelector('.shf-ov'))return;const ed=edOf(w),l=L(id),r=el.getBoundingClientRect();
+function pullBook(el){const id=el.dataset.bk,w=W[id];if(!w||document.querySelector('.shf-ov'))return;const ed=edOf(w),l=L(id),r=el.getBoundingClientRect(),isFc=el.classList.contains('fc'),turn=isFc?0:ed.lang==='en'?-84:84;
   const ov=document.createElement('div');ov.className='shf-ov';
   ov.innerHTML=`<div class="shf-dim"></div><div class="shf-pop" role="dialog" aria-label="${esc(ed.t)}"><div class="shf-cov">${face(w,ed,1)}</div>
     <div class="shf-info"><b>${esc(ed.t)}</b><span>${esc(aName(w,ed.lang))}</span>${l.r?starsHTML(l.r):''}<small>${[ST_L[l.st],l.fav?'من المفضّلة':'',l.own?'عندك نسخة ورقية':''].filter(Boolean).join(' · ')}</small>
     <div class="shf-btns">${l.st==='reading'?`<button class="btn acc" data-sess="${id}">${PLAY}${(ssGet()||{}).w===id?'ارجع للجلسة':'ابدأ جلسة'}</button><a class="btn" href="#book-${id}">صفحة الكتاب</a>`:`<a class="btn acc" href="#book-${id}">صفحة الكتاب</a><button class="btn" data-bcx>رجّعه للرف</button>`}</div>
+    ${S.lib[id]&&spineData(w).cv?`<div class="shf-how"><span>شكله على الرف</span><div class="seg" role="group" aria-label="شكله على الرف"><button type="button" data-fc="0" aria-pressed="${!isFc}">كعب</button><button type="button" data-fc="1" aria-pressed="${isFc}">غلاف</button></div></div>`:''}
     ${S.lib[id]?`<button type="button" class="btn shf-sp" data-spc>${CAM}${l.sp?'غيّر صورة الكعب':'صوّر كعبه الحقيقي'}</button>`:''}${ACC||Object.keys(l).length?`<button type="button" class="linkb shf-opt" data-bko="${id}">خيارات الكتاب</button>`:''}</div></div>`;
   document.body.appendChild(ov);el.classList.add('out');
   const cov=ov.querySelector('.shf-cov'),cr=cov.getBoundingClientRect(),dx=r.left+r.width/2-(cr.left+cr.width/2),dy=r.top+r.height/2-(cr.top+cr.height/2),k=r.height/cr.height;
-  const from=`translate(${dx}px,${dy}px) scale(${k}) rotateY(${ed.lang==='en'?-84:84}deg)`;
+  const from=`translate(${dx}px,${dy}px) scale(${k}) rotateY(${turn}deg)`;
   if(!RMQ.matches){cov.style.transition='none';cov.style.transform=from;cov.getBoundingClientRect();cov.style.transition='';requestAnimationFrame(()=>{cov.style.transform='';ov.classList.add('on')})}else ov.classList.add('on');
   const close=go=>{if(ov._c)return;ov._c=1;ov.classList.remove('on');if(go||RMQ.matches){ov.remove();el.classList.remove('out');return}
-    const r2=el.getBoundingClientRect(),c2=cov.getBoundingClientRect();cov.style.transform=`translate(${r2.left+r2.width/2-(c2.left+c2.width/2)}px,${r2.top+r2.height/2-(c2.top+c2.height/2)}px) scale(${r2.height/c2.height}) rotateY(${ed.lang==='en'?-84:84}deg)`;
+    const r2=el.getBoundingClientRect(),c2=cov.getBoundingClientRect();cov.style.transform=`translate(${r2.left+r2.width/2-(c2.left+c2.width/2)}px,${r2.top+r2.height/2-(c2.top+c2.height/2)}px) scale(${r2.height/c2.height}) rotateY(${turn}deg)`;
     setTimeout(()=>{ov.remove();el.classList.remove('out')},430)};
   ov.querySelector('.shf-dim').onclick=()=>close();const bx=ov.querySelector('[data-bcx]');if(bx)bx.onclick=()=>close();
+  /* «شكله على الرف»: spine or cover. Two covers to a shelf; one more is refused with the reason. */
+  ov.querySelectorAll('[data-fc]').forEach(x=>x.onclick=()=>{const on=x.dataset.fc==='1',full='في هذا الرف كتابين بالغلاف. رجّع واحد منهم كعب أول.';if(on===isFc||!S.lib[id])return;
+    if(on){const row=el.closest('.shf-row');if(row&&row.querySelectorAll('.shf-b.fc').length>=FC_MAX){toast(full);return}S.lib[id].fc=1}else delete S.lib[id].fc;
+    save(id);close(1);render(true);
+    /* the covers are wider, so the books move along: if it landed on a shelf that already has two, it goes back */
+    if(on&&!document.querySelector(`.shf-b.fc[data-bk="${id}"]`)){delete S.lib[id].fc;save(id);render(true);toast(full)}});
   const sc=ov.querySelector('[data-spc]');if(sc)sc.onclick=()=>{close(1);spineCam(id,1)};   /* the spine photo, right from the shelf */ov.querySelector('a').onclick=()=>close(1);
   addEventListener('hashchange',()=>close(1),{once:true})}
 /* my library (design §4G): «جلسة قراءة» first, then «رفّي» with one shelf per month; full stats at #library-stats */

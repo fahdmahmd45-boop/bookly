@@ -19,7 +19,7 @@ async function pubSpines(ws,root){const ids=ws.map(w=>w.id).filter(id=>!pubAsked
   if(!ch.size)return;try{localStorage.setItem('bookly-pubsp',JSON.stringify({t:Date.now(),m:PUBSP}))}catch(e){}
   if(!root||!root.isConnected)return;   /* redraw only the spines that changed, where they stand */
   root.querySelectorAll('.shf-b[data-bk]').forEach(b=>{const id=b.dataset.bk;if(!ch.has(id)||L(id).sp||!W[id])return;
-    const t=document.createElement('div');t.innerHTML=spineHTML(W[id],b.classList.contains('lean'));const nb=t.firstElementChild;b.replaceWith(nb);nb.onclick=()=>pullBook(nb)});
+    const t=document.createElement('div');t.innerHTML=spineHTML(W[id],b.classList.contains('lean'),b.classList.contains('fc'));const nb=t.firstElementChild;b.replaceWith(nb);nb.onclick=()=>pullBook(nb)});
   sampleSpines([...ch].filter(id=>!PUBSP[id]&&W[id]).map(id=>W[id]))}
 
 /* a name too long for its plate gets a smaller size (about half its size per letter), down to 11; past that it ends in «…» */
@@ -30,7 +30,16 @@ function shGeo(t,w){const S=SHELVES,T=S.themes[t],s=w/S.canvasWidth,r=Math.round
   return{t,T,w,s,crH:r(T.crownHeight*s),tlH:tl,bay,lastH:r(bay),btH:r(T.bottomHeight*s),il:S.interiorLeft*s,iw:S.interiorWidth*s,
     np:{x:T.nameplate.x*s,y:T.nameplate.y*s,w:T.nameplate.w*s,h:T.nameplate.h*s},mpY:bay+(tl-bay)/2}}
 /* months → rows of ten; a month always starts a fresh row. groups: [[label, works]] */
-function shRows(groups,per){const rows=[];groups.forEach(([label,ws])=>{for(let i=0;i<ws.length;i+=per)rows.push({b:ws.slice(i,i+per),end:i+per>=ws.length,label,n:ws.length})});return rows}
+/* A book the reader stood with its cover out takes the room of FC_U spines, and a shelf takes FC_MAX of them: a third
+   on the same shelf is drawn as a spine (its choice stays). shCut fills shelves of `per` spines' room from a list of
+   books: rows of {b: the books, f: which stand cover out, u: the room taken}. */
+const FC_U=2.6,FC_MAX=2,shFc=w=>!!(L(w.id).fc&&spineData(w).cv);
+function shCut(ws,per){const rows=[];let b=[],f=[],u=0,n=0;const push=()=>{rows.push({b,f,u});b=[];f=[];u=0;n=0};
+  ws.forEach(w=>{const want=shFc(w);let fc=want&&n<FC_MAX;if(b.length&&u+(fc?FC_U:1)>per+.3){push();fc=want}b.push(w);f.push(fc);u+=fc?FC_U:1;if(fc)n++});
+  if(b.length)push();return rows}
+/* the last book of a shelf that is not full leans (never one standing cover out) */
+const shLean=(r,j,per)=>j===r.b.length-1&&r.b.length>1&&r.u<=per-1&&!r.f[j];
+function shRows(groups,per){const rows=[];groups.forEach(([label,ws])=>{const cs=shCut(ws,per);cs.forEach((c,i)=>rows.push({...c,end:i===cs.length-1,label,n:ws.length}))});return rows}
 const shPlateT=r=>r.label+' · '+kutub(r.n);
 /* The picture's «بالشهور»: months share a shelf while they fit, each going on whole, and the plate names the span
    («أكتوبر – ديسمبر ٢٠٢٦»). A shelf a month used to leave near-empty shelves and most of a year out of the picture for
@@ -38,8 +47,10 @@ const shPlateT=r=>r.label+' · '+kutub(r.n);
 function shPack(groups,per){const rows=[];let cur=null;
   const span=ks=>{const a=ks[ks.length-1],b=ks[0];return a===b?monthLabel(a):a.slice(0,4)===b.slice(0,4)?MONTHS[+a.slice(5)-1]+' – '+monthLabel(b):monthLabel(a)+' – '+monthLabel(b)};
   groups.forEach(([k,ws])=>{
-    if(!k||ws.length>per){cur=null;for(let i=0;i<ws.length;i+=per)rows.push({b:ws.slice(i,i+per),end:i+per>=ws.length,label:monthLabel(k),n:ws.length});return}
-    if(cur&&cur.b.length+ws.length<=per){cur.b=cur.b.concat(ws);cur.ks.push(k)}else rows.push(cur={b:ws.slice(),end:true,ks:[k]});
+    const cs=shCut(ws,per);
+    if(!k||cs.length>1){cur=null;cs.forEach((c,i)=>rows.push({...c,end:i===cs.length-1,label:monthLabel(k),n:ws.length}));return}
+    const both=cur&&shCut(cur.b.concat(ws),per);
+    if(both&&both.length===1){Object.assign(cur,both[0]);cur.ks.push(k)}else rows.push(cur={...cs[0],end:true,ks:[k]});
     cur.label=span(cur.ks);cur.n=cur.b.length});
   return rows}
 const shPlateCSS=T=>{const m=T.monthPlate;return`background:${m.background};color:${m.color}${m.border?';border:1px solid '+m.border:''}`};
@@ -51,11 +62,11 @@ addEventListener('online',()=>{if(route.cur==='library'&&ltab==='shelf'&&[...doc
 function shVars(g){return`--bw:${g.w}px;--s:${g.s.toFixed(4)};--crh:${g.crH}px;--tlh:${g.tlH}px;--lsh:${g.lastH}px;--bth:${g.btH}px;--il:${shF(g.il)}px;--iw:${shF(g.iw)}px;--rh:${shF(g.bay)}px;--pb:${shF(g.tlH-g.bay-2)}px;--mpy:${shF(g.mpY)}px;--npx:${shF(g.np.x)}px;--npy:${shF(g.np.y)}px;--npw:${shF(g.np.w)}px;--nph:${shF(g.np.h)}px;--tile:url(${shSrc(g.t,'tile')})`}
 /* as wide as the content, at most 460, centred */
 const shW=el=>Math.max(200,Math.min(460,Math.floor((el&&el.clientWidth)||358)));
-function shCase(groups,t,w){const g=shGeo(t,w),T=g.T,rows=shRows(groups,SH_PER),mp=shPlateCSS(T);if(!rows.length)rows.push({b:[],end:0});
+function shCase(groups,t,w){const g=shGeo(t,w),T=g.T,rows=shRows(groups,SH_PER),mp=shPlateCSS(T);if(!rows.length)rows.push({b:[],f:[],u:0,end:0});
   const last=rows[rows.length-1],plate=(r,c)=>`<span class="tsh-mp${c||''}" style="${mp}">${esc(shPlateT(r))}</span>`;
   return`<div class="shf tsh" data-th="${t}" style="${shVars(g)}">
     <div class="tsh-cr"><img src="${shSrc(t,'crown')}" width="605" height="${T.crownHeight}" alt="" decoding="async"><span class="tsh-np" dir="auto" style="color:${T.nameplate.color}${shNpFs(T,shName())}">${esc(shName())}</span></div>
-    ${rows.map(r=>`<div class="tsh-r${r===last?' last':''}"><div class="shf-row">${r.b.map((w,j)=>spineHTML(w,j===r.b.length-1&&r.b.length>1&&r.b.length<SH_PER)).join('')}${r.b.length?'':'<span class="shf-empty">رفّك ينتظر أول كتاب</span>'}</div>${r.end&&r!==last&&r.label?plate(r):''}</div>`).join('')}
+    ${rows.map(r=>`<div class="tsh-r${r===last?' last':''}"><div class="shf-row">${r.b.map((w,j)=>spineHTML(w,shLean(r,j,SH_PER),r.f[j])).join('')}${r.b.length?'':'<span class="shf-empty">رفّك ينتظر أول كتاب</span>'}</div>${r.end&&r!==last&&r.label?plate(r):''}</div>`).join('')}
     <div class="tsh-bt"><img src="${shSrc(t,'bottom')}" width="605" height="${T.bottomHeight}" alt="" loading="lazy" decoding="async">${last.end&&last.label?plate(last,' bt'):''}</div></div>`}
 /* the page can change width (rotating an iPad, the side panel): keep every size whole-pixel for the new width */
 let shRO=null;
@@ -102,7 +113,7 @@ function libCard(st){const ent=Object.entries(S.lib).filter(([w])=>W[w]),own=st.
   /* rows that fit, newest first; anything left over is counted on the last plate */
   const all=flow||own?shRows(groups.map(([k,ws])=>[monthLabel(k),ws]),SH_PER):shPack(groups,SH_PER),keep=all.slice(0,SH_KEEP[st.size]),shown=keep.reduce((a,r)=>a+r.b.length,0);
   const rows=keep.map((r,i)=>{const last=i===keep.length-1,more=last&&n>shown;
-    return{books:r.b.map((w,j)=>({...spineData(w),lean:j===r.b.length-1&&r.b.length>1&&r.b.length<SH_PER})),
+    return{books:r.b.map((w,j)=>({...spineData(w),lean:shLean(r,j,SH_PER),fc:r.f[j]?shareCover(w.id,edOf(w))||spineData(w).cv:''})),
       plate:more?(st.on.count?plusN(n-shown):null):flow?null:own?(last&&st.on.count?kutub(n):null):r.end||last?(st.on.count?shPlateT(r):r.label):null}});
   const per=!own&&st.on.period?shPeriodT(st.period,keys):'';
   const cnt=st.on.count,tt=SH_TITLE[st.shelf];

@@ -355,13 +355,21 @@ function spine(ctx,b,w,h,photo){ctx.save();rr(ctx,0,0,w,h,[2,2,1,1]);ctx.clip();
   else{ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=1;ctx.shadowOffsetX=1;ctx.fillStyle='rgba(255,255,255,.92)'}
   ctx.fillText(t,0,1);ctx.restore();
   ctx.save();rr(ctx,0,0,w,h,[2,2,1,1]);ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=.5;ctx.stroke();ctx.restore()}
+/* a book standing with its cover out: the picture filling it, a soft shadow to its side and the hinge's shade */
+function faceOut(ctx,img,w,h){ctx.save();ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=5;ctx.shadowOffsetX=2;rr(ctx,0,0,w,h,[2,3,3,2]);ctx.fillStyle='#2a1d12';ctx.fill();ctx.restore();
+  ctx.save();rr(ctx,0,0,w,h,[2,3,3,2]);ctx.clip();const k=Math.max(w/img.width,h/img.height),iw=img.width*k,ih=img.height*k;ctx.drawImage(img,(w-iw)/2,(h-ih)/2,iw,ih);
+  const g=ctx.createLinearGradient(0,0,w*.14,0);g.addColorStop(0,'rgba(0,0,0,.28)');g.addColorStop(.43,'rgba(255,255,255,.1)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,w*.14,h);ctx.restore();
+  ctx.save();rr(ctx,0,0,w,h,[2,3,3,2]);ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=.5;ctx.stroke();ctx.restore()}
 /* a row of books standing on `base`: ten across the inside, wider ones giving way like flex-shrink */
 function bookRow(ctx,books,g,base,rtl,im){const avail=g.iw-12,maxH=g.bay-6,unit=avail/10.7;
-  const ws=books.map(b=>{const ph=b.sp&&im.sp[b.sp.u];return ph?{fix:1,w:Math.max(9,Math.min(72,maxH*b.hf*b.sp.a))}:{w:unit*b.wd}});
+  /* b.fc: the reader stood this one with its cover out (as on the site: .shf-b.fc). Without its picture it is a spine. */
+  const cvs=im.cv||{},FH=.96;
+  const ws=books.map(b=>{const ph=b.sp&&im.sp[b.sp.u];return b.fc&&cvs[b.fc]?{fix:1,cv:cvs[b.fc],w:maxH*FH*.667}:ph?{fix:1,w:Math.max(9,Math.min(72,maxH*b.hf*b.sp.a))}:{w:unit*b.wd}});
   const over=ws.reduce((a,x)=>a+x.w,0)+Math.max(0,ws.length-1)-avail,flex=ws.filter(x=>!x.fix).reduce((a,x)=>a+x.w,0);
   if(over>0&&flex)ws.forEach(x=>{if(!x.fix)x.w=Math.max(0,x.w-over*x.w/flex)});
   let x=rtl?g.il+g.iw-6:g.il+6;
-  books.forEach((b,i)=>{const w=ws[i].w,h=maxH*b.hf,left=rtl?x-w:x;ctx.save();
+  books.forEach((b,i)=>{const w=ws[i].w,cv=ws[i].cv,h=maxH*(cv?FH:b.hf),left=rtl?x-w:x;ctx.save();
+    if(cv){const gap=2;ctx.translate(rtl?left-gap:left+gap,base-h);faceOut(ctx,cv,w,h);ctx.restore();x=rtl?left-1-gap*2:left+w+1+gap*2;return}
     if(b.lean){ctx.translate(left+w,base-h+h*.012);ctx.rotate(7*Math.PI/180);ctx.translate(-w,0)}else ctx.translate(left,base-h);
     spine(ctx,b,w,h,b.sp&&im.sp[b.sp.u]);ctx.restore();x=rtl?left-1:left+w+1})}
 /* the bookcase, `k` times the size it has on a 390 phone, its top-left at x0,y0 */
@@ -467,8 +475,8 @@ async function openLib(o,ui){
     <button type="button" class="btn pri wide shc-save" id="shcSave">${DL}حفظ الصورة</button>
     <div class="shc-go ic"><button type="button" data-go="ig"><span>${IG}</span><b id="shcIg">ستوري إنستقرام</b></button><button type="button" data-go="tt"><span>${TT}</span><b>تيك توك</b></button><button type="button" id="shlLink"><span>${LINK}</span><b>رابط مكتبتي</b></button><button type="button" data-go="more"><span>${MOREI}</span><b>المزيد</b></button></div></div>`);
   const cv=document.getElementById('shcC'),box=document.getElementById('sheetIn');let d=o.make(st);
-  const t0=d.theme,im={sp:{}};[im.crown,im.tile,im.bottom,im.avatar]=await Promise.all(['crown','tile','bottom'].map(p=>load(`/shelves/${t0}/${p}.webp?v=${(window.BOOKLY_V||{}).shelves||1}`)).concat(load(d.avatar)));
-  const photos=async x=>{await Promise.all(x.rows.flatMap(r=>r.books).filter(b=>b.sp&&!(b.sp.u in im.sp)).map(async b=>{im.sp[b.sp.u]=await load(b.sp.u)}))};
+  const t0=d.theme,im={sp:{},cv:{}};[im.crown,im.tile,im.bottom,im.avatar]=await Promise.all(['crown','tile','bottom'].map(p=>load(`/shelves/${t0}/${p}.webp?v=${(window.BOOKLY_V||{}).shelves||1}`)).concat(load(d.avatar)));
+  const photos=async x=>{const bs=x.rows.flatMap(r=>r.books);await Promise.all(bs.filter(b=>b.sp&&!(b.sp.u in im.sp)).map(async b=>{im.sp[b.sp.u]=await load(b.sp.u)}).concat(bs.filter(b=>b.fc&&!(b.fc in im.cv)).map(async b=>{im.cv[b.fc]=await load(b.fc)})))};
   const lookBtn=k=>box.querySelector(`[data-look="${k}"]`),setLook=k=>{st.look=k;box.querySelectorAll('[data-look]').forEach(x=>{x.setAttribute('aria-pressed',x.dataset.look===k);x.setAttribute('aria-checked',x.dataset.look===k)})};
   let seq=0;const draw=async()=>{const me=++seq;d=o.make(st);
     /* «أفضل ٣» needs a rated book on this shelf; without one it hides, and a picture showing it goes back to «داكن» */

@@ -709,6 +709,10 @@ img.av{object-fit:cover;background:var(--soft);padding:0}
 .shf-b.out{visibility:hidden}
 /* a spine from your own photo: as wide as the photo says next to its height (the book's real thickness), lit like the
    drawn ones: a little shade at the edges, a soft shine down the middle */
+/* a book the reader stood with its cover out: as wide as a cover of that height, never squeezed by its neighbours */
+.shf-b.fc{flex:0 0 auto;width:calc((var(--rh) - 6px) * var(--hf) * .667);margin-inline:2px;background:#2a1d12;border-radius:2px 3px 3px 2px;box-shadow:0 0 0 .5px rgba(0,0,0,.35),2px 0 5px -1px rgba(0,0,0,.45)}
+.shf-b.fc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none}
+.shf-b.fc::before{display:none}.shf-b.fc::after{top:0;bottom:0;right:auto;width:14%;background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(255,255,255,.1) 43%,rgba(0,0,0,0))}
 .shf-b.ph{flex:0 0 auto;width:clamp(9px,calc((var(--rh) - 6px) * var(--hf) * var(--a)),72px);background:#2a1d12;overflow:hidden}
 .shf-b.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none}
 .shf-b.ph::after{top:0;bottom:0;background:linear-gradient(90deg,rgba(0,0,0,.32),rgba(255,255,255,.07) 45%,rgba(0,0,0,0) 60%,rgba(0,0,0,.3))}
@@ -723,6 +727,9 @@ img.av{object-fit:cover;background:var(--soft);padding:0}
 .shf-ov.on .shf-info{opacity:1;transform:none}
 .shf-info b{font-size:17px;font-weight:400}.shf-info>span{color:var(--mut);font-size:14px}.shf-info small{color:var(--mut);font-size:12px;margin-top:2px}
 .shf-btns{display:flex;gap:8px;width:100%;margin-top:10px}
+/* «شكله على الرف»: one line, the choice at its end */
+.shf-how{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--mut);text-align:start}
+.shf-how .seg{flex:0 0 156px}.shf-how .seg button{min-height:36px}.shf-how .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}
 @media (min-width:1024px),(min-width:900px) and (pointer:fine){.shf-b span{font-size:13px}}
 .shf-b.lean{transform-origin:100% 0;transform:translateY(1.2%) rotate(7deg);margin-inline-start:0}
 .shf-b.lean:active{transform:translateY(-4%) rotate(7deg)}
