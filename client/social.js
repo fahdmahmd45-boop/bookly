@@ -410,7 +410,7 @@ function settingsPage(sub){const v=$('view'),A=SA(),p=PROF;
      +grp('',row('sHelp',HELPI,T('help'),T('help.sub'))+row('sPol',DOCI,T('pol'),T('pol.sub')),'','solo-g')
      +(ACC?`<div id="admSlot"></div>`+grp('',row('sOut',OUT,T('logout'),'','',{noChev:1}),'','solo-g')
        +grp('',row('sDel',TRASH,T('del'),T('del.sub'),'',{danger:1}),T('del.hint'),'del'):grp(T('g.device'),wipeRow()));
-  }else if(sub==='pro'){const ac=accent(),feat=[[PRO_I,'pro.f1'],[CHAT_I,'pro.f2'],[PAL_I,'pro.f3'],[BARS_I,'pro.f4',1],[CARD_I,'pro.f5',1]];
+  }else if(sub==='pro'){const ac=accent(),feat=[[PRO_I,'pro.f1'],[CHAT_I,'pro.f2'],[PAL_I,'pro.f3'],[BOOKQ,'pro.f6'],[BARS_I,'pro.f4',1],[CARD_I,'pro.f5',1]];
     body=`<div class="st-sub"><div class="pro-hero">${PRO_I}<b>Booksle Pro</b><span>${isPro?T('pro.on'):T('pro.price')}</span></div>`
       +grp(T('pro.g.feat'),feat.map(([ic,k,soon])=>`<div class="row"><span class="row-i">${ic}</span><span class="row-t">${T(k)}<small>${T(k+'s')}</small></span>${soon?`<span class="soon">${T('soon')}</span>`:''}</div>`).join(''))
       +grp(T('pro.g.theme'),`<div class="row col"><span class="row-t">${T('pro.theme')}<small>${isPro?T('pro.theme.sub'):T('pro.theme.lock')}</small></span><div class="acc-sw" role="radiogroup" aria-label="${T('pro.theme')}">${ACCENTS.map(k=>`<button type="button" role="radio" class="acc-${k}" data-acc="${k}" aria-checked="${ac===k}" aria-label="${T('acc.'+k)}"${isPro?'':' disabled'}>${!isPro&&k!=='coral'?LOCK:''}</button>`).join('')}</div></div>`,isPro?'':T('pro.foot'))+`</div>`;
@@ -714,7 +714,7 @@ function coverSuggest(id,lang){const w=W[id];if(!w)return;
 /* ---------- a book the reader added themselves also comes to us ----------
    It is theirs at once (S.custom), and a request goes out with it so we can review it. If we add it to the catalogue,
    their own copy becomes the catalogue's book: status, rating, notes, lists and their cover photo move over.
-   Only books added through the forms are sent (ask), never a whole imported library; five requests a day (the server's limit). */
+   Only books added through the forms are sent (ask), never a whole imported library; five requests a day, twenty for a Pro reader (the server's limit). */
 let reqBusy=false;
 async function reqMove(cid,w){const c=S.custom[cid],old=S.lib[cid]||{},lang=w.eds[c.lang]?c.lang:Object.keys(w.eds)[0],ed=w.eds[lang],cur=S.lib[w.id]||{};
   S.lib[w.id]={...old,...cur,ed:cur.ed||lang};if(S.gone)delete S.gone[w.id];
