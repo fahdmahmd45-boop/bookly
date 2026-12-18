@@ -74,7 +74,7 @@ const STR={ar:{
  'pro.on':'مفعّل عندك. شكرًا إنك معنا.','pro.price':'٧٫٩٩ ريال بالشهر · الاشتراك قريبًا','pro.g.feat':'وش يعطيك Pro','pro.g.theme':'الثيمات',
  'pro.f1':'الشارة جنب اسمك','pro.f1s':'في صفحتك ومراجعاتك والرسائل','pro.f2':'٢٥ رسالة باليوم مع شريك القراءة','pro.f2s':'المجاني ١٠ رسائل',
  'pro.f3':'ثيمات للتطبيق','pro.f3s':'غيّر لون Booksle كله','pro.f4':'إحصائيات السنة','pro.f4s':'سنتك في القراءة كاملة، وملخصها',
- 'pro.f5':'أشكال إضافية لكرت المشاركة','pro.f5s':'لما تشارك تقييمك','pro.f6':'٢٠ طلب كتاب باليوم','pro.f6s':'المجاني ٥ طلبات','pro.theme':'لون التطبيق','pro.theme.sub':'يتغيّر على هذا الجهاز',
+ 'pro.f5':'أشكال إضافية لكرت المشاركة','pro.f5s':'لما تشارك تقييمك','pro.f6':'٢٠ طلب كتاب باليوم','pro.f6s':'المجاني ٥ طلبات','pro.f7':'ثيمات لرفّك','pro.f7s':'نجدي، حجازي، جنوبي، شمالي، وشرقي','pro.theme':'لون التطبيق','pro.theme.sub':'يتغيّر على هذا الجهاز',
  'pro.theme.lock':'متاحة لمشتركين Pro','pro.foot':'الاشتراك ما فتح للحين. أول ما يفتح، تقدر تشترك من هنا.',
  'acc.coral':'مرجاني','acc.blue':'أزرق','acc.green':'أخضر','acc.violet':'بنفسجي','acc.amber':'عنبري',
 },en:{
@@ -103,7 +103,7 @@ const STR={ar:{
  'pro.on':'Active. Thanks for being with us.','pro.price':'SAR 7.99 a month · subscriptions soon','pro.g.feat':'What Pro gives you','pro.g.theme':'Themes',
  'pro.f1':'The badge next to your name','pro.f1s':'On your page, reviews and messages','pro.f2':'25 reading-partner messages a day','pro.f2s':'Free gets 10',
  'pro.f3':'App themes','pro.f3s':'Change the colour of all of Booksle','pro.f4':'Year stats','pro.f4s':'Your whole reading year, summed up',
- 'pro.f5':'More share-card styles','pro.f5s':'When you share a rating','pro.f6':'20 book requests a day','pro.f6s':'Free gets 5','pro.theme':'App colour','pro.theme.sub':'Changes on this device',
+ 'pro.f5':'More share-card styles','pro.f5s':'When you share a rating','pro.f6':'20 book requests a day','pro.f6s':'Free gets 5','pro.f7':'Themes for your shelf','pro.f7s':'Najdi, Hijazi, Southern, Northern and Eastern','pro.theme':'App colour','pro.theme.sub':'Changes on this device',
  'pro.theme.lock':'For Pro members','pro.foot':'Subscriptions aren’t open yet. When they open, you can subscribe here.',
  'acc.coral':'Coral','acc.blue':'Blue','acc.green':'Green','acc.violet':'Violet','acc.amber':'Amber',
 }};
