@@ -778,10 +778,14 @@ const ccPick=then=>{const i=document.createElement('input');i.type='file';i.acce
    thin outline counts as found (a spine is 3 or more times longer than it is wide) */
 const ccLong=q=>{const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),h=(d(q.topLeft,q.bottomLeft)+d(q.topRight,q.bottomRight))/2,w=(d(q.topLeft,q.topRight)+d(q.bottomLeft,q.bottomRight))/2;return Math.max(h,w)/Math.max(1,Math.min(h,w))};
 const ccFit=(q,opt)=>q&&(!opt||!opt.spine||ccLong(q)>=3)?q:null;
-/* is the found outline the book the reader aimed at? about the frame's size (a book held at a tilt fills less of it) and around its middle */
+/* is the found outline the book the reader aimed at? about the frame's size (a book held at a tilt fills less of it), around
+   its middle, and a book's shape: width .5–.82 of its length and corners near square. In a dark photo the search can take
+   only the bright part of a cover, or follow a shadow's line; those shapes are not a book's */
 const ccArea=q=>Math.abs(CC_K.reduce((s,k,i)=>{const a=q[k],b=q[CC_K[(i+1)%4]];return s+a.x*b.y-b.x*a.y},0))/2;
 const ccMid=q=>({x:CC_K.reduce((s,k)=>s+q[k].x,0)/4,y:CC_K.reduce((s,k)=>s+q[k].y,0)/4});
-const ccAimed=(d,g)=>{if(!d||!g)return false;const A=ccArea(g),r=ccArea(d)/A,a=ccMid(d),b=ccMid(g);return r>=.45&&r<=1.2&&Math.hypot(a.x-b.x,a.y-b.y)<.25*Math.sqrt(A)};
+const ccBook=q=>{const P=CC_K.map(k=>q[k]),L=P.map((p,i)=>Math.hypot(P[(i+1)%4].x-p.x,P[(i+1)%4].y-p.y)),a=L[0]+L[2],b=L[1]+L[3],r=Math.min(a,b)/Math.max(a,b);
+  return r>=.5&&r<=.82&&P.every((p,i)=>{const u=P[(i+3)%4],v=P[(i+1)%4],c=((u.x-p.x)*(v.x-p.x)+(u.y-p.y)*(v.y-p.y))/((L[(i+3)%4]||1)*(L[i]||1));return Math.abs(c)<=.407})};   /* cos 66° */
+const ccAimed=(d,g)=>{if(!d||!g)return false;const A=ccArea(g),r=ccArea(d)/A,a=ccMid(d),b=ccMid(g);return r>=.45&&r<=1.2&&Math.hypot(a.x-b.x,a.y-b.y)<.25*Math.sqrt(A)&&ccBook(d)};
 const CCT=opt=>opt&&opt.spine?{title:'صوّر كعب الكتاب',hint:'خلّ كعب الكتاب داخل الإطار، من أوله لآخره',found:'لقينا الكعب، ثبّت الجوال شوي',lost:'صوّر الكعب، وبعدها تضبط الحدود',pick:'اختر صورة الكعب من الصور.',edge:'حدود الكعب',corner:'زاوية الكعب',cut:'قص الكعب',cutting:'نقص الكعب…',sure:'تأكد إن الزوايا على حواف الكعب، وحرّكها لو تحتاج',look:'ندوّر على حواف الكعب…',none:'ما لقينا الحواف، حرّك الزوايا على حواف الكعب'}
   :{title:'صوّر غلاف الكتاب',hint:'ضع الغلاف داخل الإطار، على سطح لونه غير لون الغلاف',found:'لقينا الغلاف، ثبّت الجوال شوي',lost:'صوّر الغلاف، وبعدها تضبط الحدود',pick:'اختر صورة الغلاف من الصور.',edge:'حدود الغلاف',corner:'زاوية الغلاف',cut:'قص الغلاف',cutting:'نقص الغلاف…',sure:'تأكد إن الزوايا على حواف الغلاف، وحرّكها لو تحتاج',look:'ندوّر على حواف الغلاف…',none:'ما لقينا الحواف، حرّك الزوايا على حواف الغلاف'};
 async function coverCam(done,back,opt){const T=CCT(opt);
