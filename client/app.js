@@ -1000,7 +1000,9 @@ function localAI(text){const t=norm(text),f=LS_;
     return{role:'ai',text:bits.join(' ')+' وش تبي نسوي؟',options:l.st?['جهّز لي كتب قريبة منه','أبي شي ثاني']:['جهّز لي كتب قريبة منه','ضيفه لمكتبتي','أبي شي ثاني']}}
   else{let hit=null;for(const[k,ws]of Object.entries(KW))if(ws.some(x=>t.includes(norm(x)))){hit=k;break}
     for(const[k,,subs]of CATS)for(const s of subs)if(t.includes(norm(s))){hit=k;f.sub=s}
-    const words=t.split(/\s+/).map(x=>x.replace(/^(و|ل|ب|لل)(?=..)/,''));const nameHit=k=>{const full=norm(AU[k][0]);if(t.includes(full)||t.includes(norm(AU[k][1])))return true;return norm(AU[k][0]).split(/\s+/).filter(p=>p.length>=4&&!/^(عبد|ابن|ابو)/.test(p)).some(p=>words.includes(p)||words.includes(p.replace(/^ال/,'')))};
+    const words=t.split(/\s+/).map(x=>x.replace(/^(و|ل|ب|لل)(?=..)/,''));/* words that are common nouns, not a name: «ماطلب كتاب» must not mean the author «مجموعة كتاب» (a name made only of these matches only when typed in full) */
+    const GEN=new Set(['كتاب','كتب','كتّاب','مجموعه','مجموعة','مؤلفين','مؤلفون','ادباء','أدباء','باحثين','الباحثين','نخبه','نخبة','علماء','العلماء','فلاسفه','فلاسفة','الفلاسفة','قائلا','قائلاً'].flatMap(x=>[norm(x),norm(x).replace(/^ال/,'')]));
+    const nameHit=k=>{const full=norm(AU[k][0]);if(t.includes(full)||t.includes(norm(AU[k][1])))return true;return full.split(/\s+/).filter(p=>p.length>=4&&!/^(عبد|ابن|ابو)/.test(p)&&!GEN.has(p)&&!GEN.has(p.replace(/^ال/,''))).some(p=>words.includes(p)||words.includes(p.replace(/^ال/,'')))};
     const ak=Object.keys(AU).find(nameHit);
     if(ak){const r=catalog().filter(w=>w.ak===ak&&!done(w.id)).slice(0,3).map(w=>({id:w.id,why:'من كتب '+AU[ak][0]+'. '+w.d}));if(r.length)return{role:'ai',text:'جهّزت لك من كتب '+AU[ak][0]+' اللي ما قرأتها.',recs:r,summary:'كتب '+AU[ak][0]}}
     if(hit){f.cat=hit;if(!f.sub)f.sub=null;f.depth=null}else{f.cat=null}}
