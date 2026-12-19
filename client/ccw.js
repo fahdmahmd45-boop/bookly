@@ -171,9 +171,78 @@ export function refine(img, q) {
   return isCover(c, img.width, img.height) ? c : null;
 }
 
+/* ---------- a picture of a screen, not a photo (the full picture only) ----------
+   A screenshot of a cover on a web page, or a cover picture saved from one. The detectors above look for an object
+   lying on a surface; here there is none: the page is one flat colour and the cover is a flat upright rectangle on it,
+   often in parts (a picture, a white band, a dark title block: a white cover on a white page has no outline of its
+   own). They used to take the most striking part alone (the picture) and give it slanted sides.
+   So, only when a good part of the picture is one exact colour (a photo never is: the camera's grain):
+   1. the cover's left and right sides are two upright lines where that colour ends, down many rows. A row counts for
+      a pair of lines when the page colour stops at the first and starts again at the second;
+   2. such rows need not be next to each other: a stretch without them (a white band on a white page, a pale part of
+      the picture at its edge) is the cover's own paper, as long as it is short beside the whole. So a picture and a
+      title block that share their left and right sides are one cover;
+   3. of all the shapes found, the one most like a book (width 0.45–0.95 of its height, a tenth of the picture or
+      more, most of its height backed by such rows) is the cover; its sides are then put on the exact pixel where the
+      colour changes.
+   Blobs are not used: a picture with parts in the page's colour falls apart into pieces, and the grain of a saved
+   picture joins a mark to the block under it. Anything else (no flat colour, no such lines) is left to the detectors
+   above. */
+const FW = 420;
+function flatRect(d, w, h) {
+  const n = w * h, cnt = new Int32Array(32768), sr = new Float64Array(32768), sg = new Float64Array(32768), sb = new Float64Array(32768), T = 3;
+  for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) { const p = (y * w + x) * 4, q = p + 4, r = p + w * 4;
+    if (Math.abs(d[p] - d[q]) > T || Math.abs(d[p + 1] - d[q + 1]) > T || Math.abs(d[p + 2] - d[q + 2]) > T || Math.abs(d[p] - d[r]) > T || Math.abs(d[p + 1] - d[r + 1]) > T || Math.abs(d[p + 2] - d[r + 2]) > T) continue;
+    const k = (d[p] >> 3) << 10 | (d[p + 1] >> 3) << 5 | d[p + 2] >> 3; cnt[k]++; sr[k] += d[p]; sg[k] += d[p + 1]; sb[k] += d[p + 2] }
+  const bgs = []; for (let k = 0; k < 32768; k++) if (cnt[k] >= n * .12) bgs.push(k); bgs.sort((a, b) => cnt[b] - cnt[a]);
+  let best = null, top = 0; const m = new Uint8Array(n), need = Math.max(8, h * .05);
+  for (const k of bgs.slice(0, 3)) { const R = sr[k] / cnt[k], G = sg[k] / cnt[k], B = sb[k] / cnt[k];
+    for (let i = 0; i < n; i++) { const p = i * 4; m[i] = Math.abs(d[p] - R) > 16 || Math.abs(d[p + 1] - G) > 16 || Math.abs(d[p + 2] - B) > 16 ? 1 : 0 }
+    /* lt[x]: rows where the page colour ends at x (x is the first pixel of something); rt[x]: rows where it starts again at x */
+    const lt = new Int32Array(w), rt = new Int32Array(w), isL = (x, y) => { const i = y * w + x; return m[i] && !m[i - 1] && !m[i - 2] }, isR = (x, y) => { const i = y * w + x; return !m[i] && !m[i + 1] && m[i - 1] };
+    for (let y = 0; y < h; y++) { for (let x = 2; x < w; x++) if (isL(x, y)) lt[x]++; for (let x = 1; x < w - 1; x++) if (isR(x, y)) rt[x]++ }
+    /* pre: along each row, how many pixels before x are not the page's colour */
+    const pre = new Int32Array((w + 1) * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) pre[y * (w + 1) + x + 1] = pre[y * (w + 1) + x] + m[y * w + x];
+    const peaks = t => { const o = []; for (let x = 2; x < w - 2; x++) if (t[x - 1] + t[x] + t[x + 1] >= need && t[x] >= t[x - 1] && t[x] > t[x + 1]) o.push(x); return o }, Ls = peaks(lt), Rs = peaks(rt);
+    for (const xl of Ls) for (const xr of Rs) { const bw = xr - xl; if (bw < w * .12 || bw > w * .96) continue;
+      /* the rows that back this pair (the line may sit a pixel either way). Rows backed on both sides, in runs of 3 or
+         more, are the cover for sure. A row backed on one side only still counts when it lies between two such runs,
+         or goes on from one and is mostly filled between the lines: the picture is pale at its other edge there.
+         (A caption under a cover starts at the cover's left side too, but its rows are mostly page.)
+         one[y]: rows above y backed on a side at least */
+      const runs = [], one = new Int32Array(h + 1), part = new Uint8Array(h); let a = -1;
+      for (let y = 0; y <= h; y++) { const l = y < h && (isL(xl, y) || isL(xl - 1, y) || isL(xl + 1, y)), r = y < h && (isR(xr, y) || isR(xr - 1, y) || isR(xr + 1, y)), ok = l && r;
+        if (y < h) { one[y + 1] = one[y] + (l || r ? 1 : 0); part[y] = (l || r) && (pre[y * (w + 1) + xr] - pre[y * (w + 1) + xl]) >= bw * .5 ? 1 : 0 }
+        if (ok && a < 0) a = y; if (!ok && a >= 0) { if (y - a >= 3) runs.push([a, y]); a = -1 } }
+      const grow = (y, step) => { let e = y, miss = 0; for (let v = step > 0 ? y : y - 1; v >= 0 && v < h; v += step) { if (part[v]) { e = step > 0 ? v + 1 : v; miss = 0 } else if (++miss > 2) break } return e };
+      for (let i = 0; i < runs.length; i++) { let y0 = runs[i][0], y1 = runs[i][1], both = 0;
+        for (let j = i; j < runs.length; j++) {
+          /* the stretch between two runs with no side backed at all must be short beside the whole */
+          if (j > i && (runs[j][0] - y1) - (one[runs[j][0]] - one[y1]) > (runs[j][1] - y0) * .3) break; y1 = runs[j][1]; both += runs[j][1] - runs[j][0];
+          const t = grow(y0, -1), b = grow(y1, 1), bh = b - t, asp = bw / bh, sup = one[b] - one[t]; if (asp < .45 || asp > .95 || bw * bh < n * .1 || sup < bh * .55 || both < bh * .2) continue;
+          const sc = bw * bh * (1 - Math.min(1, Math.abs(asp - .67) / .5)) * (sup / bh); if (sc > top) { top = sc; best = { x0: xl, y0: t, x1: xr, y1: b } } } } } }
+  return best;
+}
+export function flat(img) {
+  const W = img.width, H = img.height, k = Math.min(1, FW / Math.max(W, H)), w = Math.max(2, Math.round(W * k)), h = Math.max(2, Math.round(H * k));
+  const cv = new OffscreenCanvas(w, h), x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h);
+  const r = flatRect(x.getImageData(0, 0, w, h).data, w, h); if (!r) return null;
+  /* onto the exact pixel: in the picture itself (up to 1400 across), each side moves to the strongest change of colour
+     along it, within what the small copy could have missed */
+  const k2 = Math.min(1, 1400 / Math.max(W, H)), w2 = Math.max(2, Math.round(W * k2)), h2 = Math.max(2, Math.round(H * k2)), c2 = new OffscreenCanvas(w2, h2), x2 = c2.getContext('2d', { willReadFrequently: true }); x2.drawImage(img, 0, 0, w2, h2);
+  const d = x2.getImageData(0, 0, w2, h2).data, f = k2 / k, R = Math.ceil(f * 1.5) + 2, lum = (X, Y) => { X = X < 0 ? 0 : X > w2 - 1 ? w2 - 1 : X; Y = Y < 0 ? 0 : Y > h2 - 1 ? h2 - 1 : Y; const p = (Y * w2 + X) * 4; return d[p] * .3 + d[p + 1] * .59 + d[p + 2] * .11 };
+  let x0 = Math.round(r.x0 * f), x1 = Math.round(r.x1 * f), y0 = Math.round(r.y0 * f), y1 = Math.round(r.y1 * f);
+  const snap = (at, vert, a, b) => { let bs = -1, bp = at; for (let p = at - R; p <= at + R; p++) { let s = 0; for (let q = a; q < b; q += 2) s += Math.min(60, Math.abs(vert ? lum(p, q) - lum(p - 1, q) : lum(q, p) - lum(q, p - 1))); if (s > bs) { bs = s; bp = p } } return bp };
+  x0 = snap(x0, 1, y0, y1); x1 = snap(x1, 1, y0, y1); y0 = snap(y0, 0, x0, x1); y1 = snap(y1, 0, x0, x1);
+  const c = named([{ x: x0 / k2, y: y0 / k2 }, { x: x1 / k2, y: y0 / k2 }, { x: x1 / k2, y: y1 / k2 }, { x: x0 / k2, y: y1 / k2 }]);
+  return isCover(c, W, H) ? c : null;
+}
+
 /* img: an ImageBitmap or a canvas; corners in its pixels. spine: looking for a book's spine (the full photo only) */
 export async function find(img, live, spine) {
   const w = img.width, h = img.height;
+  /* a picture of a screen (a cover on a flat page): its own finder, before anything that looks for an object */
+  if (!live && !spine) { try { const c = flat(img); if (c) return { corners: c, dark: false } } catch (e) {} }
   /* the full photo: the book's own shape first; no clear shape (or the network can't load: offline, an old phone): the
      corner detectors below, as before */
   if (!live && !SEG_OFF) { try { const c = await shape(img, spine); if (c) return { corners: c, dark: false } } catch (e) { SEG_OFF = true } }
