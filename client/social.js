@@ -778,6 +778,10 @@ const ccPick=then=>{const i=document.createElement('input');i.type='file';i.acce
    thin outline counts as found (a spine is 3 or more times longer than it is wide) */
 const ccLong=q=>{const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),h=(d(q.topLeft,q.bottomLeft)+d(q.topRight,q.bottomRight))/2,w=(d(q.topLeft,q.topRight)+d(q.bottomLeft,q.bottomRight))/2;return Math.max(h,w)/Math.max(1,Math.min(h,w))};
 const ccFit=(q,opt)=>q&&(!opt||!opt.spine||ccLong(q)>=3)?q:null;
+/* is the found outline the book the reader aimed at? about the frame's size (a book held at a tilt fills less of it) and around its middle */
+const ccArea=q=>Math.abs(CC_K.reduce((s,k,i)=>{const a=q[k],b=q[CC_K[(i+1)%4]];return s+a.x*b.y-b.x*a.y},0))/2;
+const ccMid=q=>({x:CC_K.reduce((s,k)=>s+q[k].x,0)/4,y:CC_K.reduce((s,k)=>s+q[k].y,0)/4});
+const ccAimed=(d,g)=>{if(!d||!g)return false;const A=ccArea(g),r=ccArea(d)/A,a=ccMid(d),b=ccMid(g);return r>=.45&&r<=1.2&&Math.hypot(a.x-b.x,a.y-b.y)<.25*Math.sqrt(A)};
 const CCT=opt=>opt&&opt.spine?{title:'صوّر كعب الكتاب',hint:'خلّ كعب الكتاب داخل الإطار، من أوله لآخره',found:'لقينا الكعب، ثبّت الجوال شوي',lost:'صوّر الكعب، وبعدها تضبط الحدود',pick:'اختر صورة الكعب من الصور.',edge:'حدود الكعب',corner:'زاوية الكعب',cut:'قص الكعب',cutting:'نقص الكعب…',sure:'تأكد إن الزوايا على حواف الكعب، وحرّكها لو تحتاج',look:'ندوّر على حواف الكعب…',none:'ما لقينا الحواف، حرّك الزوايا على حواف الكعب'}
   :{title:'صوّر غلاف الكتاب',hint:'ضع الغلاف داخل الإطار، على سطح لونه غير لون الغلاف',found:'لقينا الغلاف، ثبّت الجوال شوي',lost:'صوّر الغلاف، وبعدها تضبط الحدود',pick:'اختر صورة الغلاف من الصور.',edge:'حدود الغلاف',corner:'زاوية الغلاف',cut:'قص الغلاف',cutting:'نقص الغلاف…',sure:'تأكد إن الزوايا على حواف الغلاف، وحرّكها لو تحتاج',look:'ندوّر على حواف الغلاف…',none:'ما لقينا الحواف، حرّك الزوايا على حواف الغلاف'};
 async function coverCam(done,back,opt){const T=CCT(opt);
@@ -926,9 +930,11 @@ async function coverCropSheet(img,done,back,init,opt,fromGuide){const T=CCT(opt)
   /* the full picture is looked at again, also after the camera: the live frame is small, so the full-size
      result replaces it (unless the reader already moved a corner) */
   let msg=given?'':fromGuide?T.sure:T.none;
-  /* a cover from the camera: the reader aimed at it, so the corners are only moved onto the edges next to them; a photo
-     from the library has no aim, and the whole picture is searched */
-  let d=!spine&&init?(await ccFind(src,false,false,q)).corners:ccFit((await ccFind(src,false,spine)).corners,opt);
+  /* the whole picture is searched: that outline follows a book held at any tilt. A cover from the camera was aimed at,
+     so the outline counts only when it is the book in the aiming frame (ccAimed); otherwise the frame's corners are
+     moved onto the edges next to them, which only works when the book sits straight in the frame */
+  const aim=!spine&&init?q:null;let d=ccFit((await ccFind(src,false,spine)).corners,opt);
+  if(aim&&!ccAimed(d,aim))d=(await ccFind(src,false,false,aim)).corners;
   if(!d&&spine)try{d=spineFind(src,init?q:null)}catch(e){d=null}   /* a spine: our own finder, around the aiming frame when there is one */
   if(d&&!touched){q=d;msg=T.sure}
   if($('cc')!==box)return;   /* the reader left the sheet meanwhile */
