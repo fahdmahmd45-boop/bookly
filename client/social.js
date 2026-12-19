@@ -893,6 +893,7 @@ async function coverCropSheet(img,done,back,init,opt,fromGuide){const T=CCT(opt)
   openSheet(shHead(T.edge)+`<p class="sub cc-s" id="ccS">${given?T.sure:T.look}</p>
     <div class="cc" id="cc" style="max-width:min(100%,calc(52dvh*${(w/h).toFixed(4)}))"><img src="${src.toDataURL('image/jpeg',.85)}" alt="صورة الكتاب" draggable="false">
       <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path class="cc-sh" id="ccSh"/><path class="cc-ln" id="ccLn"/></svg>
+      <div class="cc-lp" id="ccLp" aria-hidden="true"><canvas width="224" height="224"></canvas></div>
       ${CC_K.map(k2=>`<button type="button" class="cc-h" data-k="${k2}" aria-label="${T.corner}"></button>`).join('')}</div>
     <button class="btn acc wide" id="ccOk" ${given?'':'disabled'}>${T.cut}</button>
     <div class="cc-alt">${spine?'':'<button type="button" class="req-l" id="ccAll">استخدم الصورة كاملة</button>'}<button type="button" class="req-l" id="ccBack">رجوع</button></div>`);
@@ -900,9 +901,20 @@ async function coverCropSheet(img,done,back,init,opt,fromGuide){const T=CCT(opt)
     $('ccLn').setAttribute('d',d);$('ccSh').setAttribute('d',`M0 0H${w}V${h}H0Z`+d);
     box.querySelectorAll('.cc-h').forEach(b=>{const p=q[b.dataset.k];b.style.left=p.x/w*100+'%';b.style.top=p.y/h*100+'%'})};
   put();
+  /* the magnifier: while a corner is dragged, a round window above the finger shows that spot 3× larger (the finger
+     hides the very edge being lined up, and on a phone the photo is small), with the frame's edges drawn over it */
+  const lp=$('ccLp'),lx=lp.firstElementChild.getContext('2d'),LD=112,LZ=3;
+  const lupe=(ev,key)=>{const r=box.getBoundingClientRect(),s=w/r.width,p=q[key],sw=LD/LZ*s,x0=p.x-sw/2,y0=p.y-sw/2,S=224/sw;
+    lx.fillStyle='#000';lx.fillRect(0,0,224,224);lx.drawImage(src,x0,y0,sw,sw,0,0,224,224);
+    lx.lineWidth=2.5;lx.lineJoin='round';lx.strokeStyle=getComputedStyle(lp).getPropertyValue('--acc').trim()||'#e8442a';lx.beginPath();
+    CC_K.forEach((k2,i)=>{const X=(q[k2].x-x0)*S,Y=(q[k2].y-y0)*S;i?lx.lineTo(X,Y):lx.moveTo(X,Y)});lx.closePath();lx.stroke();
+    lx.lineWidth=1.5;lx.strokeStyle='rgba(255,255,255,.95)';lx.beginPath();lx.moveTo(112,98);lx.lineTo(112,126);lx.moveTo(98,112);lx.lineTo(126,112);lx.stroke();
+    /* above the finger; below it when that would run off the top of the screen; never past the screen's sides */
+    const fx=ev.clientX-r.left,fy=ev.clientY-r.top,up=ev.clientY-92-LD/2>=64;
+    lp.style.top=(up?fy-92-LD/2:fy+92-LD/2)+'px';lp.style.left=Math.min(Math.max(fx-LD/2,8-r.left),innerWidth-8-LD-r.left)+'px';lp.classList.add('on')};
   box.querySelectorAll('.cc-h').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('on');
-    touched=true;const mv=ev=>{const r=box.getBoundingClientRect();q[b.dataset.k]={x:Math.min(w,Math.max(0,(ev.clientX-r.left)/r.width*w)),y:Math.min(h,Math.max(0,(ev.clientY-r.top)/r.height*h))};put()};
-    const up=()=>{b.classList.remove('on');b.removeEventListener('pointermove',mv);b.removeEventListener('pointerup',up);b.removeEventListener('pointercancel',up)};
+    touched=true;lupe(e,b.dataset.k);const mv=ev=>{const r=box.getBoundingClientRect();q[b.dataset.k]={x:Math.min(w,Math.max(0,(ev.clientX-r.left)/r.width*w)),y:Math.min(h,Math.max(0,(ev.clientY-r.top)/r.height*h))};put();lupe(ev,b.dataset.k)};
+    const up=()=>{b.classList.remove('on');lp.classList.remove('on');b.removeEventListener('pointermove',mv);b.removeEventListener('pointerup',up);b.removeEventListener('pointercancel',up)};
     b.addEventListener('pointermove',mv);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up)}});
   if($('ccAll'))$('ccAll').onclick=()=>img instanceof Blob?done(img):src.toBlob(b=>b&&done(b),'image/jpeg',.92);$('ccBack').onclick=()=>back();
   const ok=$('ccOk');
